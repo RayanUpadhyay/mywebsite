@@ -2977,6 +2977,12 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     c.fillStyle = '#FFFFFF'; c.font = `900 ${Math.round(h * .27)}px ${DISPLAY}`; c.fillText('LANDFALL', w / 2, h * .48); c.shadowBlur = 0;
     if (sub) { c.fillStyle = '#F4F1E8'; c.font = `700 ${Math.round(h * .07)}px ${DISPLAY}`; c.fillText(sub, w / 2, h * .89); }
   }
+  // ---------- seasons are opt-in ----------
+  // Nobody is in the seasons until they turn them on (the phone's Season app, or Settings in the menu); that's saved as
+  // ru-seasons = '1'. With them off the city, the room and the site look the same as before seasons existed: no season file
+  // loads, no theme, no projector, no lair crates, no season texts or posts. Progress already saved under ru-season is kept
+  // for when they come back. ?season=N previews a season for that visit without opting in.
+  const seasonsOn = () => { try { return /[?&]season=\d/.test(location.search) || localStorage.getItem('ru-seasons') === '1'; } catch (e) { return false; } };
   const roomSeason = (() => { try { const q = location.search.match(/[?&]season=(\d+)/); if (q) return Math.min(15, Math.max(1, +q[1])); } catch (e) {} const d = new Date(); d.setHours(0, 0, 0, 0); const days = Math.round((d - new Date(2026, 10, 18)) / 864e5); return days < 0 ? 1 : Math.floor(days / 28) % 15 + 1; })();
   const TRAILERS = { 1: 'seasons/s01-trailer.mp4', 2: 'seasons/s02-trailer.mp4', 3: 'seasons/s03-trailer.mp4' };
   const ROOM_SEASON_NAMES = ['Landfall', 'High Water', 'The Syndicate', 'Blackout', 'The Eruption', 'Dark Side', 'Scales', 'Incursion', 'Neon Nights', 'Skyline', 'Harvest', 'Season 12', 'Homecoming', 'Festival of Lights', 'Convergence'];
@@ -2996,7 +3002,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     else { c.fillStyle = '#121418'; c.fillRect(0, 0, w, h); c.fillStyle = '#9AA3AD'; c.font = `800 ${Math.round(h * .07)}px ${DISPLAY}`; c.fillText('S E A S O N   ' + n, w / 2, h * .32); c.fillStyle = '#FFFFFF'; c.font = `900 ${Math.round(h * .16)}px ${DISPLAY}`; c.fillText(ROOM_SEASON_NAMES[n - 1].toUpperCase(), w / 2, h * .5); }
     c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `700 ${Math.round(h * .055)}px ${DISPLAY}`; c.fillText(TRAILERS[n] ? '▶  WATCH THE TRAILER' : 'TRAILER COMING SOON', w / 2, h * .9);
   }
-  {
+  function projBuild(){ if (views.proj) return;
     const g = new THREE.Group(); g.userData.egg = 'proj'; scene.add(g); const ix = 3.95, iy = 1.9, iz = 4.935, IW = 1.66, IH = .93, px = 3.1, py = 2.72, pz = 2.3;
     const img = new THREE.Mesh(new THREE.PlaneGeometry(IW, IH), new THREE.MeshBasicMaterial({ map: tex(1024, 576, (c, w, h) => seasonPoster(c, w, h, roomSeason)), transparent: true, opacity: .93 }));
     img.rotation.y = Math.PI; img.position.set(ix, iy, iz); g.add(img);
@@ -3012,6 +3018,18 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     LABELS.proj = `Season ${roomSeason} · ${ROOM_SEASON_NAMES[roomSeason - 1]}: ${TRAILERS[roomSeason] ? 'watch the trailer' : 'trailer coming soon'}`; addMarker(V(ix, iy + .72, iz - .2), 0x7C8CFF, { egg: 'proj' });
     views.proj = { pos: V(ix - .15, 1.75, 2.35), look: V(ix, iy, iz) };
   }
+  if (seasonsOn()) projBuild();
+  // ---------- your phone starts on the desk: pick it up before you head out (ru-phonegot) ----------
+  // Anyone who already has a main home skips this (they start there, not in the bedroom).
+  const PHONE = { got: (() => { try { return localStorage.getItem('ru-phonegot') === '1' || !!(JSON.parse(localStorage.getItem('ru-home') || 'null') || {}).cur; } catch (e) { return false; } })(), g: null, mk: null, nag: 0 };
+  if (!PHONE.got) { const g = new THREE.Group(); g.userData.egg = 'deskphone'; g.position.set(-2.64, .7995, -4.1); g.rotation.y = .12; scene.add(g);
+    box(.075, .009, .155, mat(0x2A2D33, { metalness: .5, roughness: .3 }), 0, 0, 0, g);
+    const sc = new THREE.Mesh(new THREE.PlaneGeometry(.066, .142), new THREE.MeshBasicMaterial({ color: 0x7C8CFF })); sc.rotation.x = -Math.PI / 2; sc.position.y = .0047; g.add(sc);
+    { const hb = new THREE.Mesh(new THREE.BoxGeometry(.2, .16, .26), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); hb.position.y = .07; g.add(hb); }  // a bigger, invisible target, so it's easy to click from across the room
+    PHONE.g = g; PHONE.mk = addMarker(V(-2.64, 1.0, -4.1), 0xFFC93C, { egg: 'deskphone' }); LABELS.deskphone = 'Your phone: pick it up'; }
+  function phonePick(){ if (PHONE.got) return; PHONE.got = true; try { localStorage.setItem('ru-phonegot', '1'); } catch (e) {}
+    if (PHONE.g) scene.remove(PHONE.g); if (PHONE.mk) { scene.remove(PHONE.mk); const i = markers.indexOf(PHONE.mk); if (i >= 0) markers.splice(i, 1); }
+    tone(880, .12, 'triangle', .05); say(`Got your phone. ${fine ? 'Press M, or click' : 'Tap'} 📱 Phone to use it.`, 3200); }
   const tvBox = document.createElement('div'); tvBox.className = 'tvbox'; tvBox.hidden = true; tvBox.setAttribute('role', 'dialog'); tvBox.setAttribute('aria-label', 'Season trailer');
   tvBox.innerHTML = '<div class="tvin"><video playsinline controls preload="none"></video><button type="button" class="btn tvx">Close ✕</button></div>'; document.body.appendChild(tvBox);
   { const s = document.createElement('style'); s.textContent = '.tvbox{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}.tvbox[hidden]{display:none}.tvin{width:min(100%,1100px);display:flex;flex-direction:column;align-items:flex-end;gap:10px}.tvin video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;display:block}'; document.head.appendChild(s); }
@@ -7419,7 +7437,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     lxSuits();
     // the seasons to come: crates under tarps along the left wall, with a tag and a light leaking out
     let cur = 1; try { cur = roomSeason; } catch (e) {}
-    LAX.tease = [1, 2, 3].map(i => cur + i).filter(k => k <= 15).map((k, i) => { const g = new THREE.Group(); g.position.set(-16.2, 0, -7.4 + i * 2.6); g.rotation.y = Math.PI / 2; S.add(g);
+    LAX.tease = (seasonsOn() ? [1, 2, 3] : []).map(i => cur + i).filter(k => k <= 15).map((k, i) => { const g = new THREE.Group(); g.position.set(-16.2, 0, -7.4 + i * 2.6); g.rotation.y = Math.PI / 2; S.add(g);
       const T = LX_TEASE[k] || ['Sealed.', 0x9AA3AD], col = T[1];
       box(1.6, 1.3, 1.2, mat(0x5A4630, { roughness: .9 }), 0, .65, 0, g); box(1.68, .08, 1.28, mat(0x3A2E20), 0, 1.3, 0, g);
       const tarp = box(1.75, .9, 1.35, mat(0x2A2D33, { roughness: 1 }), 0, 1.25, 0, g); tarp.scale.y = .7; tarp.position.y = 1.15;
@@ -7464,6 +7482,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
   }
   // the suits: rebuilt whenever your skins or what you wear changes
   function lxSuits(){
+    if (!seasonsOn()) return;
     if (!lairScene || typeof SSKIN === 'undefined') return; const sig = JSON.stringify([ARS.skins, ARS.wear, look, ARS.wvar, ARS.vars]); if (sig === LAX.sig) return; LAX.sig = sig;
     LAX.suits.forEach(q => { lairScene.remove(q.g); disposeDeep(q.g); }); LAX.suits = [];
     Object.keys(SSKIN).forEach((k, i) => { const own = ARS.skins.includes(k), on = ARS.wear === k, q = SSKIN[k], g = new THREE.Group(); g.position.set(8.15, 0, -8.3 + i * 1.42); g.rotation.y = -Math.PI / 2; lairScene.add(g);
@@ -8090,7 +8109,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     let body = '';
     if (pTab === 'play') {
       const status = [armHurt() ? pRow('Burned arm', `Your hits do ${Math.round((1 - armFactor()) * 100)}% less damage. Heals in ${Math.floor(armLeft() / 864e5)}d ${Math.floor(armLeft() % 864e5 / 36e5)}h.`, '', '', bar(1 - armLeft() / ARM_TIME, '#FF8A2E')) : '', afStatusRow()].join('');
-      body = `<div class="ptiles">${pTile('look', '👕', 'Style', esc(wearing))}${typeof phoneOpen === 'function' ? pTile('phone', '📱', 'Phone', 'Messages, Flock, the map') : ''}${pTile('pov', '🎥', tpv ? 'Third person' : 'First person', 'Switch the camera (V)')}${pTile('photo', '📷', 'Photo mode', 'Filters and a picture (P)')}${pTile('brief', '📄', 'At a glance', 'A one-page summary')}${pTile('ptab:travel', '◎', 'Travel', 'Go somewhere you’ve been')}${pTile('ptab:help', '❓', 'Help', 'What this site is, and the controls')}</div>`
+      body = `<div class="ptiles">${pTile('look', '👕', 'Style', esc(wearing))}${PHONE.got ? pTile('phone', '📱', 'Phone', 'Messages, Flock, the map') : ''}${pTile('pov', '🎥', tpv ? 'Third person' : 'First person', 'Switch the camera (V)')}${pTile('photo', '📷', 'Photo mode', 'Filters and a picture (P)')}${pTile('brief', '📄', 'At a glance', 'A one-page summary')}${pTile('ptab:travel', '◎', 'Travel', 'Go somewhere you’ve been')}${pTile('ptab:help', '❓', 'Help', 'What this site is, and the controls')}</div>`
         + (EV && EV.k !== 'cv' ? pRow('You’re in an event', '', 'evleave', 'Leave') : '') + (A ? pRow('You’re in a fight', '', 'leave', 'Leave the fight') : '')
         + (status ? `<h3>Status</h3>${status}` : '');
     } else if (pTab === 'travel') {
@@ -8115,11 +8134,12 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
           <li><b>Corkboard, trophy and medals</b><span>Highlights and awards</span></li>
           <li><b>The mailbox by the door</b><span>How to contact him</span></li></ul>
         <h4>Short on time?</h4><p>The <b>dock</b> along the bottom jumps straight to each section. <b>Simple version</b> (top right) is the same content as an ordinary web page, with his résumé, and <b>At a glance</b> on the Play tab is a one-page summary.</p>
-        <h4>Beyond the bedroom door</h4><p>Walk out of the room and you’re in a game version of Bangalore that Rayan built alongside the site. It runs in seasons: a new four-week story every month${si ? `, and right now it’s Season ${si.n}, ${esc(si.name)}` : ''}. ${fine ? 'The phone (M)' : 'The phone'} tells you what to do next, and the city has jobs, shops, homes to buy and things to find. None of it is needed to see his work; it’s there if you feel like playing.</p>
+        <h4>Beyond the bedroom door</h4><p>Walk out of the room and you’re in a game version of Bangalore that Rayan built alongside the site. ${si ? `It runs in seasons, a new four-week story every month, and right now it’s Season ${si.n}, ${esc(si.name)}.` : 'It can also run in seasons, a new four-week story every month; they’re off until you turn them on (Settings, or the phone’s Season app).'} Take your phone from the desk before you go: ${fine ? 'it (M)' : 'it'} tells you what to do next, and the city has jobs, shops, homes to buy and things to find. None of it is needed to see his work; it’s there if you feel like playing.</p>
         <h4>Good to know</h4><p>Your progress is saved in this browser only. If you ever get lost, <b>Go home</b> (top right) brings you back to the room, and <b>Reduce effects</b> in Settings helps on slower phones and laptops.</p></div>`
       + `<h3>Controls</h3><p class="psub">${fine ? 'Keyboard and mouse.' : 'On a touch screen.'} ${fine ? 'Press H any time to come back here.' : 'Menu, then Help, brings you back here.'}</p>${(fine ? [['W A S D', 'Walk (arrow keys work too)'], ['Drag', 'Look around (click to lock the mouse)'], ['Shift', 'Run · nitro in a fast car'], ['Space', 'Jump'], ['C', 'Crouch · dive under water'], ['E', 'Talk, use a counter, get in a car, climb a ladder'], ['Click', 'Use whatever you point at: doors, dots, the laptop'], ['F', 'Punch · the season’s tool'], ['Click / right-click', 'In a fight: attack · block'], ['Q · R', 'Swap gun and melee · reload'], ['Tab', 'Weapon wheel: hold, point at a weapon, let go'], ['0–9 · mouse wheel', 'Pick a weapon from your bar (0 puts it away)'], ['V', 'First or third person · chase camera when driving'], ['M', 'Phone'], ['N', 'Scanner (Season 1)'], ['B', 'Pay bail, in a cell'], ['H', 'This help: the controls and a guide'], ['Esc', 'Menu, or close what’s open']]
           : [['Left stick', 'Walk'], ['Drag', 'Look around'], ['Tap', 'Use whatever you tap: doors, dots, the laptop'], ['Buttons', 'Jump, Phone, Style and the menu stay on screen; Punch, Fire, Swing, Scan and Nitro appear when they’re useful'], ['⚔', 'Weapon wheel: tap a weapon, or Hands to put it away'], ['Two fingers', 'Never needed: everything has a button']]).map(([k, t]) => `<div class="pctl"><kbd>${k}</kbd><span>${t}</span></div>`).join('')}`;
-    else body = pRow('Reduce effects', 'No dust or screen shake, no shadows, lower resolution. For slower laptops and phones.', 'fx', lowFx ? 'On' : 'Off')
+    else body = pRow('Seasons', seasonsOn() ? 'On: a new four-week story every month changes the city, the room and the site. Turning them off puts everything back (the page reloads); your progress is kept.' : 'Off. Turn them on for a new four-week story every month. Until you do, nothing about the site changes.', 'seasons', seasonsOn() ? 'On' : 'Off')
+      + pRow('Reduce effects', 'No dust or screen shake, no shadows, lower resolution. For slower laptops and phones.', 'fx', lowFx ? 'On' : 'Off')
       + pRow('Fancy city graphics', 'Bloom, colour grading, haze and sun shadows in Bangalore. Prettier, much heavier.', 'fancy', fancyFx ? 'On' : 'Off')
       + pRow('Other visitors', 'See other people exploring as ghosts. Shares only your position, area and fight hits, never your name.', 'mp', mpOn ? 'On' : 'Off')
       + (snapState ? pRow('The snap', 'Creatures and weapons are dust, and your room is wrecked.', 'unsnap', 'Undo it') : '')
@@ -8147,6 +8167,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     if (act2 === 'bz' && !A && !EV) { closePause(); if (inWorld && zone === 'mc') say('You’re already on the Moon.', 1600); else enterStation(); }
     if (act2 === 'leave') { closePause(); endFight(); }
     if (act2 === 'unsnap') { unsnap(); renderPause(); }
+    if (act2 === 'seasons') { if (!seasonsOn()) { seasonsSet(true); renderPause(); } else if (confirm('Turn seasons off? The page reloads and the city goes back to normal. Your progress is kept if you turn them on again.')) seasonsSet(false); }
     if (act2 === 'fancy') { fancyFx = !fancyFx; try { localStorage.setItem('ru-fancy', fancyFx ? '1' : '0'); } catch (er) {} if (fancyFx) GFX.noPost = false; renderPause(); }
     if (act2 === 'fx') { lowFx = !lowFx; fxChosen = true; try { localStorage.setItem('ru-lowfx', lowFx ? '1' : '0'); } catch (er) {} applyFx(); renderPause(); }
     if (act2 === 'reset' && confirm('Reset all your fight progress? This can\u2019t be undone.')) { ['ru-bosses', 'ru-gauntlet', 'ru-necro', 'ru-storm', 'ru-inv', 'ru-held', 'ru-wear', 'ru-poison', 'ru-snap', 'ru-weapon', 'ru-arm', 'ru-evsolo', 'ru-evdone', 'ru-incursion', 'ru-instab', 'ru-recap', 'ru-lost', 'ru-saviour', 'ru-spark', 'ru-alt', 'ru-altseen', 'ru-metdoom', 'ru-inchero', 'ru-ach', 'ru-pet', 'ru-shop', 'ru-parts', 'ru-wreck', 'ru-cvwon', 'ru-galactus', 'ru-cvforced', 'ru-galbite', 'ru-eaten', 'ru-story', 'ru-cmask', 'ru-ultronred'].forEach(k => { try { localStorage.removeItem(k); } catch (er) {} }); location.reload(); }
@@ -9063,7 +9084,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     { id: 'lair', name: 'The lair', x: 330, y: 780, seen: () => found.has('lair') || !!lairScene }
   ];
   // the seasons so far, for the map: done, running or still to come
-  const mapSeasons = () => { let n = 1, S = {}; try { n = seasonInfo().n; S = seasonGet(); } catch (e) {} return [1, 2, 3, 4, 5].map(k => ({ k, name: ROOM_SEASON_NAMES[k - 1], st: k === n ? 'now' : (S['s' + k] || {}).done ? 'done' : k < n ? 'over' : 'soon' })); };
+  const mapSeasons = () => { if (!seasonsOn()) return []; let n = 0, S = {}; try { n = seasonInfo().n; S = seasonGet(); } catch (e) {} return [1, 2, 3, 4, 5].map(k => ({ k, name: ROOM_SEASON_NAMES[k - 1], st: k === n ? 'now' : (S['s' + k] || {}).done ? 'done' : k < n ? 'over' : 'soon' })); };
   const wallMapState = () => ({ home: HOME_PLACES.map(p => p.seen() ? 1 : 0).join(''), seasons: mapSeasons().map(q => q.st).join(','), ev: evKeys().map(k => evDone.includes(k) ? 1 : 0).join(''), b: beaten.size, cur: altOn ? altK : '', eaten: eaten.join(',') + '|' + (SG.flags.erased || []).join(',') });
   function drawWallMap(c){
     const g = c.getContext('2d'), W = c.width, H = c.height, S = wallMapState();
@@ -9113,7 +9134,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     wallMapBox.querySelector('.gbox').innerHTML = `<div class="ghead"><h2 class="display">The map</h2><button class="close" type="button" data-mp="close" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <p class="gmsg">Everywhere you’ve been. Pick a place to go there.</p>
       <h3>Home</h3><div class="mvgrid">${HOME_PLACES.map((p, i) => card(p.name, 'Home', '#FFC93C', S.home[i] === '1', p.noGo || p.id === 'lair' ? '' : p.id)).join('')}</div>
-      <h3>Seasons</h3><div class="mvgrid">${mapSeasons().map(q => card('Season ' + q.k + ' · ' + q.name, { now: 'Running now', done: 'Finished', over: 'Over', soon: '' }[q.st], q.st === 'now' ? '#FFC93C' : '#7CF2FF', q.st !== 'soon', '')).join('')}</div>
+      ${seasonsOn() ? '<h3>Seasons</h3>' : ''}<div class="mvgrid">${mapSeasons().map(q => card('Season ' + q.k + ' · ' + q.name, { now: 'Running now', done: 'Finished', over: 'Over', soon: '' }[q.st], q.st === 'now' ? '#FFC93C' : '#7CF2FF', q.st !== 'soon', '')).join('')}</div>
       <p class="gmsg">${S.b} of ${BOSSES.length} villains beaten</p>`;
     wallMapBox.classList.add('on'); wallMapBox.querySelector('.close').focus();
   }
@@ -9530,7 +9551,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
   // in the bedroom the phone works too, with the tabs that don't need the city
   const PH_CITY = ['map', 'jobs', 'camera', 'story'], phRoom = () => entered && !inWorld && !EV && !A && !(RW && RW.on);
   function phTabsFit(){ const room = !inWorld; PH_CITY.forEach(k => { const b = phEl.querySelector(`#phTabs [data-t="${k}"]`); if (!b) return; if (room) b.hidden = true; else if (k !== 'story') b.hidden = false; }); }
-  function phoneOpen(t){ if (EV || A || !(inWorld || phRoom())) return; if (zone === 'mc' && BZ.s.out && !BZ.s.clear) { bzNoiseAdd(.45); bzMakeNoise(pos.x, pos.z, 120); } if (document.pointerLockElement) document.exitPointerLock(); Object.keys(keys).forEach(k => keys[k] = false); phEl.classList.add('on'); const stOn = storyStarted(), stB = phEl.querySelector('#phTabs [data-t="story"]'); if (stB) stB.hidden = !stOn; phTabsFit(); { let to = t === 'story' && !stOn ? (inWorld ? 'map' : 'season') : t || 'home'; if (to === 'home' && Date.now() - (PHX.lastOpen || 0) > 60000) to = 'lock'; PHX.lastOpen = Date.now(); phShow(to); } tone(1046, .06, 'sine', .03); }
+  function phoneOpen(t){ if (EV || A || !(inWorld || phRoom())) return; if (!PHONE.got) return say(inWorld ? 'You left your phone on the desk in your room.' : 'Your phone’s on the desk. Click it to pick it up.', 2800); if (zone === 'mc' && BZ.s.out && !BZ.s.clear) { bzNoiseAdd(.45); bzMakeNoise(pos.x, pos.z, 120); } if (document.pointerLockElement) document.exitPointerLock(); Object.keys(keys).forEach(k => keys[k] = false); phEl.classList.add('on'); const stOn = storyStarted(), stB = phEl.querySelector('#phTabs [data-t="story"]'); if (stB) stB.hidden = !stOn; phTabsFit(); { let to = t === 'story' && !stOn ? (inWorld ? 'map' : 'season') : t || 'home'; if (to === 'home' && Date.now() - (PHX.lastOpen || 0) > 60000) to = 'lock'; PHX.lastOpen = Date.now(); phShow(to); } tone(1046, .06, 'sine', .03); }
   function phoneClose(){ phEl.classList.remove('on'); }
   phEl.addEventListener('click', e => { if (e.target.closest('[data-bkskip]')) { phoneClose(); if (!EV && !A) setTimeout(bkSkipAsk, 200); return; } if (e.target.closest('[data-bkres]')) { phoneClose(); if (!EV && !A) bkResume(); return; } if (e.target.closest('[data-st]')) { phoneClose(); if (!EV && !A) enterStation(); } });
   phBtn.addEventListener('click', e => { e.stopPropagation(); phOpen() ? phoneClose() : phoneOpen(); });
@@ -9554,7 +9575,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
   const phUnread = th => Math.max(0, (PHX.th[th] || []).length - (PHX.rd[th] || 0)), phUnreadAll = () => Object.keys(PHX.th).reduce((n, k) => n + phUnread(k), 0);
   // the banner at the top of the screen
   const bnEl = document.createElement('button'); bnEl.type = 'button'; bnEl.className = 'phbanner'; bnEl.hidden = true; document.body.appendChild(bnEl);
-  function phBanner(app, title, text, th){ if (!entered || (PHX.set && PHX.set.dnd)) return; bnEl.innerHTML = `<i>${app === 'feed' ? '🐦' : '💬'}</i><span><b>${esc(title)}</b><small>${esc(text.length > 90 ? text.slice(0, 88) + '…' : text)}</small></span><em>now</em>`; bnEl.hidden = false; bnEl.classList.remove('on'); void bnEl.offsetWidth; bnEl.classList.add('on');
+  function phBanner(app, title, text, th){ if (!entered || !PHONE.got || (PHX.set && PHX.set.dnd)) return; bnEl.innerHTML = `<i>${app === 'feed' ? '🐦' : '💬'}</i><span><b>${esc(title)}</b><small>${esc(text.length > 90 ? text.slice(0, 88) + '…' : text)}</small></span><em>now</em>`; bnEl.hidden = false; bnEl.classList.remove('on'); void bnEl.offsetWidth; bnEl.classList.add('on');
     bnEl.onclick = () => { bnEl.hidden = true; PHX.open = th || null; phoneOpen(app); }; clearTimeout(phBanner.t); phBanner.t = setTimeout(() => { bnEl.classList.remove('on'); setTimeout(() => bnEl.hidden = true, 400); }, 4600); tone(1318, .08, 'sine', .03); setTimeout(() => tone(1760, .1, 'sine', .03), 90); }
   // the status bar: signal (none in the flood), battery (charging in your room)
   function phStatus(){ const room = !inWorld, sig = FLOOD.on ? 'No service' : '▂▄▆█', b = Math.max(1, Math.round(PHX.bat));
@@ -9582,7 +9603,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
   const txPick = (a, k) => a[Math.abs(k) % a.length];
   // what to do next, from the season's saved state (a hint, not a walkthrough)
   function txHint(){
-    let n = 1, S = {}; try { n = seasonInfo().n; S = seasonGet(); } catch (e) {}
+    let n = 0, S = {}; try { n = seasonInfo().n; S = seasonGet(); } catch (e) {}
     const s1 = S.s1 || {}, s2 = S.s2 || {}, s3 = S.s3 || {};
     if (!inWorld) return 'get out of the house first. the city’s where it’s happening';
     if (n === 1) return !s1.intro ? 'go out on the street. something’s about to happen, i can feel it' : !(s1.scanner || s1.keeper) ? 'there’s a guy at the ferry pier asking for you. old, weird coat' : !s1.c3 ? 'the beaches. people keep finding glowing rocks. use the scanner (N)' : !s1.core ? 'that new island. everyone says there’s a light in the middle of it' : 'you did the island thing. honestly just enjoy it for once';
@@ -9595,7 +9616,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
   const TEASE_K = { 2: 'The fall was the knock. The water is the door.', 3: 'When the water leaves, someone always buys the ground it leaves behind.', 4: 'When the lights go out, bring your own.', 5: 'Someone pays in ash. They always have.', 6: 'Look up. It was never only a rock.', 7: 'Not every face you know is wearing its own.', 8: 'They were here first. They remember.' };
   function txReply(th, raw){
     const t = ' ' + raw.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9?!\s]/g, ' ').replace(/\s+/g, ' ') + ' ', has = (...w) => w.some(x => t.includes(x));
-    let n = 1, S = {}; try { n = seasonInfo().n; S = seasonGet(); } catch (e) {}
+    let n = 0, S = {}; try { n = seasonInfo().n; S = seasonGet(); } catch (e) {}
     const h = cityHour(), night = h >= 21 || h < 5, heat = (() => { try { return HEAT.lv; } catch (e) { return 0; } })(), flood = FLOOD.on, k = fkHash(raw + Math.floor(nowS() / 6e4)), nm = heroName();
     const I = has(' hi ', ' hey', ' hello', ' yo ', ' sup', 'morning', 'hii') ? 'hi' : has('how are you', 'how r u', ' hru', 'you ok', 'u ok', 'how are u', 'hows it going') ? 'how' : has('who is this', 'who are you', 'who r u', 'whos this', ' who ') ? 'who'
       : has('what do i do', 'what should i do', 'help', 'hint', 'stuck', 'where do i go', 'what now', 'what next') ? 'hint' : has('whats coming', 'what is coming', 'next season', 'future', 'whats next', 'what happens next', 'coming next', 'spoiler', 'tease') ? 'tease'
@@ -9604,6 +9625,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
       : has('police', 'cops', 'jail', 'arrest', 'record') ? 'cops' : has('flood', 'water', 'shark', 'meteor', 'rock', 'island', 'marigold', 'flower', 'racket', 'reyes', 'brine', 'salvager', 'keeper') ? 'lore'
       : has('joke', 'funny', 'bored', 'lol', 'lmao', 'haha') ? 'fun' : has('stupid', 'idiot', 'shut up', 'hate you', 'dumb') ? 'rude' : has('home', 'coming', 'on my way', 'omw') ? 'home' : has('weather', 'rain', 'hot', 'cold') ? 'weather'
       : /\?\s*$/.test(raw.trim()) ? 'q' : 'any';
+    if (!n && (I === 'tease' || I === 'lore')) return txReply(th, '?');  // seasons off: nothing to tease, nothing happened
     const nxt = n + 1;
     if (th === 'amma') return ({
       hi: ['Hello beta. Have you eaten?'], how: ['I’m fine. My knee is acting up but I’m fine. Are YOU fine? You never tell me anything.'], who: ['It’s your mother. Did you hit your head?'],
@@ -9640,11 +9662,11 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
   // Calls: everyone you text can be called. It rings, they pick up (or don't), and you hear a short conversation in their
   // own voice, as subtitles, with a call timer. Recents are kept in PHX.calls. No signal in the flood.
   function callLines(th){
-    let n = 1, S = {}; try { n = seasonInfo().n; S = seasonGet(); } catch (e) {}
+    let n = 0, S = {}; try { n = seasonInfo().n; S = seasonGet(); } catch (e) {}
     const h = cityHour(), night = h >= 21 || h < 5, nm = heroName(), heat = (() => { try { return HEAT.lv; } catch (e) { return 0; } })();
     if (th === 'amma') return [night ? 'Do you know what time it is? Where are you?' : `Hello? ${nm}? Finally, he picks up.`, heat ? 'Mrs Novak says there were police cars on our road. Tell me that wasn’t about you.' : 'I made your favourite. It’s getting cold while you run around.', inWorld ? 'Come home before dark, okay? And eat something that isn’t chips.' : 'You’re home? Then why are you calling me from the next room?', 'Okay. Love you. Bye bye bye.'];
     if (th === 'sam') return ['yooo you actually called. who calls anymore', 'ok listen. ' + (TEASE_SAM[n + 1] || 'nothing’s happening and it’s suspicious'), 'also if you’re stuck: ' + txHint(), 'anyway my mum’s yelling, gotta go. text me'];
-    if (th === 'unknown') return ['…', 'You shouldn’t call this number.', TEASE_K[n + 1] || 'Not yet.', 'Keep the scanner charged.'];
+    if (th === 'unknown') return ['…', 'You shouldn’t call this number.', TEASE_K[n + 1] || 'Not yet.', n ? 'Keep the scanner charged.' : 'Wrong number.'];
     if (th === 'leo') return ['Hey. Dad said you might call.', 'I’m okay. Mostly sleeping. Still smell like seawater.', 'Thanks. For the ship. Seriously.'];
     if (th === 'bhaskar') return ['Frank.', 'Roof’s dry. Generators are holding.', 'Come by when you can. There’s tea.'];
     if (th === 'lata') return ['Rosa’s stall, who is it? Oh, it’s you!', 'Chai’s on. The good one, not the tourist one.', 'Come before the evening rush.'];
@@ -9741,7 +9763,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     fkNews().forEach((t, i) => ev('n' + fkHash(t), 'blr_bulletin', t, 25 + i * 47));
     P.push({ id: 'prime', h: 'joshhh_', t: 'Finally found Prime at the corner shop. ₹600 for one bottle. Hydration has never felt this premium 💧🔥 #Prime', img: 'prime', ts: nowS() - 140 * 6e4,
       rp: [['indiranagar_eats', 'You paid 600 rupees for coconut water in a nicer bottle.', 9], ['blr_memes', '“hydration has never felt this premium” is the most stupid sentence anyone has posted today.', 14], ['joshhh_', 'its not about the taste its about the lifestyle', 21], ['bmtc_rider', 'For ₹600 I could ride the 500D for a month and still have change for chai.', 33], ['terrace_linda', 'My tap water is also very premium. Come over.', 47]] });
-    { let n = 1; try { n = seasonInfo().n; } catch (e) {} const TZ = { 2: ['fisher_pete', 'The tide went out further than I’ve ever seen it this morning. Then it came back fast.'], 4: ['dev_on_bikes', 'Is it just my road or have the streetlights been flickering every night this week'], 5: ['rain_in_blr', 'Odd one: fine grey dust on cars along the coast road this morning. Not rain. Not sand.'], 6: ['sky_over_blr', 'Took a long exposure of the Moon last night and there’s a line across it I can’t explain. Probably my lens.'] }[n + 1];
+    { let n = 0; try { n = seasonInfo().n; } catch (e) {} const TZ = { 2: ['fisher_pete', 'The tide went out further than I’ve ever seen it this morning. Then it came back fast.'], 4: ['dev_on_bikes', 'Is it just my road or have the streetlights been flickering every night this week'], 5: ['rain_in_blr', 'Odd one: fine grey dust on cars along the coast road this morning. Not rain. Not sand.'], 6: ['sky_over_blr', 'Took a long exposure of the Moon last night and there’s a line across it I can’t explain. Probably my lens.'] }[n + 1];
       if (TZ && TZ[1]) ev('tz' + (n + 1), TZ[0], TZ[1], 300); }
     if (s1.intro) ev('s1a', 'sky_over_blr', 'Did anyone else see that?? Fireball over the city, then a boom from the west coast. My windows rattled. #Landfall', 140, 'meteor');
     if (s1.c3) ev('s1b', 'fisher_pete', 'There’s an ISLAND where it came down. It wasn’t there yesterday. I fish here every day. #CrashIsle', 90, 'isle');
@@ -9889,7 +9911,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
       const add = () => { const v = B.querySelector('[data-nin]').value.replace(/[\u0000-\u001F]/g, ' ').trim().slice(0, 160); if (!v) return; PHX.notes.push({ t: v, ts: Date.now() }); PHX.notes = PHX.notes.slice(-30); phxSave(); phShow('notes'); };
       B.querySelector('[data-nadd]').onclick = add; B.querySelectorAll('[data-ndel]').forEach(b => b.onclick = () => { PHX.notes.splice(+b.dataset.ndel, 1); phxSave(); phShow('notes'); }); return true; }
     if (t === 'calendar') { const now = new Date(), y = now.getFullYear(), m = now.getMonth(), first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), off = (first.getDay() + 6) % 7, ev = {};
-      for (let k = 0; k < 30; k++) { const st = new Date(SEASON0.getTime() + k * SEASON_LEN * 864e5); for (let w = 0; w < 4; w++) { const d = new Date(st.getTime() + w * 7 * 864e5); if (d.getMonth() === m && d.getFullYear() === y) { const n = ((k % 15) + 15) % 15 + 1; (ev[d.getDate()] = ev[d.getDate()] || []).push(w ? `S${n} · Part ${w + 1} unlocks` : `Season ${n} · ${SEASON_NAMES[n - 1]} starts`); } } }
+      if (seasonsOn()) for (let k = 0; k < 30; k++) { const st = new Date(SEASON0.getTime() + k * SEASON_LEN * 864e5); for (let w = 0; w < 4; w++) { const d = new Date(st.getTime() + w * 7 * 864e5); if (d.getMonth() === m && d.getFullYear() === y) { const n = ((k % 15) + 15) % 15 + 1; (ev[d.getDate()] = ev[d.getDate()] || []).push(w ? `S${n} · Part ${w + 1} unlocks` : `Season ${n} · ${SEASON_NAMES[n - 1]} starts`); } } }
       let cells = '<span class="dh">M</span><span class="dh">T</span><span class="dh">W</span><span class="dh">T</span><span class="dh">F</span><span class="dh">S</span><span class="dh">S</span>' + '<span></span>'.repeat(off);
       for (let d = 1; d <= days; d++) cells += `<span class="${d === now.getDate() ? 'td' : ''}${ev[d] ? ' ev' : ''}">${d}</span>`;
       const list = Object.keys(ev).map(Number).sort((a, b) => a - b).map(d => `<div class="phtx"><span>${ev[d].map(esc).join('<br>')}</span><em>${d} ${now.toLocaleDateString(undefined, { month: 'short' })}</em></div>`).join('');
@@ -10039,7 +10061,8 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     if (t === 'camera') { B.innerHTML = '<div class="phcard"><b>Camera</b><small>Switches to third person and photo mode. Use the shutter at the bottom, change filters, and press P or Esc when you’re done.</small><div class="phrow"><button type="button" class="y" data-a="cam">Take a selfie</button></div></div>'; B.querySelector('[data-a="cam"]').onclick = () => { phoneClose(); if (!tpv) setPov(true); setTimeout(() => setPhoto(true), 200); }; return; }
   }
   function phStep(){ stBtn.hidden = menuBtn.hidden || !!EV || photoOn || !entered; if (!stBtn.hidden) { const w = typeof ARS !== 'undefined' && ARS.wear && typeof SSKIN !== 'undefined' && SSKIN[ARS.wear], c = w ? w.o.c1 : SUITC[look.c1] || '#888'; if (stBtn.dataset.c !== c) { stBtn.dataset.c = c; stBtn.style.setProperty('--stc', c); } }
-    phBtn.hidden = !(inWorld && ['blr', 'twr', 'lair', 'mc', 'xc', 'xin', 'apt'].includes(zone) && !EV && !A || phRoom() && !panel.classList.contains('on')); if (phOpen() && (EV || A || !(inWorld || phRoom()))) phoneClose(); if (phOpen() && PH.tab === 'map' && PH.draw && (performance.now() | 0) % 3 === 0) PH.draw();
+    if (!PHONE.got && entered && !inWorld && !EV && performance.now() - PHONE.nag > 9e4) { if (PHONE.nag) say('Your phone’s on the desk, next to the laptop.', 2600); PHONE.nag = performance.now(); }
+    phBtn.hidden = !PHONE.got || !(inWorld && ['blr', 'twr', 'lair', 'mc', 'xc', 'xin', 'apt'].includes(zone) && !EV && !A || phRoom() && !panel.classList.contains('on')); if (phOpen() && (EV || A || !(inWorld || phRoom()))) phoneClose(); if (phOpen() && PH.tab === 'map' && PH.draw && (performance.now() | 0) % 3 === 0) PH.draw();
     if (PH.wp && inWorld && zone === 'blr') { const [mx, mz] = toMap(pos.x, pos.z); if (Math.hypot(PH.wp[0] - mx, PH.wp[1] - mz) < 8) { PH.wp = null; PH.focus = false; say('You’ve reached your pin.', 1600); } } }
   function phContact(o){ const who = (BIN.ppl[0] && BIN.ppl[0].who) || 'Someone', where = o.d.name; if (!PH.contacts.some(c => c.where === where)) { PH.contacts.push({ who, where }); try { localStorage.setItem('ru-contacts', JSON.stringify(PH.contacts)); } catch (e) {} } }
   // the office's hiring board: a way back to the real Rayan
@@ -12706,7 +12729,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   }
   // put everything back in its bay (not the one you're driving)
   // the cars in the garage: the fixed ones, plus the Comet once Season 3 has given it to you (seasonGet().s3.comet)
-  function garList(){ let comet = false; try { const s3 = JSON.parse(localStorage.getItem('ru-season') || '{}').s3; comet = !!(s3 && s3.comet); } catch (e) {} return comet ? GAR_CARS.concat([['comet', 0, 'the Comet', -24, -16.2, Math.PI / 2]]) : GAR_CARS; }
+  function garList(){ let comet = false; if (seasonsOn()) try { const s3 = JSON.parse(localStorage.getItem('ru-season') || '{}').s3; comet = !!(s3 && s3.comet); } catch (e) {} return comet ? GAR_CARS.concat([['comet', 0, 'the Comet', -24, -16.2, Math.PI / 2]]) : GAR_CARS; }
   function garComet(){ if (!GAR.cars.length || GAR.cars.some(v => v.type === 'comet') || !BLC.carG) return; const [type, , name, x, z, h] = garList().find(c => c[0] === 'comet') || []; if (!type) return; const v = makeVehicle(type, undefined, BLC.carG); Object.assign(v, { x, z, y: GRY, h, name, parked: true, fx: Math.sin(h), fz: Math.cos(h), bay: [x, z, h], gar: 1 }); v.g.position.set(x, GRY, z); v.g.rotation.y = h; BLC.parked.push(v); GAR.cars.push(v); }
   function garRestock(){ GAR.cars.forEach(v => { if (DRV.p === v) return; const [x, z, h] = v.bay; if (Math.abs(v.x - x) + Math.abs(v.z - z) + Math.abs((v.y || 0) - GRY) < .3) return; Object.assign(v, { x, z, y: GRY, h, fx: Math.sin(h), fz: Math.cos(h), v: 0 }); v.g.position.set(x, GRY, z); v.g.rotation.set(0, h, 0); v.g.visible = true; }); }
   // from the tower's lift straight down to the garage
@@ -14653,6 +14676,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const SEASON_NAMES = ['Landfall', 'High Water', 'The Syndicate', 'Blackout', 'The Eruption', 'Dark Side', 'Scales', 'Incursion', 'Neon Nights', 'Skyline', 'Harvest', 'Season 12', 'Homecoming', 'Festival of Lights', 'Convergence'];
   const SEASON = { S: undefined, mod: null, loading: false, failed: false };
   function seasonInfo(){
+    if (!seasonsOn()) return null;
     let n = null; try { const q = location.search.match(/[?&]season=(\d+)/); if (q) n = Math.min(15, Math.max(1, +q[1])); } catch (e) {}
     const d = new Date(); d.setHours(0, 0, 0, 0); const days = Math.round((d - SEASON0) / 864e5);
     if (n == null) { if (days < 0) return null; n = Math.floor(days / SEASON_LEN) % 15 + 1; }
@@ -14716,7 +14740,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const ln = document.createElement('link'); ln.rel = 'stylesheet'; ln.href = `https://fonts.googleapis.com/css2?family=${T.fonts}&display=swap`; document.head.appendChild(ln);
     try { if (T.wall != null) accentWall.color.setHex(T.wall); } catch (e) {}
   }
-  const seasonGet = () => { try { return JSON.parse(localStorage.getItem('ru-season') || '{}') || {}; } catch (e) { return {}; } };
+  const seasonGet = () => { if (!seasonsOn()) return {}; try { return JSON.parse(localStorage.getItem('ru-season') || '{}') || {}; } catch (e) { return {}; } };
   const seasonPut = o => { try { localStorage.setItem('ru-season', JSON.stringify(o)); } catch (e) {} };
   try { const S0 = seasonInfo(); if (S0) seasonTheme(S0.n); document.documentElement.classList.toggle('lowfx', lowFx); } catch (e) { console.error(e); }
   // names: up to 16 characters, no markup, and nothing on a short list of slurs and swears
@@ -14752,7 +14776,16 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       sc.onerror = () => { SEASON.loading = false; SEASON.failed = true; }; document.head.appendChild(sc); return; }
     if (SEASON.mod && SEASON.mod.step) SEASON.mod.step(dt, now);
   }
+  // turning seasons on starts the current one straight away; turning them off reloads, so the city goes back to how it was
+  function seasonsSet(on){
+    if (on) { try { localStorage.setItem('ru-seasons', '1'); } catch (e) {} SEASON.S = undefined; try { const S = seasonInfo(); if (S) seasonTheme(S.n); projBuild(); } catch (e) { console.error(e); }
+      tone(660, .12, 'triangle', .05); say('Seasons are on. Head out into the city: the season starts there.', 3600); return; }
+    try { localStorage.removeItem('ru-seasons'); } catch (e) {} say('Seasons off. Putting everything back the way it was…', 2000);
+    setTimeout(() => location.replace(location.pathname + location.hash), 1200);
+  }
   function seasonTab(B){
+    if (!seasonsOn()) { B.innerHTML = `<div class="phcard"><b>Seasons are off</b><small>Turn them on and the city gets a new four-week story every month: a villain, fights, things to find and skins to earn. While a season runs, the city, your room and the site’s look change with it.</small><small>You only turn them on once, and you can turn them off any time in Settings. Nothing changes until you do.</small><div class="phrow"><button type="button" class="y" data-son>Turn seasons on</button></div></div>`;
+      B.querySelector('[data-son]').onclick = () => { seasonsSet(true); seasonTab(B); }; return; }
     const S = SEASON.S === undefined ? seasonInfo() : SEASON.S;
     if (SEASON.mod && SEASON.mod.tab) { B.innerHTML = SEASON.mod.tab() + arsTab(); if (SEASON.mod.wire) SEASON.mod.wire(B); arsWire(B); return; }
     B.innerHTML = S ? `<div class="phcard"><b>Season ${S.n} · ${esc(S.name)}</b><small>Day ${S.day} of ${SEASON_LEN} · ${S.left} day${S.left === 1 ? '' : 's'} left.</small><small>${SEASON.failed ? 'This season’s story isn’t here yet.' : 'Loading…'}</small></div>` : '<div class="phcard"><b>Seasons</b><small>The first season starts soon.</small></div>'; B.innerHTML += arsTab(); arsWire(B);
@@ -19480,7 +19513,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (p.egg === 'window') return say(`It\u2019s ${istClock()} where Rayan is. The sky outside matches.`, 3200);
     if (p.egg === 'counter') return say(visitors ? `You\u2019re one of ${visitors.toLocaleString()} visitors so far. Welcome!` : 'The visitor counter is warming up.', 3000);
     if (p.egg === 'map') return playMap();
-    if (p.egg === 'proj') return flyTo(views.proj.pos.clone(), views.proj.look, trailerOpen);
+    if (p.egg === 'deskphone') return phonePick();
+    if (p.egg === 'proj' && views.proj) return flyTo(views.proj.pos.clone(), views.proj.look, trailerOpen);
     if (p.egg === 'wtree' || p.egg === 'wglobe' || p.egg === 'wcocoa') return winterEgg(p.egg);
     if (p.egg === 'chat') return chatOpen();
     if (p.egg === 'apk') return flyTo(views.map.pos.clone(), views.map.look, apkPanel);
