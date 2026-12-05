@@ -11,7 +11,7 @@ Instead of a normal portfolio page, the site is a 3D room you can walk around in
 - **Second paper:** *[Emotion-associated representations in the feed forward gates of a language model](https://jhss.scholasticahq.com/article/175619-emotion-associated-representations-in-the-feed-forward-gates-of-a-language-model)*, Journal of High School Science, 10(4), 2026 ([doi:10.64336/001c.175619](https://doi.org/10.64336/001c.175619)).
 - **Projects:** [Mandalink](https://mandalink.org), my Mandarin radicals app; AgriBridge, an Android app for farmers in India, which I presented at the 64th UN Commission for Social Development (the APK is in `downloads/`); and [MEDCON 2026](https://medcon.tisb.org).
 - **Little sites:** small side projects on their own subdomains, linked from the Sites button, the laptop and the simple view: [tools](https://tools.rayanupadhyay.com), [study](https://study.rayanupadhyay.com), [links](https://links.rayanupadhyay.com), [agribridge](https://agribridge.rayanupadhyay.com), [mandalink](https://mandalink.rayanupadhyay.com) and [research](https://research.rayanupadhyay.com).
-- **Music:** live charts from my Last.fm, a crate of my vinyl and speakers that play lo-fi.
+- **Music:** some of my vinyl, album covers on the wall and speakers that play lo-fi.
 - **News pill:** a short announcement driven by `news.json`, plus a news feed pulled from Mandalink's announcement board.
 - **The city:** step out of the room into an island version of Bangalore, cut off from the other cities and the Far Range mountains by the sea. You can walk, drive, take the ferry or swim. Your tower has an underground garage with about ten vehicles to take out.
 - **Seasons:** a new story every four weeks, starting 18 November 2026 (see below).
