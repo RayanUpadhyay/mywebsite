@@ -2484,7 +2484,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
   vinyl.add(new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, .01, 48), mat(0x111111, { roughness: .3 })));
   vinyl.add(new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .012, 32), mat(0xE4572E)));
   const stripe = new THREE.Mesh(new THREE.BoxGeometry(.1, .013, .015), mat(0xFFC93C)); stripe.position.x = .03; vinyl.add(stripe);
-  box(.03, .02, .22, mat(0xB8BEC8, { metalness: .6 }), 3.2, .81, -4.5, music).rotation.y = .4;
+  music.userData.arm = box(.03, .02, .22, mat(0xB8BEC8, { metalness: .6 }), 3.2, .81, -4.5, music); music.userData.arm.rotation.y = .4;
   [2.05, 3.95].forEach(x => { box(.34, .55, .3, mat(0x252A35), x, .98, -4.55, music).userData.egg = 'speakers'; const cn = cyl(.1, .1, .02, mat(0x16181D), x, 1.02, -4.39, music); cn.rotation.x = Math.PI / 2; cn.userData.egg = 'speakers'; });
   const coverDraw = [
     (g, s) => { g.fillStyle = '#FFC93C'; g.fillRect(0, 0, s, s); g.fillStyle = '#2B45E0'; g.beginPath(); g.arc(s / 2, s / 2, s * .28, 0, 7); g.fill(); },
@@ -3423,6 +3423,97 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
   }
   function putBackRecord(){ if (pulled >= 0) { setRecord(records[pulled], false); pulled = -1; } cap.classList.remove('on'); }
 
+  // ---------- album reviews on the turntable: flip through the sleeves, drop one on the platter, read the review beside it ----------
+  // The sleeves are read from the writing section (the single source of truth), so a new review there is a new sleeve here and in RayanOS.
+  const RVP = { on: false, cur: -1, busy: false, lab: null };
+  function rvList(){
+    return [...simple.querySelectorAll('.sec[data-s="writing"] .card.rv')].map((c, i) => {
+      const im = c.querySelector('.rvhead img'), h = c.querySelector('.rvhead h3'), ar = c.querySelector('.rvhead > div > p:not(.meta)');
+      return { i, album: h ? h.textContent : 'Untitled', artist: ar ? ar.textContent : '', img: im ? im.getAttribute('src') : '', html: c.innerHTML };
+    });
+  }
+  // a sleeve: the album art when Last.fm (or iTunes) had it, otherwise a plain drawn sleeve with the title
+  const rvSleeve = (r, cls) => { const c = SLEEVE[r.i % SLEEVE.length];
+    return `<button type="button" class="${cls}" data-rvi="${r.i}" aria-label="Play ${esc(r.album)} by ${esc(r.artist)}"><span class="rvs-art" style="background:${c};color:${onSleeve(c)}">${r.img ? `<img src="${esc(r.img)}" alt="" loading="lazy">` : `<b>${esc(r.album)}</b><i>${esc(r.artist)}</i>`}</span><span class="rvs-cap"><b>${esc(r.album)}</b>${esc(r.artist)}</span></button>`; };
+  { const st = document.createElement('style'); st.textContent = `.rvflip{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top,0px)) 0 calc(16px + env(safe-area-inset-bottom,0px));background:rgba(10,11,16,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.rvflip[hidden]{display:none}
+.rvf-in{width:min(960px,100%);color:#F3F1EA}.rvf-head{display:flex;align-items:center;gap:12px;padding:0 20px 10px}.rvf-head b{font:800 22px/1.1 "Bricolage Grotesque","Instrument Sans",sans-serif}.rvf-head span{flex:1;color:#A6A8B0;font-size:14px}
+.rvf-x{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:18px;cursor:pointer}
+.rvf-row{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:26px calc(50% - 110px) 18px;scrollbar-width:none;perspective:1000px;overscroll-behavior-x:contain}.rvf-row::-webkit-scrollbar{display:none}
+.rvf-sl{flex:none;width:220px;scroll-snap-align:center;border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left;transform:rotateY(var(--ry,0deg)) scale(var(--sc,1));transition:transform .25s;outline-offset:6px}
+.rvs-art{display:flex;flex-direction:column;justify-content:space-between;width:220px;height:220px;padding:16px;border-radius:6px;overflow:hidden;box-shadow:0 18px 40px -16px rgba(0,0,0,.8),inset 0 0 0 1px rgba(255,255,255,.08);position:relative}
+.rvs-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.rvs-art b{font:800 24px/1.05 "Bricolage Grotesque","Instrument Sans",sans-serif;overflow-wrap:anywhere}.rvs-art i{font-style:normal;font-size:14px;opacity:.85}
+.rvs-cap{display:block;margin-top:12px;font-size:13px;color:#A6A8B0}.rvs-cap b{display:block;color:#fff;font-size:15px}
+.rvf-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:0 16px}.rvf-foot button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font:600 14px "Instrument Sans",sans-serif;cursor:pointer}.rvf-foot .rvf-go{background:#FFC93C;color:#16181D;border-color:transparent}
+.rvplay>.meta{padding-right:56px;min-height:44px;display:flex;align-items:center}
+.rvplay .rvnav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.rvplay .rvnav button[disabled]{opacity:.55;cursor:default}
+.rosrv .rvf-row{padding:14px calc(50% - 70px) 10px;perspective:none}.rosrv .rvf-sl{width:140px}.rosrv .rvs-art{width:140px;height:140px;padding:10px}.rosrv .rvs-art b{font-size:16px}.rosrv .rvs-cap{color:inherit;opacity:.7}.rosrv .rvs-cap b{color:inherit}.rosrv .rvf-sl[aria-current="true"] .rvs-art{outline:3px solid #FFC93C;outline-offset:3px}.rosrv .rvbody{padding:4px 14px 14px}`; document.head.appendChild(st); }
+  document.body.insertAdjacentHTML('beforeend', `<div class="rvflip" id="rvFlip" hidden role="dialog" aria-modal="true" aria-labelledby="rvfT"><div class="rvf-in"><div class="rvf-head"><b id="rvfT">Album reviews</b><span>Flip through and pick a record to play it.</span><button type="button" class="rvf-x" aria-label="Close">✕</button></div><div class="rvf-row"></div><div class="rvf-foot"><button type="button" class="rvf-p" aria-label="Previous sleeve">‹</button><button type="button" class="rvf-go">Play this one</button><button type="button" class="rvf-n" aria-label="Next sleeve">›</button><button type="button" class="rvf-dig">Dig through my whole crate</button></div></div></div>`);
+  const rvF = $('#rvFlip'), rvRow = rvF.querySelector('.rvf-row');
+  // coverflow: sleeves turn away from the middle as you scroll (flat under reduced motion)
+  function rvTilt(row){ const r = row.getBoundingClientRect(), mid = r.left + r.width / 2;
+    row.querySelectorAll('.rvf-sl').forEach(b => { const q = b.getBoundingClientRect(), d = Math.max(-2, Math.min(2, (q.left + q.width / 2 - mid) / (q.width + 6))); b.style.setProperty('--ry', reduce ? '0deg' : (-d * 32) + 'deg'); b.style.setProperty('--sc', 1 - Math.min(1, Math.abs(d)) * .14); }); }
+  const rvMid = row => { const r = row.getBoundingClientRect(), mid = r.left + r.width / 2; let best = 0, bd = 1e9; row.querySelectorAll('.rvf-sl').forEach((b, k) => { const q = b.getBoundingClientRect(), d = Math.abs(q.left + q.width / 2 - mid); if (d < bd) { bd = d; best = k; } }); return best; };
+  const rvTo = (row, k) => { const b = row.querySelectorAll('.rvf-sl')[k]; if (b) row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' }); };
+  rvRow.addEventListener('scroll', () => rvTilt(rvRow), { passive: true });
+  function rvFlipOpen(start){
+    const L = rvList(); if (!L.length) return openPanel('writing');
+    closePanel(); putBackRecord(); if (document.pointerLockElement) document.exitPointerLock();
+    rvRow.innerHTML = L.map(r => rvSleeve(r, 'rvf-sl')).join(''); rvF.hidden = false;
+    const k = start != null ? Math.max(0, L.findIndex(r => norm(r.album) === norm(start))) : Math.max(0, RVP.cur);
+    requestAnimationFrame(() => { rvRow.scrollLeft = 0; const b = rvRow.querySelectorAll('.rvf-sl')[k]; if (b) rvRow.scrollLeft = b.offsetLeft - (rvRow.clientWidth - b.offsetWidth) / 2; rvTilt(rvRow); (b || rvF.querySelector('.rvf-go')).focus({ preventScroll: true }); });
+    tone(300, .08, 'triangle', .05, 520);
+  }
+  function rvFlipClose(){ rvF.hidden = true; }
+  rvF.addEventListener('click', e => {
+    if (e.target === rvF || e.target.closest('.rvf-x')) return rvFlipClose();
+    const s = e.target.closest('[data-rvi]'); if (s) return rvPlay(+s.dataset.rvi);
+    if (e.target.closest('.rvf-go')) return rvPlay(rvMid(rvRow));
+    if (e.target.closest('.rvf-p')) { tone(340, .05, 'triangle', .04); return rvTo(rvRow, rvMid(rvRow) - 1); }
+    if (e.target.closest('.rvf-n')) { tone(380, .05, 'triangle', .04); return rvTo(rvRow, rvMid(rvRow) + 1); }
+    if (e.target.closest('.rvf-dig')) { rvFlipClose(); return digCrate(); }
+  });
+  addEventListener('keydown', e => { if (rvF.hidden) return; if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); rvFlipClose(); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); rvTo(rvRow, rvMid(rvRow) + (e.key === 'ArrowLeft' ? -1 : 1)); } else if (/^[a-z]$/i.test(e.key)) e.stopImmediatePropagation(); }, true);
+  // the record's label shows the album art (or its title, when there's no art or the art can't be used in WebGL)
+  function rvLabel(r){
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'), c = SLEEVE[r.i % SLEEVE.length];
+    const plain = () => { g.clearRect(0, 0, 256, 256); g.fillStyle = c; g.beginPath(); g.arc(128, 128, 128, 0, 7); g.fill(); g.fillStyle = onSleeve(c); g.font = `800 26px ${DISPLAY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(r.album.slice(0, 16), 128, 100); g.font = '500 18px "Instrument Sans", sans-serif'; g.fillText(r.artist.slice(0, 22), 128, 160); };
+    const hole = () => { g.fillStyle = '#111'; g.beginPath(); g.arc(128, 128, 9, 0, 7); g.fill(); };
+    plain(); hole();
+    const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding;
+    if (r.img) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { try { g.save(); g.beginPath(); g.arc(128, 128, 128, 0, 7); g.clip(); g.drawImage(im, 0, 0, 256, 256); g.restore(); g.getImageData(0, 0, 1, 1); } catch (e) { plain(); } hole(); t.needsUpdate = true; }; im.src = r.img; }
+    return t;
+  }
+  const rvArm = music.userData.arm, rvLab = vinyl.children[1], rvHome = vinyl.position.clone();
+  // needle drop: a soft thump, then a little surface crackle
+  function rvDrop(){ tone(95, .12, 'sine', .14, 55); const a = audio(); if (!a) return;
+    const len = Math.floor(a.sampleRate * 1.4), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() < .0016 ? (Math.random() * 2 - 1) * .9 : (Math.random() * 2 - 1) * .025;
+    const src = a.createBufferSource(); src.buffer = buf; const f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800; const gn = a.createGain(), t = a.currentTime;
+    gn.gain.setValueAtTime(.35, t); gn.gain.linearRampToValueAtTime(.001, t + 1.4); src.connect(f); f.connect(gn); gn.connect(out()); src.start(t + .08); }
+  function rvPlay(i){
+    const L = rvList(); if (!L.length || RVP.busy) return; i = ((i % L.length) + L.length) % L.length; const r = L[i];
+    rvFlipClose(); RVP.busy = true; RVP.cur = i; RVP.on = false;
+    flyTo(views.music.pos.clone(), views.music.look, () => {});
+    // lift the arm, slide the record over from the crate onto the platter, then drop the needle
+    if (rvArm) tween(.3, e => { rvArm.rotation.y = rvArm.rotation.y + (.4 - rvArm.rotation.y) * e; });
+    rvLab.material.map = rvLabel(r); rvLab.material.color.setHex(0xFFFFFF); rvLab.material.needsUpdate = true;
+    const from = new THREE.Vector3(4.1, .8, -3.3), to = rvHome;
+    vinyl.position.copy(from);
+    tween(1.1, e => { vinyl.position.lerpVectors(from, to, e); vinyl.position.y += Math.sin(e * Math.PI) * .35; vinyl.rotation.z = Math.sin(e * Math.PI) * .5; }, () => {
+      vinyl.position.copy(to); vinyl.rotation.z = 0;
+      if (rvArm) tween(.45, e => { rvArm.rotation.y = .4 + .32 * e; });
+      setTimeout(() => { rvDrop(); RVP.on = true; RVP.busy = false; rvShow(L, i); }, reduce ? 0 : 480);
+    });
+    tone(420, .1, 'triangle', .05, 300);
+  }
+  // the review opens in the panel beside the turntable, with a next button
+  function rvShow(L, i){
+    const r = L[i], one = L.length < 2;
+    panelBody.innerHTML = `<div class="sec rvplay"><p class="meta">Now playing · ${i + 1} of ${L.length}</p><div class="card rv">${r.html}</div><div class="rvnav"><button type="button" class="btn" data-rvnext${one ? ' disabled' : ''}>${one ? 'More reviews on the way' : 'Next review →'}</button><button type="button" class="btn" data-rvflip>All the sleeves</button></div></div>`;
+    panel.scrollTop = 0; panel.classList.add('on');
+  }
+  panelBody.addEventListener('click', e => { if (e.target.closest('[data-rvnext]')) rvPlay(RVP.cur + 1); else if (e.target.closest('[data-rvflip]')) rvFlipOpen(); });
+
   // the vault
   let shelfMoving = false;
   function closeVault(){
@@ -3650,7 +3741,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     const d = ROS.el = document.createElement('div'); d.className = 'ros'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'My laptop');
     d.innerHTML = `<div class="lid"><div class="scr"><div class="boot"><div><b>RayanOS</b>starting up…<i></i></div></div>
       <div class="bar"><b style="display:flex;align-items:center;gap:6px"><i style="width:18px;height:18px;border-radius:50%;background:#FFC93C;display:grid;place-items:center;font:800 8px sans-serif;font-style:normal">RU</i>RayanOS</b><span>File</span><span>View</span><div class="r"><span class="clk"></span><span class="bat">\u{1F50B} 100%</span><span class="wname" style="font-weight:800"></span><button type="button" class="wbtn" data-ros="exitw" hidden>Exit world (Esc)</button><button type="button" data-ros="close">Close laptop</button></div></div>
-      <div class="icons">${[['term', '⌨️', 'Terminal', '#16181D'], ['worlds', '◎', 'worlds/', '#7A3FB0'], ['mandalink', '学', 'Mandalink', '#FFE29A'], ['resume', '📄', 'Résumé', '#FFFFFF'], ['music', '🎧', 'Music', '#2B45E0'], ['news', '📌', 'Notice board', '#C0271C'], ['code', '❮❯', 'Code', '#1E2A3A'], ['monitor', '📈', 'Monitor', '#16181D'], ['mail', '✉️', 'Mail', '#E8F1FB'], ['sites', '🧩', 'Sites', '#FFD95A'], ['web', '🌐', 'Internet', '#2B7FE0'], ['trash', '🗑️', 'Trash', '#E1E5EB']].map(([k, i, l, c]) => `<button type="button" class="ic" data-app="${k}"><span style="background:${c}">${i}</span>${l}</button>`).join('')}</div>
+      <div class="icons">${[['term', '⌨️', 'Terminal', '#16181D'], ['worlds', '◎', 'worlds/', '#7A3FB0'], ['mandalink', '学', 'Mandalink', '#FFE29A'], ['resume', '📄', 'Résumé', '#FFFFFF'], ['music', '🎧', 'Music', '#2B45E0'], ['reviews', '💿', 'Reviews', '#E4572E'], ['news', '📌', 'Notice board', '#C0271C'], ['code', '❮❯', 'Code', '#1E2A3A'], ['monitor', '📈', 'Monitor', '#16181D'], ['mail', '✉️', 'Mail', '#E8F1FB'], ['sites', '🧩', 'Sites', '#FFD95A'], ['web', '🌐', 'Internet', '#2B7FE0'], ['trash', '🗑️', 'Trash', '#E1E5EB']].map(([k, i, l, c]) => `<button type="button" class="ic" data-app="${k}"><span style="background:${c}">${i}</span>${l}</button>`).join('')}</div>
       <div class="rtoast"></div></div></div>`;
     document.body.appendChild(d);
     ['keydown', 'keyup', 'keypress'].forEach(t => d.addEventListener(t, e => { e.stopPropagation(); if (RW.on) { const k = e.key.toLowerCase(); if (t === 'keydown') { if (k === 'escape') { e.preventDefault(); return rwExit(); } if (!RW.k[k] && RW.W && RW.W.key) RW.W.key(k); RW.k[k] = true; } else if (t === 'keyup') RW.k[k] = false; if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault(); return; } if (t === 'keydown' && e.key === 'Escape') { if (ROS.vim) return; rosClose(); } }));
@@ -3720,6 +3811,13 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     if (k === 'mandalink') { const W0 = rosWin('ml', 'Mandalink · mandalink.org', 780, 500); const b = W0.querySelector('.wb'); b.classList.add('flush'); if (!b.firstChild) b.innerHTML = '<iframe src="https://mandalink.org" title="Mandalink" loading="lazy" allow="autoplay; clipboard-write"></iframe>'; return; }
     if (k === 'resume') { rosClose(); briefFrom = null; return showBrief(true); }
     if (k === 'music') { const W0 = rosWin('music', 'Music · live from Last.fm', 520, 420); const src = simple.querySelector('.sec[data-s="music"]'); W0.querySelector('.wb').innerHTML = src ? src.innerHTML : 'No music today.'; try { lfmSync(); } catch (e) {} return; }
+    if (k === 'reviews') { const W0 = rosWin('reviews', 'Reviews · my album reviews', 560, 520); const wb = W0.querySelector('.wb'), L = rvList();
+      if (!L.length) { wb.innerHTML = '<p>My album reviews will show up here soon.</p>'; return; }
+      wb.innerHTML = `<div class="rosrv"><div class="rvf-row">${L.map(r => rvSleeve(r, 'rvf-sl')).join('')}</div><div class="rvbody"></div></div>`;
+      const row = wb.querySelector('.rvf-row'), body = wb.querySelector('.rvbody');
+      const show = i => { i = ((i % L.length) + L.length) % L.length; row.querySelectorAll('.rvf-sl').forEach((b, k) => b.setAttribute('aria-current', String(k === i))); rvTo(row, i); body.innerHTML = `<div class="card rv">${L[i].html}</div>${L.length > 1 ? `<button type="button" class="open" data-rvn="${i + 1}">Next review \u2192</button>` : ''}`; };
+      wb.querySelector('.rosrv').addEventListener('click', e => { const b = e.target.closest('[data-rvi]'); if (b) return show(+b.dataset.rvi); const n = e.target.closest('[data-rvn]'); if (n) show(+n.dataset.rvn); });
+      show(0); return; }
     if (k === 'news') { const W0 = rosWin('news', 'Notice board · mandalink.org/announcements', 560, 440); const src = simple.querySelector('.sec[data-s="news"]'); W0.querySelector('.wb').innerHTML = src ? src.innerHTML : ''; try { anRender(); } catch (e) {} return; }
     if (k === 'mail') { const W0 = rosWin('mail', 'Mail · a letter to Rayan', 460, 470); const f = simple.querySelector('.letterform'); W0.querySelector('.wb').innerHTML = f ? f.outerHTML : ''; return; }
     if (k === 'sites') { const W0 = rosWin('sites', 'Little sites · *.rayanupadhyay.com', 540, 470); const src = simple.querySelector('.sec[data-s="sites"]'); const wb = W0.querySelector('.wb'); wb.innerHTML = src ? src.innerHTML : ''; wb.querySelectorAll('.xtoggle').forEach(b => b.remove()); wb.querySelectorAll('.xsites').forEach(x => { x.hidden = false; }); return; }
@@ -3781,7 +3879,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     if (c === 'unlock') { if (arg.toLowerCase().replace(/[^a-z]/g, '') === 'chai') { ROS.unlocked = true; try { localStorage.setItem('ru-ros-secret', '1'); } catch (e) {} ROS.cwd = '~/secrets'; rosPrompt(); try { secret('rayanos'); } catch (e) {} tone(660, .15, 'sine', .05); setTimeout(() => tone(990, .25, 'sine', .05), 140); return P('<span class="pr">access granted.</span> Welcome to secrets/. Try <span class="y">cat README.md</span>'); } return P('<span class="er">access denied.</span> <span class="dim">hint: cat .hint</span>'); }
     if (c === 'pwd') return P('/home/rayan' + ROS.cwd.slice(1));
     if (c === 'cat' || c === 'less' || c === 'more' || c === 'bat') { if (!arg) return P('<span class="er">cat: which file?</span>'); if (arg.replace(/^\.\//, '') === '.hint' || arg.endsWith('/.hint')) return P('He watches over the shelf from up high.\nHe has a cape, a utility belt, and a lair under this room.\n<span class="dim">unlock &lt;his name&gt;</span>'); const f = rosPath(arg); if (f === '~/resume.pdf') return P('<span class="dim">resume.pdf is a PDF. Try:</span> open resume'); if (f.startsWith('~/secrets') && !ROS.unlocked) return P('<span class="er">cat: permission denied</span>'); if (ROS_FS[f]) return P(`<span class="er">cat: ${esc(arg)}: Is a directory</span>`); const t = ROS_FILES[f]; if (!t) return P(`<span class="er">cat: ${esc(arg)}: No such file</span>`); return P(esc(t).replace(/^# (.*)$/gm, '<span class="y">$1</span>')); }
-    if (c === 'open' || c === 'start' || c === 'xdg-open') { const a = arg.toLowerCase().replace(/\.(app|pdf|md)$/, ''); const map = { worlds: 'worlds', mandalink: 'mandalink', resume: 'resume', 'résumé': 'resume', music: 'music', mail: 'mail', news: 'news', trash: 'trash', sites: 'sites', terminal: 'term', web: 'web', internet: 'web', browser: 'web', wayfarer: 'web' }; if (a === 'paper2' || a === 'emotions-at-the-gate') { window.open('https://jhss.scholasticahq.com/article/175619-emotion-associated-representations-in-the-feed-forward-gates-of-a-language-model', '_blank', 'noopener'); return P('opening the second paper in a new tab…'); } if (a === 'paper' || a === 'fairness-synthetic-credit') { window.open('https://nhsjs.com/wp-content/uploads/2026/07/Fairness-and-Dependency-Preservation-in-Synthetic-Credit-Data.pdf', '_blank', 'noopener'); return P('opening the paper in a new tab…'); } if (['tools', 'study', 'links', 'agribridge', 'research'].includes(a)) { window.open(`https://${a}.rayanupadhyay.com`, '_blank', 'noopener'); return P(`opening ${a}.rayanupadhyay.com in a new tab…`); } if (!map[a]) return P(`<span class="er">open: can't find an app called ${esc(arg || '(nothing)')}</span>`); P(`opening ${esc(a)}…`); return rosApp(map[a]); }
+    if (c === 'open' || c === 'start' || c === 'xdg-open') { const a = arg.toLowerCase().replace(/\.(app|pdf|md)$/, ''); const map = { worlds: 'worlds', mandalink: 'mandalink', resume: 'resume', 'résumé': 'resume', music: 'music', reviews: 'reviews', mail: 'mail', news: 'news', trash: 'trash', sites: 'sites', terminal: 'term', web: 'web', internet: 'web', browser: 'web', wayfarer: 'web' }; if (a === 'paper2' || a === 'emotions-at-the-gate') { window.open('https://jhss.scholasticahq.com/article/175619-emotion-associated-representations-in-the-feed-forward-gates-of-a-language-model', '_blank', 'noopener'); return P('opening the second paper in a new tab…'); } if (a === 'paper' || a === 'fairness-synthetic-credit') { window.open('https://nhsjs.com/wp-content/uploads/2026/07/Fairness-and-Dependency-Preservation-in-Synthetic-Credit-Data.pdf', '_blank', 'noopener'); return P('opening the paper in a new tab…'); } if (['tools', 'study', 'links', 'agribridge', 'research'].includes(a)) { window.open(`https://${a}.rayanupadhyay.com`, '_blank', 'noopener'); return P(`opening ${a}.rayanupadhyay.com in a new tab…`); } if (!map[a]) return P(`<span class="er">open: can't find an app called ${esc(arg || '(nothing)')}</span>`); P(`opening ${esc(a)}…`); return rosApp(map[a]); }
     if (c === 'code') { const f = arg ? rosPath(arg) : null; if (arg && typeof ROS_FILES[f] !== 'string') return P(`<span class="er">code: ${esc(arg)}: no such file</span>`); if (f && f.startsWith('~/secrets') && !ROS.unlocked) return P('<span class="er">code: permission denied</span>'); P('opening Code…'); return rosCode(f); }
     if (c === 'top' || c === 'htop') { P('opening System Monitor…'); return rosMonitor(); }
     if (c === 'uptime') return P(`up ${Math.floor(performance.now() / 60000)} min, 1 user, load average: ${(renderer.info.render.calls / 400).toFixed(2)}`);
@@ -19870,7 +19968,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (p.egg === 'lastpage') return closeComic();
     if (p.egg === 'cmask') { tone(300, .2, 'sine', .03); return say('A cheap red mask with a star on it. The Copycat\u2019s? But it was just a story\u2026', 4200); }
     if (p.egg === 'radicals') return flyTo(views.scroll.pos.clone(), views.scroll.look, openGame);
-    if (p.egg === 'crate') return digCrate();
+    if (p.egg === 'crate') return rvFlipOpen();
     if (p.egg === 'wardrobe') return wdOpen();
     if (p.egg === 'atticdoor') return flyTo(views.atticdoor.pos.clone(), views.atticdoor.look, () => atEnter(false));
     if (p.egg === 'screen') return flyTo(views.screen.pos.clone(), views.screen.look, openROS);
@@ -19880,8 +19978,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (p.egg === 'paper2board') return flyTo(views.paper2board.pos.clone(), views.paper2board.look, () => openPanel('research'));
     if (p.egg === 'swim') return flyTo(views.swim.pos.clone(), views.swim.look, () => { splash(); openPanel('swim'); });
     if (p.egg === 'photos') return flyTo(views.shelf.pos.clone(), views.shelf.look, () => openPanel('photos'));
-    if (p.egg === 'reviews') return flyTo(views.shelf.pos.clone(), views.shelf.look, () => openPanel('writing'));
-    if (p.egg === 'shelfvinyl') return showCap(p.o.userData.vi);
+    if (p.egg === 'reviews') return rvFlipOpen();
+    if (p.egg === 'shelfvinyl') return rvFlipOpen(VINYLS[p.o.userData.vi][0]);
     if (p.egg === 'spark') { [392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .25, 'sine', .04), i * 110)); return say('The First Spark: a whole universe, grown from seven memories you carried out of the Void.', 4600); }
     if (p.egg === 'otherme') storyFlag('otherme');
     if (p.egg === 'otherme') { tone(520, .1, 'sine', .05); { const E = ALT_EARTHS[altK]; return say(`${E.name}\u2019s {N}: ${E.lines[otherI++ % E.lines.length]}`, 4600); } }
@@ -19964,7 +20062,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       }
     }
     if (!reduce) {
-      vinyl.rotation.y -= dt * 3.5 * spin; portal.userData.disc.rotation.z -= dt * 1.2;
+      vinyl.rotation.y -= dt * 3.5 * (RVP.on ? spin : spin - 1); portal.userData.disc.rotation.z -= dt * 1.2;
     }
     portal.userData.glow.intensity = 0; medCrossStep(now); vaultDoorsStep(dt); ghStep(dt, now); roomStep(dt, now); cbVisorStep(now); cbWorldStep(dt);
     if (inWorld) worldStep(dt, now);
