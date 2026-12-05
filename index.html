@@ -11746,9 +11746,10 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (inWorld && zone === 'roof' && !A && !EV && hutG && Math.hypot(pos.x - HUT[0], pos.z - HUT[1]) < .9 && !TWR.busy) { TWR.busy = true; setTimeout(() => TWR.busy = false, 2500); return enterTwr('sky', [15.4, 0]); }
     if (!TWR.sc) return;
     if (TWR.vaultDisc) { const o = towerVault(); TWR.vaultDisc.rotation.y = o ? -1.2 : 0; TWR.vaultDisc.position.set(o ? .6 : 0, o ? -.6 : 0, o ? 2.2 : 0); }
-    const inT = inWorld && (zone === 'twr' || zone === 'event' && EV && EV.inTwr); if (!inT) { liftEl.hidden = true; return; }
+    const inT = inWorld && (zone === 'twr' || zone === 'event' && EV && EV.inTwr); if (!inT) { liftEl.hidden = true; if (TA.near || !taBtn.hidden) taOff(); return; }
     hint.classList.remove('on'); sceneStep(dt);
     if (zone !== 'twr' || BL.cine) return;
+    twrFun(dt, now);
     // the lift, the front doors, your door
     if (pos.x > 17.2 && Math.abs(pos.z) < 1.8) { if (TWR.liftArm && liftEl.hidden) { TWR.liftArm = false; openLift(); } } else { TWR.liftArm = true; if (!liftEl.hidden) liftEl.hidden = true; }
     if (TWR.floor === 'lobby' && pos.x < -18.4 && Math.abs(pos.z) < 2.6 && !TWR.busy) { TWR.busy = true; setTimeout(() => TWR.busy = false, 2500); return enterBlr([HOUSE.door[0], HOUSE.door[1] + 3.4, 0]); }
@@ -11777,6 +11778,137 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (inZ('twr')) return TWR.floor === S.twr ? ['twr', V(S.p[0], 1.2, S.p[1])] : ['twr', V(18.5, 1.2, 0)];
     return null;
   }
+
+  // ======================= things to do in the tower =======================
+  // Walk up to something and a button (or E) offers it: the mailbox, the concierge and a vending machine in the lobby,
+  // a treadmill run and timed pool lengths in the gym, knocking on the neighbours' doors on the flats floor, a parcel at
+  // your own door, the office coffee machine, laundry in the basement, and the telescope and a lounger in the sky garden.
+  // Bests and today's mail and parcel are saved in ru-tower. All in the same proximity style as the lift and doors.
+  const TA = { s: { run: 0, lap: 0, mail: '', parcel: '', cheque: 0, wifi: 0, knocks: 0 }, near: null, lap: null, spin: 0, drums: [], parcelG: null, boost: 0 };
+  try { Object.assign(TA.s, JSON.parse(localStorage.getItem('ru-tower') || '{}')); } catch (e) {}
+  const taSave = () => { try { localStorage.setItem('ru-tower', JSON.stringify(TA.s)); } catch (e) {} };
+  const taDay = () => new Date().toISOString().slice(0, 10);
+  const taBtn = document.createElement('button'); taBtn.type = 'button'; taBtn.className = 'btn alt drvbtn svcbtn'; taBtn.hidden = true; document.body.appendChild(taBtn);
+  const taBox = document.createElement('div'); taBox.className = 'game'; taBox.setAttribute('role', 'dialog'); taBox.innerHTML = '<div class="gbox svcbox"></div>'; document.body.appendChild(taBox);
+  const taPanel = (meta, title, html) => { panelBody.innerHTML = `<div class="sec"><p class="meta">${esc(meta)}</p><h2 class="display">${esc(title)}</h2>${html}</div>`; panel.scrollTop = 0; panel.classList.add('on'); };
+  // ---- the props: a vending machine, a coffee counter, three washing machines and the parcel ----
+  function taBuild(){
+    const F = TWR.floors, R = TWR.rects, dark = mat(0x2A2D33, { roughness: .5 });
+    if (F.lobby) { const g = F.lobby, v = new THREE.Group(); v.position.set(12, 0, 13.45); g.add(v); box(1.1, 1.95, .8, mat(0xB8202A, { roughness: .4 }), 0, .975, 0, v);
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(.72, 1.2), new THREE.MeshBasicMaterial({ map: tex(144, 240, (c, w, h) => { c.fillStyle = '#10131A'; c.fillRect(0, 0, w, h); const cols = ['#3CA8E8', '#E4572E', '#FFC93C', '#3F9A5A', '#F6EFDD'];
+        for (let r = 0; r < 5; r++) for (let k = 0; k < 4; k++) { c.fillStyle = cols[(r + k) % 5]; c.fillRect(10 + k * 32, 12 + r * 45, 22, 30); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(10 + k * 32, 12 + r * 45, 4, 30); } }) }));
+      front.rotation.y = Math.PI; front.position.set(-.12, 1.15, -.41); v.add(front); box(.22, .5, .02, dark, .38, 1.2, -.41, v); box(.7, .16, .02, mat(0x16181D), -.12, .3, -.41, v);
+      R.lobby.push([11.4, 12.6, 13, 13.9]); }
+    if (F.office) { const g = F.office; box(1.8, .9, .7, mat(0xEEEAE2, { roughness: .4 }), 8, .45, 13.45, g); box(1.84, .05, .74, mat(0x3A3D44, { roughness: .3 }), 8, .925, 13.45, g);
+      const cm = new THREE.Group(); cm.position.set(7.6, .95, 13.5); g.add(cm); box(.42, .5, .4, mat(0x16181D, { metalness: .5, roughness: .3 }), 0, .25, 0, cm); box(.3, .06, .2, mat(0xB8BCC4, { metalness: .8 }), 0, .2, -.15, cm); box(.14, .06, .02, glowM(0x3CE870, { emissiveIntensity: 1 }), 0, .42, -.21, cm);
+      [8.3, 8.55].forEach(x => cyl(.05, .04, .1, mat(0xF6EFDD), x, 1.0, 13.3, g, 10)); TWR.rects.office.push([7.1, 8.9, 13.1, 13.9]); }
+    if (F.b1) { const g = F.b1; TA.drums = [12, 13.1, 14.2].map(x => { box(.9, 1, .75, mat(0xEEF1F5, { roughness: .4 }), x, .5, -13.45, g); const d = new THREE.Group(); d.position.set(x, .5, -13.07); g.add(d);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(.26, .035, 8, 24), mat(0x8A8F99, { metalness: .8, roughness: .3 })); d.add(ring); const glass = new THREE.Mesh(new THREE.CircleGeometry(.25, 24), new THREE.MeshStandardMaterial({ color: 0x3A5A7A, roughness: .1, metalness: .3 })); d.add(glass);
+        const sock = box(.14, .05, .01, mat(0xE4572E), .08, 0, .01, d); void sock; box(.5, .06, .02, mat(0x16181D), x, .9, -13.07, g); return d; }); TWR.rects.b1.push([11.5, 14.7, -13.9, -13]);
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.8, .4), new THREE.MeshBasicMaterial({ map: tex(360, 80, (c, w, h) => { c.fillStyle = '#F6EFDD'; c.fillRect(0, 0, w, h); c.fillStyle = '#16181D'; c.font = `800 34px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('LAUNDRY · ₹40', w / 2, h / 2 + 2); }) }));
+      sign.position.set(13.1, 1.9, -13.92); g.add(sign); }
+    if (F.home) { const p = TA.parcelG = new THREE.Group(); p.position.set(2.2, 0, 13.35); F.home.add(p); box(.5, .3, .4, mat(0xB8906A, { roughness: 1 }), 0, .15, 0, p); box(.52, .04, .08, mat(0xD8C9A8), 0, .3, 0, p); box(.08, .04, .42, mat(0xD8C9A8), 0, .3, 0, p); }
+  }
+  // ---- the neighbours behind the flats floor's doors (flat 4B is yours, so it's not on the list) ----
+  const NB = [
+    ['A retired maths teacher', ['She looks at you over her glasses. “Seven times eight?” “Fifty-six.” “Good. Carry on.”', '“Come back when you’ve finished your homework.” She shuts the door, smiling.', 'She’s doing the crossword. “Eight letters, a building of many floors?” “…Tower?” “That’s five.”']],
+    ['A drummer', ['Drumming stops. A head pokes out. “Too loud? Sorry.” The drumming starts again, slightly quieter.', '“Want to hear something?” He plays you twelve seconds of a song. It’s actually good.', 'No answer. Just a drum fill, which feels like an answer.']],
+    ['An uncle with a parrot', ['The parrot answers. “Who is it? Who is it?” The uncle never comes.', '“Ah, you! Take a ladoo, my wife made too many.” You take a ladoo.', '“The parrot says hello.” The parrot says nothing.']],
+    ['Two college students', ['“Is it the pizza?” It’s not the pizza. They look very let down.', 'Loud discussion about cricket inside. Nobody hears you knock.', '“Do you have a phone charger, type C?” You don’t. They shut the door, sadly.']],
+    ['A nurse coming off a night shift', ['A tired voice: “Please, I just got back from a twelve-hour shift.” You tiptoe away.', 'She opens the door in scrubs. “If anyone’s hurt, come back. Otherwise, sleep.”']],
+    ['A small dog', ['A small dog barks furiously. The owner isn’t home. The dog is in charge.', 'Snuffling under the door. A wet nose. You’ve made a friend.']],
+    ['A man watching cricket', ['“Did you see that six?” You didn’t. He tells you about it for a while.', '“Shh, last over.” The door stays open just enough for you to hear the crowd.']],
+    ['A family of five', ['Three kids answer at once and all talk over each other. Then a parent closes the door gently.', '“Are you selling something?” “No.” “Then come in for chai!” You stay for one cup.']],
+    ['Nobody, apparently', ['No answer. There’s a pile of newspapers by the door.', 'No answer. But the TV is on.']],
+    ['An old lady who needs help with her Wi-Fi', ['“Beta, the internet isn’t working.” You turn the router off and on again. It works. She pays you ₹100.', '“The Wi-Fi is still working! You’re a genius.”']],
+    ['A painter', ['Paint on the door handle. Inside, canvases everywhere. “Come back when it’s finished. It’s never finished.”', 'He shows you a painting of this tower. Your window has a light on in it.']]
+  ];
+  const NB_DOORS = [];
+  [-15, -9, -3, 3, 9, 15].forEach(x => { NB_DOORS.push([x, -12.9]); if (x !== 3) NB_DOORS.push([x, 12.9]); });
+  function taKnock(i){
+    const [who, L] = NB[i % NB.length], h = hourNow(); tone(220, .08, 'triangle', .05); setTimeout(() => tone(200, .08, 'triangle', .05), 160);
+    if (h >= 23 || h < 6) return say(`No answer. It’s ${h}:00 at night, and everyone’s asleep. (${who})`, 3200);
+    if (who.includes('Wi-Fi')) { if (!TA.s.wifi) { TA.s.wifi = 1; taSave(); setTimeout(() => cashAdd(100, 'Fixed a neighbour’s Wi-Fi'), 400); return say(L[0], 4600); } return say(L[1], 3200); }
+    TA.s.knocks++; taSave(); say(`${L[Math.floor(Math.random() * L.length)]}`, 4600);
+  }
+  // ---- the treadmill: tap to keep your pace up for 20 seconds ----
+  function taRun(){
+    if (document.pointerLockElement) document.exitPointerLock(); const R = { v: TA.boost ? 7 : 0, d: 0, t: 20, on: true }; TA.boost = 0;
+    const B = taBox.querySelector('.gbox'); B.innerHTML = `<div class="ghead"><h2 class="display">Treadmill</h2><button class="close" type="button" data-ta="x" aria-label="Close">✕</button></div><p class="psub">Tap Stride (or press E) to keep your pace up. 20 seconds. Your best: ${TA.s.run ? TA.s.run + ' m' : 'none yet'}.</p>
+      <div class="tarun"><div class="tabar"><i id="taV"></i></div><p class="tanum"><b id="taD">0 m</b><span id="taT">20.0 s · 0.0 km/h</span></p><button class="btn alt tastride" type="button" data-ta="go">Stride</button></div>`;
+    taBox.classList.add('on'); TA.run = R; let last = performance.now();
+    const loop = now => { if (!R.on) return; const dt = Math.min(.1, (now - last) / 1000); last = now; R.v = Math.max(0, R.v - dt * 2.4); R.d += R.v / 3.6 * dt; R.t -= dt;
+      const vb = taBox.querySelector('#taV'); if (vb) { vb.style.width = Math.min(100, R.v / 20 * 100) + '%'; taBox.querySelector('#taD').textContent = Math.round(R.d) + ' m'; taBox.querySelector('#taT').textContent = `${Math.max(0, R.t).toFixed(1)} s · ${R.v.toFixed(1)} km/h`; }
+      if (R.t <= 0) return taRunEnd(); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+  function taStride(){ const R = TA.run; if (!R || !R.on) return; R.v = Math.min(20, R.v + 1.5); tone(140 + R.v * 8, .04, 'triangle', .02); }
+  function taRunEnd(){ const R = TA.run; if (!R) return; R.on = false; TA.run = null; const m = Math.round(R.d), best = m > TA.s.run; if (best) { TA.s.run = m; taSave(); }
+    const B = taBox.querySelector('.gbox'); B.innerHTML = `<div class="ghead"><h2 class="display">${m} metres</h2><button class="close" type="button" data-ta="x" aria-label="Close">✕</button></div><p class="psub">${best ? 'A new best on this treadmill.' : `Your best is ${TA.s.run} m.`} ${m > 90 ? 'Properly quick.' : m > 50 ? 'A solid jog.' : 'A gentle warm-up.'}</p><div class="gact"><button class="btn alt" type="button" data-ta="again">Run again</button><button class="btn" type="button" data-ta="x">Done</button></div>`; }
+  // ---- the telescope in the sky garden: an eyepiece view of tonight's sky ----
+  function taScope(){
+    if (document.pointerLockElement) document.exitPointerLock(); const h = hourNow(), night = h >= 19 || h < 6;
+    const B = taBox.querySelector('.gbox'); B.innerHTML = `<div class="ghead"><h2 class="display">The telescope</h2><button class="close" type="button" data-ta="x" aria-label="Close">✕</button></div><canvas class="tascope" width="360" height="360" aria-label="The view through the telescope"></canvas><p class="psub" id="taSc"></p><div class="gact"><button class="btn alt" type="button" data-ta="scope">Look somewhere else</button></div>`;
+    taBox.classList.add('on'); taScopeDraw(night);
+  }
+  const SCOPE = [['The Moon', 'Craters, sharp along the edge where the sunlight stops.'], ['Saturn', 'A tiny ringed bead. It looks fake the first time you see it.'], ['Orion’s belt', 'Three stars in a row, easy to find from the city.'], ['Jupiter', 'A bright dot with four smaller dots in a line: its biggest moons.'], ['A plane', 'Blinking red and green, heading for the airport.']];
+  function taScopeDraw(night){
+    const cv = taBox.querySelector('.tascope'); if (!cv) return; const c = cv.getContext('2d'), w = cv.width, i = night ? Math.floor(Math.random() * SCOPE.length) : -1;
+    c.fillStyle = '#000'; c.fillRect(0, 0, w, w); c.save(); c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 8, 0, 7); c.clip();
+    const sky = c.createRadialGradient(w / 2, w / 2, 10, w / 2, w / 2, w / 2); sky.addColorStop(0, night ? '#0C1630' : '#9FC8E8'); sky.addColorStop(1, night ? '#04060C' : '#5E8AB8'); c.fillStyle = sky; c.fillRect(0, 0, w, w);
+    if (night) { for (let k = 0; k < 160; k++) { c.fillStyle = `rgba(255,255,255,${Math.random() * .8})`; c.fillRect(Math.random() * w, Math.random() * w, 1.5, 1.5); }
+      if (i === 0) { c.fillStyle = '#D8D4C8'; c.beginPath(); c.arc(w / 2, w / 2, 110, 0, 7); c.fill(); for (let k = 0; k < 26; k++) { c.fillStyle = `rgba(90,86,80,${Math.random() * .5})`; c.beginPath(); c.arc(w / 2 + (Math.random() - .5) * 180, w / 2 + (Math.random() - .5) * 180, Math.random() * 18 + 3, 0, 7); c.fill(); } }
+      if (i === 1) { c.strokeStyle = '#D9C9A0'; c.lineWidth = 6; c.beginPath(); c.ellipse(w / 2, w / 2, 70, 20, -.3, 0, 7); c.stroke(); c.fillStyle = '#E8D8B0'; c.beginPath(); c.arc(w / 2, w / 2, 32, 0, 7); c.fill(); }
+      if (i === 2) { [[-60, 20], [0, 0], [60, -20]].forEach(([x, y]) => { c.fillStyle = '#EAF2FF'; c.beginPath(); c.arc(w / 2 + x, w / 2 + y, 6, 0, 7); c.fill(); }); }
+      if (i === 3) { c.fillStyle = '#E8D2B0'; c.beginPath(); c.arc(w / 2, w / 2, 26, 0, 7); c.fill(); c.fillStyle = 'rgba(160,110,70,.6)'; c.fillRect(w / 2 - 26, w / 2 - 6, 52, 5); c.fillRect(w / 2 - 24, w / 2 + 5, 48, 4); [-90, -56, 50, 80].forEach(x => { c.fillStyle = '#fff'; c.beginPath(); c.arc(w / 2 + x, w / 2 + 2, 3, 0, 7); c.fill(); }); }
+      if (i === 4) { c.fillStyle = '#E4322A'; c.beginPath(); c.arc(w / 2 - 30, w / 2, 5, 0, 7); c.fill(); c.fillStyle = '#3CE870'; c.beginPath(); c.arc(w / 2 + 30, w / 2, 5, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(w / 2, w / 2 - 4, 3, 0, 7); c.fill(); } }
+    c.restore(); c.strokeStyle = '#2A2D33'; c.lineWidth = 16; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 8, 0, 7); c.stroke();
+    const t = taBox.querySelector('#taSc'); if (t) t.textContent = night ? `${SCOPE[i][0]}. ${SCOPE[i][1]}` : 'It’s daytime: just blue sky, and a pigeon. Come back after 7 pm.';
+  }
+  taBox.addEventListener('click', e => { const b = e.target.closest('[data-ta]'); if (!b) return; const a = b.dataset.ta;
+    if (a === 'x') { if (TA.run) TA.run.on = false, TA.run = null; return taBox.classList.remove('on'); } if (a === 'go') return taStride(); if (a === 'again') return taRun(); if (a === 'scope') { const h = hourNow(); return taScopeDraw(h >= 19 || h < 6); } });
+  taBox.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); if (TA.run) TA.run.on = false, TA.run = null; taBox.classList.remove('on'); } });
+  // ---- the mail, the parcel, the concierge ----
+  const MAIL = [['Residents’ association', 'Water tanker on Tuesday at 7 am. Please don’t leave your bicycle in the lift. Again.'], ['A pizza flyer', '20% off on weekdays. Someone has circled the garlic bread.'], ['Electricity bill', 'Paid, automatically. The graph says you use the most power at night. Fair.'],
+    ['A postcard', 'A beach at sunset. On the back: “Wish you were here. Not really, it’s too hot. Sam.”'], ['The library', 'A polite reminder that a book is three weeks overdue. It’s on your desk, half read.'], ['A wedding invitation', 'A cousin you’ve met twice. The card is very gold and plays a tune when you open it.'],
+    ['A tower newsletter', 'Gym and pool on floor 2, 6 am to 10 pm. Sky garden open till 10 pm. Lost: one cat (orange, rude).'], ['A seed catalogue', 'Tomatoes, chillies, curry leaves. Someone on the 9th floor has been ordering a lot of mint.']];
+  function taMail(){ const d = taDay(); if (TA.s.mail === d) return say('Your mailbox is empty. The post comes once a day.', 2400);
+    TA.s.mail = d; const first = !TA.s.cheque; TA.s.cheque = 1; taSave(); const [t, b] = MAIL[Math.floor(Date.now() / 864e5) % MAIL.length]; tone(880, .06, 'sine', .04);
+    taPanel('Your mailbox', t, `<p>${esc(b)}</p>${first ? '<p><b>And an envelope from the building:</b> a ₹250 refund on last year’s maintenance. Nice.</p>' : ''}`); if (first) setTimeout(() => cashAdd(250, 'Maintenance refund'), 600); }
+  const PARCEL = ['A phone case, slightly the wrong size.', 'Socks from Amma, with a note: “Wear them.”', 'A sticker pack. You already know where they’re going: the laptop.', 'Batteries, for a remote you lost in 2022.', 'A book you forgot you ordered. Good surprise.', 'A tiny cactus, packed in far too much bubble wrap.'];
+  function taParcel(){ const d = taDay(); if (TA.s.parcel === d) return; TA.s.parcel = d; taSave(); tone(520, .1, 'triangle', .04); say(`A parcel by your door. Inside: ${PARCEL[Math.floor(Date.now() / 864e5) % PARCEL.length]}`, 4200); }
+  const CONCIERGE = ['“Gym and pool are on floor 2. Time yourself across the pool, people compare times.”', '“The treadmill keeps your best distance. The record is not yours. Yet.”', '“Coffee machine’s on the office floor. Don’t tell them I told you.”', '“The basement has washing machines. Forty rupees a load.”',
+    '“The neighbours on the flats floor like visitors. Mostly.”', '“Up in the sky garden there’s a telescope. Best after seven.”', '“Your mail comes once a day. Check the box by the north wall.”', '“If you see an orange cat, don’t trust it.”'];
+  // ---- every spot: floor, where, how close, what the button says, what it does ----
+  const TSPOTS = [
+    { f: 'lobby', x: -12.8, z: -12.6, r: 1.8, t: () => 'Check your mailbox', go: taMail },
+    { f: 'lobby', x: 2, z: -7.4, r: 2, t: () => 'Talk to the concierge', go: () => say(CONCIERGE[(TA.ci = ((TA.ci || 0) + 1)) % CONCIERGE.length], 4200) },
+    { f: 'lobby', x: 12, z: 12.3, r: 1.5, t: () => 'Vending machine', go: () => svcOpen('vend') },
+    { f: 'gym', x: 4, z: 9.7, r: 1.4, t: () => `Run on the treadmill${TA.s.run ? ` (best ${TA.s.run} m)` : ''}`, go: taRun },
+    { f: 'office', x: 8, z: 12.2, r: 1.6, t: () => 'Coffee machine', go: () => svcOpen('coffee') },
+    { f: 'b1', x: 13.1, z: -12, r: 2, t: () => TA.spin > 0 ? 'The machine is running…' : 'Do a load of laundry (₹40)', go: () => { if (TA.spin > 0) return; if (!cashSpend(40, 'Laundry')) return; TA.spin = 8; tone(180, .3, 'sawtooth', .03, 140); say('The drum starts turning. Eight seconds, apparently. It’s a very fast machine.', 3000); } },
+    { f: 'home', x: 2.2, z: 12.4, r: 1.1, ok: () => TA.s.parcel !== taDay(), t: () => 'Open the parcel by your door', go: taParcel },
+    { f: 'sky', x: 0, z: -10.2, r: 1.5, t: () => 'Look through the telescope', go: taScope },
+    { f: 'sky', x: -7.4, z: 0, r: 1.8, t: () => 'Lie back on a lounger (2 hours)', go: () => fade(() => { CLOCK.off = (CLOCK.off + 2) % 24; say(`You lie back and watch the sky over the city. Two hours drift by. It’s ${hourNow()}:00.`, 3800); }, '#0B1224') },
+    ...NB_DOORS.map(([x, z], i) => ({ f: 'flats', x, z, r: 1.2, t: () => 'Knock on the door', go: () => taKnock(i) }))
+  ];
+  function taOff(){ TA.near = null; taBtn.hidden = true; }
+  function twrFun(dt, now){
+    if (!TA.built && TWR.floors.lobby) { TA.built = true; try { taBuild(); } catch (e) { console.error(e); } }
+    if (TA.parcelG) TA.parcelG.visible = TA.s.parcel !== taDay();
+    if (TA.spin > 0) { TA.spin -= dt; TA.drums.forEach((d, i) => { d.rotation.z += dt * (6 + i); }); if (TA.spin <= 0) { tone(880, .15, 'sine', .04); setTimeout(() => tone(988, .15, 'sine', .04), 180); if (inWorld && zone === 'twr' && TWR.floor === 'b1') say('Ding. Clean clothes. They smell like a monsoon morning.', 3000); } }
+    // pool lengths: touch one end, then the other
+    if (SWIM.on && TWR.floor === 'gym') { const end = pos.x < -14.9 ? 'w' : pos.x > -5.1 ? 'e' : null; if (end && (!TA.lap || TA.lap.end !== end)) { if (TA.lap) { const t = (now - TA.lap.t0) / 1000, best = !TA.s.lap || t < TA.s.lap; if (best) { TA.s.lap = +t.toFixed(1); taSave(); } say(`One length: ${t.toFixed(1)} s${best ? '. A new best.' : ` (best ${TA.s.lap} s)`}`, 2600); } TA.lap = { end, t0: now }; } }
+    else TA.lap = null;
+    const busy = taBox.classList.contains('on') || EV || A || !liftEl.hidden;
+    const sp = busy ? null : TSPOTS.find(q => q.f === TWR.floor && Math.hypot(pos.x - q.x, pos.z - q.z) < q.r && (!q.ok || q.ok()));
+    if (sp !== TA.near) { TA.near = sp || null; taBtn.hidden = !sp; }
+    if (sp) { const t = sp.t() + (fine ? ' (E)' : ''); if (taBtn.textContent !== t) taBtn.textContent = t; }
+  }
+  taBtn.addEventListener('click', e => { e.stopPropagation(); if (TA.near) TA.near.go(); });
+  addEventListener('keydown', e => { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.key.toLowerCase() !== 'e' || !(inWorld && zone === 'twr')) return;
+    if (TA.run && TA.run.on) return taStride(); if (TA.near && !taBtn.hidden) TA.near.go(); });
+  { const st = document.createElement('style'); st.textContent = '.tarun{display:grid;gap:12px}.tabar{height:14px;border-radius:999px;background:var(--line);overflow:hidden}.tabar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3CE870,#FFC93C,#E4572E)}.tanum{display:flex;justify-content:space-between;align-items:baseline;margin:0}.tanum b{font:800 34px/1 "Bricolage Grotesque",sans-serif}.tastride{height:64px;font-size:20px;touch-action:manipulation}.tascope{display:block;width:min(360px,100%);height:auto;margin:6px auto 10px;border-radius:50%}'; document.head.appendChild(st); }
 
   // ======================= The city, done properly: sky, streets, traffic, and things to drive =======================
   // A sky that follows the real clock in free play, sunlight with shadows, buildings with real floors and shopfronts,
@@ -12419,7 +12551,12 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     bar: { title: 'The Copper Tap', sub: 'Drinks hit harder than you think. Water helps.', items: () => [{ id: 'beer', n: 'Draught beer', d: 'A cold pint.', p: 220, a: 1 }, { id: 'wine', n: 'Glass of red', d: 'House red.', p: 380, a: 1.2 }, { id: 'shot', n: 'Whisky shot', d: 'Neat.', p: 300, a: 1.5 }, { id: 'cock', n: 'House cocktail', d: 'Mostly rum.', p: 450, a: 1.8 }, { id: 'soda', n: 'Fresh lime soda', d: 'No alcohol.', p: 90, a: 0 }, { id: 'water', n: 'Water', d: 'On the house.', p: 0, a: -.6 }],
       buy(it){ if (it.p && !cashSpend(it.p, it.n)) return; drink(it.a, it.n); } },
     resto: { title: 'Saffron Table', sub: 'Eating sobers you up a little.', items: () => [{ id: 'dosa', n: 'Masala dosa', d: 'Crisp, with chutney and sambar.', p: 140, f: 1 }, { id: 'biryani', n: 'Chicken biryani', d: 'A huge plate.', p: 320, f: 1.5 }, { id: 'paneer', n: 'Paneer butter masala + naan', d: 'Rich.', p: 290, f: 1.4 }, { id: 'noodles', n: 'Hakka noodles', d: 'Indo-Chinese.', p: 220, f: 1.1 }, { id: 'pizza', n: 'Margherita pizza', d: 'Wood-fired.', p: 380, f: 1.3 }, { id: 'kulfi', n: 'Kulfi', d: 'Pistachio.', p: 90, f: .4 }],
-      buy(it){ if (!cashSpend(it.p, it.n)) return; DRUNK.l = Math.max(0, DRUNK.l - it.f); say(`${it.n}. ${['That hit the spot.', 'Best thing you’ve eaten all week.', 'You feel human again.'][Math.floor(Math.random() * 3)]}`, 2400); } }
+      buy(it){ if (!cashSpend(it.p, it.n)) return; DRUNK.l = Math.max(0, DRUNK.l - it.f); say(`${it.n}. ${['That hit the spot.', 'Best thing you’ve eaten all week.', 'You feel human again.'][Math.floor(Math.random() * 3)]}`, 2400); } },
+    // in your tower: the lobby vending machine and the coffee machine on the office floor
+    vend: { title: 'Vending machine', sub: 'In the lobby. It only takes exact change, but it’s fine, it’s a game.', items: () => [{ id: 'water', n: 'Bottle of water', d: 'Clears your head a little.', p: 20 }, { id: 'chai', n: 'Chai in a paper cup', d: 'From a vending machine. Surprisingly decent.', p: 15 }, { id: 'chips', n: 'Masala chips', d: 'The good kind.', p: 30 }, { id: 'energy', n: 'Energy drink', d: 'Your next treadmill run starts fast.', p: 60 }],
+      buy(it){ if (!cashSpend(it.p, it.n)) return; if (it.id === 'water') return drink(-.5, it.n); if (it.id === 'energy') { TA.boost = 1; return say('Energy drink. Your heart is doing something new. The treadmill is on floor 2.', 3000); } say(it.id === 'chai' ? 'Chai. Sweet, hot, from a machine. Somehow it works.' : 'Masala chips. You eat the whole packet standing in the lobby.', 2600); } },
+    coffee: { title: 'Office coffee machine', sub: 'On the offices floor. Nobody checks who’s using it.', items: () => [{ id: 'filter', n: 'Filter coffee', d: 'Strong, milky, sweet. Sobers you up a bit.', p: 40, f: .5 }, { id: 'esp', n: 'Espresso', d: 'Tiny and furious.', p: 60, f: .8 }, { id: 'cold', n: 'Cold coffee', d: 'With ice cream on top, for some reason.', p: 90, f: .4 }],
+      buy(it){ if (!cashSpend(it.p, it.n)) return; DRUNK.l = Math.max(0, DRUNK.l - it.f); say(`${it.n}. ${it.id === 'esp' ? 'Your eyes open a little wider.' : it.id === 'cold' ? 'Brain freeze. Worth it.' : 'Exactly what you needed.'}`, 2600); } }
   };
   const SVC = [], svcBtn = document.createElement('button'); svcBtn.type = 'button'; svcBtn.className = 'btn alt drvbtn svcbtn'; svcBtn.hidden = true; document.body.appendChild(svcBtn);
   let svcNear = null;
@@ -12974,7 +13111,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const BUS_NAMES = ['Church Street', 'Lake Road', '5th Cross', 'Market Circle', 'Tower Junction', 'Theatre Road', 'Old Mill', 'Data Park'];
   const BUS_ROUTES = ['500D', '335E', '201R', 'G-4', '356C', '410FA', 'V-500K'];
   const ADS = [['FIX-IT MOBILES', 'Cracked screen? 20 minutes.', '#1E5AA8', '#FFC93C'], ['SAFFRON TABLE', 'Biryani till midnight', '#8A1E1E', '#FFE08A'], ['THE COPPER TAP', 'Craft beer · open late', '#3A1E12', '#E8B04A'], ['PALM GROVE VILLAS', 'Villas for sale. Gated. Green.', '#2E5A3A', '#F4E8C0'], ['MANDALINK', 'Learn the radicals behind Chinese', '#C0271C', '#FFE29A'], ['CIRCUIT STREET', 'Phones · laptops · power banks', '#16181D', '#3CE8E8'], ['GREEN LINE METRO', 'Faster than Silk Board', '#1F7A45', '#FFFFFF']];
-  function drawBoard(c, i){ const g = c.getContext('2d'), W = c.width, H = c.height, now = Date.now() / 1000; g.fillStyle = '#0A0C10'; g.fillRect(0, 0, W, H); g.fillStyle = '#FFB000'; g.font = `700 ${H * .12}px ui-monospace,monospace`; g.textBaseline = 'top'; g.fillText('BMTC · ARRIVALS', 10, 8);
+  // (named drawBusBoard: a second drawBoard here replaced the lair scoreboard's and broke the lair as it built)
+  function drawBusBoard(c, i){ const g = c.getContext('2d'), W = c.width, H = c.height, now = Date.now() / 1000; g.fillStyle = '#0A0C10'; g.fillRect(0, 0, W, H); g.fillStyle = '#FFB000'; g.font = `700 ${H * .12}px ui-monospace,monospace`; g.textBaseline = 'top'; g.fillText('BMTC · ARRIVALS', 10, 8);
     for (let r = 0; r < 4; r++) { const route = BUS_ROUTES[(i * 3 + r) % BUS_ROUTES.length], period = 360 + ((i * 7 + r * 13) % 5) * 120, mins = Math.ceil(((period - ((now + i * 97 + r * 211) % period)) / 60)); g.fillStyle = r === 0 && mins <= 1 ? '#3CE870' : '#FFB000'; g.font = `600 ${H * .13}px ui-monospace,monospace`; g.fillText(route.padEnd(7) + (mins <= 1 ? 'Due' : mins + ' min'), 10, H * .26 + r * H * .18); } }
   function drawAd(c, k){ const [t, sub, bg, fg] = ADS[k % ADS.length], g = c.getContext('2d'), W = c.width, H = c.height; g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${H * .26}px ${DISPLAY}`; g.fillText(t, W / 2, H * .4); g.font = `600 ${H * .13}px "Instrument Sans", sans-serif`; g.fillText(sub, W / 2, H * .72); g.textAlign = 'left'; }
   function buildCityLife(){
@@ -12982,7 +13120,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     // bus stops on the east pavement of a few north-south roads, halfway between cross streets
     let n = 0; for (const l of [-165, -55, 55, 165, 275]) for (const zm of [-137.5, -27.5, 82.5]) { if (n >= 8) break; const x = l + 5.6, z = zm; const ok = (a, b) => blrValid(...toLocal(a, b)) && !offMap(a, b); if (![[x, z], [x, z - 3], [x, z + 2], [l + 6.9, z - 2], [l + 6.9, z + 2], [l + 6.9, z - 3.4]].every(p => ok(...p))) continue;
       P.push(B3(.08, 2.6, .08, 0x3A3D44, x + .9, 1.3, z - 1.6), B3(.08, 2.6, .08, 0x3A3D44, x + .9, 1.3, z + 1.6), B3(1.5, .08, 3.6, 0x2A6A4A, x + .65, 2.62, z), B3(.05, 2.2, 3.3, 0x9FD8FF, x + 1.25, 1.4, z), B3(.45, .1, 2.6, 0x6A4E3A, x + .9, .5, z), B3(.06, 2.4, .06, 0x16181D, x - .2, 1.2, z + 2.1), B3(.5, .5, .04, 0x2A6A4A, x - .2, 2.5, z + 2.1)); blrBox(x + 1.15, x + 1.35, z - 1.7, z + 1.7);
-      const c = document.createElement('canvas'); c.width = 256; c.height = 120; drawBoard(c, n); const tx = new THREE.CanvasTexture(c), bd = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .56), new THREE.MeshBasicMaterial({ map: tx })); bd.position.set(x + 1.21, 2.0, z); bd.rotation.y = -Math.PI / 2; G.add(bd); BUS.boards.push({ c, tx, i: n });
+      const c = document.createElement('canvas'); c.width = 256; c.height = 120; drawBusBoard(c, n); const tx = new THREE.CanvasTexture(c), bd = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .56), new THREE.MeshBasicMaterial({ map: tx })); bd.position.set(x + 1.21, 2.0, z); bd.rotation.y = -Math.PI / 2; G.add(bd); BUS.boards.push({ c, tx, i: n });
       BUS.stops.push({ x: x - .3, z, name: BUS_NAMES[n], i: n }); SVC.push({ x: x - .3, z, kind: 'bus:' + n });
       if (n % 2 === 0) { P.push(B3(.7, 2, .7, 0x2A2D33, x + .95, 1, z - 3), B3(.04, .3, .5, 0x3CE8E8, x + .58, 1.4, z - 3)); blrBox(x + .6, x + 1.3, z - 3.35, z - 2.65); const atm = document.createElement('canvas'); atm.width = 128; atm.height = 48; const ag = atm.getContext('2d'); ag.fillStyle = '#1E5AA8'; ag.fillRect(0, 0, 128, 48); ag.fillStyle = '#fff'; ag.font = '800 26px sans-serif'; ag.textAlign = 'center'; ag.textBaseline = 'middle'; ag.fillText('ATM 24×7', 64, 25); const am = new THREE.Mesh(new THREE.PlaneGeometry(.6, .22), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(atm) })); am.position.set(x + .58, 1.85, z - 3); am.rotation.y = -Math.PI / 2; G.add(am); SVC.push({ x: x - .1, z: z - 3, kind: 'atm' }); }
       n++; }
@@ -12996,7 +13134,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   }
   function cityLifeStep(dt){
     if (!BUS.built) { if (BLC.placesBuilt && inWorld && zone === 'blr') { buildCityLife(); } return; } if (!(inWorld && zone === 'blr')) return;
-    if ((BUS.t += dt) < 4) return; BUS.t = 0; BUS.boards.forEach(q => { drawBoard(q.c, q.i); q.tx.needsUpdate = true; }); BUS.ads.forEach(q => { q.k++; if (q.k % 2 === 0) { drawAd(q.c, q.k / 2); q.tx.needsUpdate = true; } });
+    if ((BUS.t += dt) < 4) return; BUS.t = 0; BUS.boards.forEach(q => { drawBusBoard(q.c, q.i); q.tx.needsUpdate = true; }); BUS.ads.forEach(q => { q.k++; if (q.k % 2 === 0) { drawAd(q.c, q.k / 2); q.tx.needsUpdate = true; } });
   }
   function busMenu(i){ const here = BUS.stops[i];
     return { title: `${here.name} · BMTC`, sub: 'Hop on the next bus. Any stop is ₹20.', items: () => BUS.stops.filter(s => s.i !== i).map(s => ({ id: s.i, n: `To ${s.name}`, d: `${Math.round(Math.hypot(s.x - here.x, s.z - here.z))} m away · route ${BUS_ROUTES[s.i % BUS_ROUTES.length]}`, p: 20 })),
