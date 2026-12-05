@@ -17,7 +17,7 @@ Instead of a normal portfolio page, the site is a 3D room you can walk around in
 - **Seasons:** a new story every four weeks, starting 18 November 2026 (see below).
 - **Mandalink story and mini-games:** a Mandalink world of radical islands, side quests and a growing list of arcade games.
 - **Private channel:** the walkie-talkie on the desk (or `/#chat`) opens an end-to-end encrypted, password-protected chat. See below.
-- **Simple view** for anyone who just wants the information without the 3D, and a printable layout.
+- **Simple view** for anyone who just wants the information without the 3D.
 
 ## Seasons
 
