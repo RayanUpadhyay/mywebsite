@@ -133,7 +133,7 @@ For behaviour checks, drive the page headlessly with Playwright/Chromium. The pa
 - **Graphics settings.** "Reduce effects" (`lowFx`) and "Fancy city graphics" (`fancyFx`, saved as `ru-fancy`, off by default) are in the pause menu. Bloom and colour grading (post-processing), the height-haze shader and the city's sun shadows only run with fancy graphics on. A frame-rate governor (`fpsCheck`) also steps quality down on its own when frames are slow.
 - **Persistence.** Everything is in `localStorage` under `ru-*` keys. Every storage access is wrapped in `try/catch`; keep that pattern.
 - **External data.** Several features load data from outside the page:
-  - Last.fm charts and album covers (filled into `#lfmAlbums` and friends inside the music section);
+  - Last.fm charts and album covers (filled into `#lfmAlbums` and friends inside the music section). Since December 2026 Last.fm answers every call with this key with "Pro Required" (error 33: the key's owner needs a Pro subscription). When that happens, the albums row (headed "From my vinyl shelf", `#lfmAlbH`) and the room's wall show the vinyl shelf's covers from iTunes, the charts say they aren't available, and the stats stay hidden (`gotAlbums` in `loadLastfm`);
   - the Mandalink announcements board (`anRender`);
   - `news.json`, the news pill, which Mandalink also reads (give each new message a new `id`; it hides after `until`);
   - the private chat (`chatOpen`, `/#chat`): AES-GCM in the browser, ciphertext stored in Supabase; see `CHAT_SETUP.md`.
