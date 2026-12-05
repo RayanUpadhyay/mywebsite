@@ -1642,7 +1642,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
           <select class="lfmsel" id="lfmPeriod" aria-label="Time range"><option value="7day">Last 7 days</option><option value="1month">Last 30 days</option><option value="3month">Last 90 days</option><option value="6month">Last 180 days</option><option value="12month" selected>Last 365 days</option><option value="overall">All time</option></select></div>
         <ol class="lfmlist" id="lfmChart" aria-live="polite"></ol>
       </div>
-      <div class="card"><h3 class="display">Most played this month</h3>
+      <div class="card"><h3 class="display" id="lfmAlbH">Most played this month</h3>
         <div class="covers" id="lfmAlbums" aria-hidden="true"><div class="cv c1"></div><div class="cv c2"></div><div class="cv c3"></div><div class="cv c4"></div></div>
       </div>
       <button class="open" type="button" data-open="vinyl">See my vinyl collection</button>
@@ -2199,6 +2199,9 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (!LASTFM_KEY || LASTFM_KEY.startsWith('PASTE')) return;
     const base = `https://ws.audioscrobbler.com/2.0/?api_key=${encodeURIComponent(LASTFM_KEY)}&format=json`;
     const user = `&user=${encodeURIComponent(LASTFM_USER)}`;
+    // Last.fm can refuse the key (it now answers "Pro Required", error 33, for keys whose owner has no Pro subscription). Then the albums row
+    // and the room's wall use the vinyl shelf's covers instead (from iTunes, below), and the charts say they're unavailable.
+    let gotAlbums = false;
     try {
       const [ar, al] = await Promise.all([
         fetch(`${base}${user}&method=user.gettopartists&period=12month&limit=5`).then(r => r.json()),
@@ -2221,7 +2224,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
           const label = `${esc(a.name)} by ${esc(a.artist.name)}`;
           return `<div class="cv" title="${label}">${img ? `<img src="${esc(img)}" alt="${label}" loading="lazy">` : `<span class="sr">${label}</span>`}</div>`;
         }).join('');
-        box.removeAttribute('aria-hidden'); lfmSync();
+        box.removeAttribute('aria-hidden'); gotAlbums = true; lfmSync();
       }
     } catch (e) { /* keep placeholders */ }
     // totals and loved tracks (nothing live or daily, on purpose)
@@ -2245,11 +2248,11 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       const lists = () => document.querySelectorAll('.lfmlist'), paint = h => { html = h; lists().forEach(l => { l.innerHTML = h; }); };
       const controls = () => { document.querySelectorAll('.lfmseg button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === T ? 'true' : 'false')); document.querySelectorAll('.lfmsel').forEach(x => { x.value = P; }); };
       const draw = async () => { const t = T, p = P, k = t + p; controls(); lists().forEach(l => l.classList.add('busy'));
-        try { if (!cache[k]) { const j = await fetch(`${base}${user}&method=user.gettop${t}&period=${p}&limit=10`).then(r => r.json()); cache[k] = (j['top' + t] && j['top' + t][t.slice(0, -1)]) || []; }
+        try { if (!cache[k]) { const j = await fetch(`${base}${user}&method=user.gettop${t}&period=${p}&limit=10`).then(r => r.json()); if (j.error) throw new Error(j.message); cache[k] = (j['top' + t] && j['top' + t][t.slice(0, -1)]) || []; }
           if (T + P !== k) return; const L = cache[k], max = L.length ? +L[0].playcount || 1 : 1;
           paint(L.length ? L.map((x, i) => { const ar = t === 'artists', who = ar ? '' : x.artist.name, img = ar ? '' : lfmImg(x.image), lab = `${x.name}${ar ? '' : ' by ' + who}: ${n(x.playcount)} plays`;
             return `<li title="${esc(lab)}"><span class="lf-r">${i + 1}</span><span class="lf-im${ar ? ' lf-ar' : ''}" aria-hidden="true">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : esc((x.name || '?').trim().charAt(0).toUpperCase())}</span><span class="lf-nm"><b>${esc(x.name)}</b>${ar ? '' : `<small>${esc(who)}</small>`}</span><span class="lf-pc"><span><i style="width:${Math.max(4, Math.round(x.playcount / max * 100))}%"></i></span><em>${n(x.playcount)}</em></span></li>`; }).join('') : '<li class="lfmempty">Nothing scrobbled in this range.</li>');
-        } catch (e) { if (!html) paint('<li class="lfmempty">Couldn’t reach Last.fm.</li>'); } finally { lists().forEach(l => l.classList.remove('busy')); } };
+        } catch (e) { if (!html) paint('<li class="lfmempty">Last.fm’s live charts aren’t available right now. My vinyl shelf is below.</li>'); } finally { lists().forEach(l => l.classList.remove('busy')); } };
       document.addEventListener('click', e => { const b = e.target.closest('.lfmseg button'); if (!b || b.dataset.t === T) return; T = b.dataset.t; draw(); });
       document.addEventListener('change', e => { if (!e.target.matches('.lfmsel')) return; P = e.target.value; draw(); });
       // when the room opens its copy of this section, bring the copy up to date: the chart, its controls, and anything that loaded since
@@ -2269,6 +2272,17 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       try { const j = await fetch(`${base}&method=album.getinfo&autocorrect=1&artist=${encodeURIComponent(r.artist)}&album=${encodeURIComponent(r.album)}`).then(x => x.json()); const img = j.album && lfmImg(j.album.image); if (img) rvCovers[i] = img; } catch (e) {}
       if (!rvCovers[i]) { const u = await itunesArt(r.album, r.artist); if (u) rvCovers[i] = u; } }));
     renderVinyls(); renderReviews();
+    // no Last.fm albums: show the vinyl shelf's covers in the albums row and on the room's wall instead
+    if (!gotAlbums) {
+      const vs = VINYLS.map(([t, a], i) => ({ t, a, img: covers[i] })).filter(v => v.img);
+      if (vs.length) {
+        wallImgs = vs.map(v => v.img);
+        const box = $('#lfmAlbums');
+        box.innerHTML = vs.slice(0, 4).map(v => { const label = `${esc(v.t)} by ${esc(v.a)}`; return `<div class="cv" title="${label}"><img src="${esc(v.img)}" alt="${label}" loading="lazy"></div>`; }).join('');
+        const h = $('#lfmAlbH'); if (h) h.textContent = 'From my vinyl shelf';
+        box.removeAttribute('aria-hidden'); lfmSync();
+      }
+    }
     applyCovers && applyCovers();
   })();
 
