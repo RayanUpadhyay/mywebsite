@@ -96,6 +96,8 @@ h1,h2,h3,p{margin:0}
 .hint.on{opacity:1}
 .tip{position:fixed;z-index:6;padding:6px 12px;border-radius:999px;background:var(--sun);color:#16181D;font-weight:600;font-size:14px;pointer-events:none;opacity:0;transform:translate(14px,14px);transition:opacity .15s;white-space:nowrap}
 .tip.on{opacity:1}
+.rufbub{position:fixed;left:0;top:0;z-index:6;max-width:min(230px,60vw);padding:8px 12px;border-radius:14px 14px 14px 4px;background:#FFFFFF;color:#16181D;font:600 13.5px/1.35 system-ui,sans-serif;box-shadow:0 8px 22px -8px rgba(0,0,0,.5);pointer-events:none;opacity:0;transform:translate(-12px,calc(-100% - 6px));transition:opacity .25s}
+.rufbub.on{opacity:1}
 .toast{position:fixed;top:calc(76px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-16px);opacity:0;padding:10px 18px;border-radius:999px;background:var(--sun);color:#16181D;font-weight:600;z-index:8;transition:opacity .35s,transform .35s;pointer-events:none;width:max-content;max-width:calc(100% - 32px);text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
@@ -2586,15 +2588,35 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   box(.075, .01, .2, mat(0xFFC93C), -.14, .21, 0, bag);
   box(.03, .04, .1, mat(0x16181D), 0, .38, 0, bag);
   [0xE4572E, 0x2B45E0, 0xEEF1F5, 0x3F6B4A].forEach((c, i) => box(.22, .022, .3, mat(c), 4.7, top(0) + .011 + i * .023, .3 + (i % 2 ? .01 : -.01), shelf));
-  // the figure: the same blocky model as the simple view's hero (window.ruAvatarModel, from downloads/avatar/), on a base with a glowing ring.
-  // Clicking it summons the character full size onto the floor, where it wanders about, faces you and waves when clicked; clicking again sends it back.
-  const RUF = { on: false, m: null, fig: null, pop: 0, x: 3.4, z: .5, yaw: -Math.PI / 2, tx: 0, tz: 0, walking: false, wait: 1.5, ph: 0, wk: 0, wave: 0, wv0: 0, k: 0, fx: null };
-  const RUF_S = 1.5 / 32, RUF_SPOTS = [[3.4, .5], [2.2, -.4], [1.2, 1.6], [-.4, .4], [-1.6, 1.8], [-.6, 2.9], [-.9, -1.2]];
-  const RUF_LINES = ['Hi! I’m Rayan’s Minecraft character 👋', 'Rayan loves Minecraft so much that I roam his whole site. Now his room too', 'My skin was made from a photo of Rayan', 'Nice room. The vinyl corner’s my favourite', 'Click my figure on the shelf and I’ll hop back onto it'];
+  // ---------- Rayan's Minecraft character in the room: a companion for everyone (not a season thing) ----------
+  // The same blocky model as the simple view's hero (window.ruAvatarModel, from downloads/avatar/). A little figure of it stands on the shelf
+  // (egg rusumm); the character itself (egg rufig) is out in the room by default, and the figure sends it back or calls it out again
+  // (remembered in ru-buddy). In the room it follows you, sits on the beanbag when you stand still, dances while a record plays, walks over to
+  // whatever you click and says a line about it (RUF_GUIDE), now and then walks to a hidden extra you haven't found and nudges you (RUF_HINTS),
+  // and cheers when you find a secret (rufFound, from secret()). Its lines show in a speech bubble over its head (#rufBub). It also texts you
+  // (thread blk, blkTick and txReply). Reduced motion: it stands where it is and turns to face you; the bubble and the texts still work.
+  const RUF = { on: false, m: null, fig: null, pop: 0, x: 3.4, z: .5, yaw: -Math.PI / 2, walking: false, ph: 0, wk: 0, wave: 0, wv0: 0, k: 0, fx: null,
+    mode: 'follow', tgt: null, face: null, hold: 0, still: 0, sit: 0, dance: 0, hop: 0, lastP: null, hintT: 45, hintN: {}, bubT: 0, auto: true };
+  try { if (localStorage.getItem('ru-buddy') === 'home') RUF.auto = false; } catch (e) {}
+  const RUF_S = 1.5 / 32, RUF_BX = [-3.8, 3.8], RUF_BZ = [-3.3, 3.9], RUF_BEAN = [-.9, -3.72];
+  const RUF_LINES = ['Hi! I’m Rayan’s Minecraft character 👋', 'Rayan loves Minecraft so much that I roam his whole site. Now his room too', 'My skin was made from a photo of Rayan', 'I follow you around. It’s my whole thing', 'Click my figure on the shelf if you want some peace'];
+  // what it says when you click something in the room (by section or egg)
+  const RUF_GUIDE = { about: 'That’s Rayan. My skin was made from that face', research: 'Two published papers. The emotions one is the newest', projects: 'AgriBridge and Mandalink. He built both',
+    music: 'The record corner. Put one on and watch me dance', writing: 'His album reviews. He has opinions', highlights: 'The awards and the big moments', contact: 'The mailbox. That’s how you reach him',
+    swim: 'Swimming medals. He’s been on the team since Grade 3', shelf: 'My shelf! Well, the one I live on', screen: 'RayanOS: a whole desktop in a laptop. Try the terminal',
+    whiteboard: 'The first paper: fairness in synthetic credit data', paper2board: 'The emotions paper, written with Sankar Balasubramanian', map: 'AgriBridge, for farmers, live in every Indian state',
+    radicals: 'Find the radical: Mandalink as a game', crate: 'His records. Pick one and it plays', reviews: 'His album reviews, one sleeve each', shelfvinyl: 'Pick it and it goes on the turntable',
+    wardrobe: 'The wardrobe. I’m saying nothing', deskphone: 'Your phone. Take it, I text', chat: 'A walkie-talkie. That one’s private', window: 'That’s the real time where Rayan is',
+    vaultbook: 'Oh, that book. Go on', alexa: 'Music! Finally', speakers: 'Lo-fi. I approve', switch: 'Lights. Don’t leave me in the dark', builder: 'A block builder. My kind of game', scratch: 'Careful with that record' };
+  // hidden extras in the bedroom it can nudge you towards: [secret, egg it walks to, line]
+  const RUF_HINTS = [['vault', 'vaultbook', 'This red book sticks out. I’d pull it'], ['crate', 'crate', 'Dig through the whole crate. Something happens after five records'],
+    ['scratch', 'scratch', 'See the record on the platter? Scratch it'], ['wardrobe', 'wardrobe', 'That wardrobe is bigger on the inside. Probably'],
+    ['radicals', 'radicals', 'That scroll is a game. Finish it and see'], ['rayanos', 'screen', 'On the laptop’s terminal, try cd ~/secrets. The password is what Rayan drinks every morning']];
   const rufBase = item('rusumm', 4.7, top(0), .92);
   cyl(.085, .095, .03, mat(0x16181D, { roughness: .5 }), 0, .015, 0, rufBase, 28);
   const rufRing = new THREE.Mesh(new THREE.TorusGeometry(.088, .007, 8, 40), new THREE.MeshBasicMaterial({ color: 0x9DB0FF })); rufRing.rotation.x = Math.PI / 2; rufRing.position.y = .031; rufBase.add(rufRing);
   box(.2, .24, .2, new THREE.MeshBasicMaterial({ visible: false }), 0, .15, 0, rufBase).castShadow = false; // a bigger, invisible click box
+  const rufBub = document.createElement('div'); rufBub.id = 'rufBub'; rufBub.className = 'rufbub'; rufBub.setAttribute('aria-live', 'polite'); document.body.appendChild(rufBub);
   (async () => {
     if (!window.ruAvatarModel) await new Promise(r => addEventListener('load', r, { once: true }));
     if (!window.ruAvatarModel) return; const [sk, cp] = await window.ruAvatarImgs(); if (!sk) return;
@@ -2606,49 +2628,122 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     const fx = new THREE.Mesh(new THREE.RingGeometry(.3, .42, 40), new THREE.MeshBasicMaterial({ color: 0x9DB0FF, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
     fx.rotation.x = -Math.PI / 2; fx.userData.noPick = true; RUF.fx = fx;
   })();
+  // its speech bubble: kept over its head by rufStep, below the side panel
+  function rufSay(t, ms = 3400){ rufBub.textContent = t; RUF.bubT = ms / 1000; rufBub.classList.add('on'); }
+  const rufIn = () => !inWorld && entered;
+  function rufOut(x, z, quiet){
+    RUF.on = true; RUF.x = x; RUF.z = z; RUF.walking = false; RUF.mode = 'follow'; RUF.tgt = null; RUF.sit = 0; RUF.yaw = Math.atan2(pos.x - x, pos.z - z);
+    scene.add(RUF.m.root); if (RUF.fx) { scene.add(RUF.fx); RUF.fx.position.set(x, .015, z); RUF.fx.userData.t = 0; }
+    if (!reduce) RUF.wave = RUF.wv0 = 2.4;
+    if (!quiet) [392, 587, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .18, 'sine', .035), i * 80));
+  }
   function rufSummon(){
     if (!RUF.m) return say('One moment, my character is still on its way.', 2200);
-    if (RUF.on) { RUF.on = false; [784, 587, 392].forEach((f, i) => setTimeout(() => tone(f, .16, 'sine', .035), i * 80)); return say('Back onto the shelf it goes.', 2200); }
-    RUF.on = true; RUF.x = 3.4; RUF.z = .5; RUF.walking = false; RUF.wait = 2.2; RUF.yaw = Math.atan2(pos.x - RUF.x, pos.z - RUF.z);
-    scene.add(RUF.m.root); if (RUF.fx) { scene.add(RUF.fx); RUF.fx.position.set(RUF.x, .015, RUF.z); RUF.fx.userData.t = 0; }
-    if (!reduce) RUF.wave = RUF.wv0 = 2.4;
-    [392, 587, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .18, 'sine', .035), i * 80));
-    say(RUF_LINES[0], 2600);
+    if (RUF.on) { RUF.on = false; RUF.auto = false; rufBub.classList.remove('on'); try { localStorage.setItem('ru-buddy', 'home'); } catch (e) {} [784, 587, 392].forEach((f, i) => setTimeout(() => tone(f, .16, 'sine', .035), i * 80)); return say('Back onto the shelf it goes. Click the figure to call it out again.', 2600); }
+    try { localStorage.removeItem('ru-buddy'); } catch (e) {}
+    rufOut(3.4, .5); rufSay(RUF_LINES[0], 2600);
   }
   function rufPoke(){
-    if (!reduce) RUF.wave = RUF.wv0 = 1.6; RUF.walking = false; RUF.wait = Math.max(RUF.wait, 2.5);
-    tone(660, .12, 'sine', .03); say(RUF_LINES[1 + RUF.k++ % (RUF_LINES.length - 1)], 3200);
+    if (!reduce) RUF.wave = RUF.wv0 = 1.6; RUF.hold = Math.max(RUF.hold, 2.5);
+    tone(660, .12, 'sine', .03); rufSay(RUF_LINES[1 + RUF.k++ % (RUF_LINES.length - 1)], 3400);
+  }
+  // where to stand next to something: in front of it, on your side, inside the room
+  const rufBox = new THREE.Box3(), rufV = new THREE.Vector3();
+  function rufSpot(o){
+    rufBox.setFromObject(o); if (rufBox.isEmpty()) return null; rufBox.getCenter(rufV);
+    let dx = pos.x - rufV.x, dz = pos.z - rufV.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+    const sz = Math.max(rufBox.max.x - rufBox.min.x, rufBox.max.z - rufBox.min.z) / 2;
+    const k = Math.min(d, sz + .55);
+    return [Math.max(RUF_BX[0], Math.min(RUF_BX[1], rufV.x + dx * k)), Math.max(RUF_BZ[0], Math.min(RUF_BZ[1], rufV.z + dz * k)), rufV.x, rufV.z];
+  }
+  // the mini guide: you click something, it walks over and says a line about it
+  function rufGuide(p){
+    if (!RUF.on || !RUF.m || !rufIn() || !p) return; const key = p.section || p.egg; if (key === 'rufig' || key === 'rusumm') return;
+    const line = RUF_GUIDE[key]; if (!line || !p.o) return;
+    const sp = rufSpot(p.o); if (!sp) return;
+    RUF.sit = 0; RUF.dance = 0;
+    if (reduce) return rufSay(line);
+    RUF.mode = 'guide'; RUF.tgt = [sp[0], sp[1]]; RUF.face = [sp[2], sp[3]]; RUF.line = line; RUF.walking = true;
+  }
+  let rufEggs = null;
+  const rufEgg = id => { if (!rufEggs) { rufEggs = {}; scene.traverse(o => { const e = o.userData && o.userData.egg; if (e && !rufEggs[e]) rufEggs[e] = o; }); } return rufEggs[id] || null; };
+  // a secret was found: a hop and a cheer in the room, or a text if you're somewhere else
+  function rufFound(k){
+    const t = SECRETS[k] ? SECRETS[k][0] : 'a secret';
+    if (RUF.on && RUF.m && rufIn()) { if (!reduce) { RUF.hop = 1.2; RUF.wave = RUF.wv0 = 1.6; } RUF.sit = 0; setTimeout(() => rufSay(`You found one! ${t}`, 3600), 400); }
+    else blkSecret(t);
   }
   function rufStep(dt, now){
     const R = RUF, m = R.m; if (!m) return;
+    try { found.size; entered; PHX.fl; } catch (e) { return; } // the frame loop can start before the rest of the room script has run
     if (R.fig) R.fig.root.visible = R.pop < .5;
     rufRing.material.color.setHex(R.on ? 0x4B5470 : 0x9DB0FF);
+    try { blkTick(); } catch (e) {}
     if (R.fx && R.fx.parent) { const t = R.fx.userData.t += dt; R.fx.scale.setScalar(.4 + t * 2.4); R.fx.material.opacity = Math.max(0, .8 - t * 1.6); if (t > .6) scene.remove(R.fx); }
-    if (!R.on && R.pop <= 0) return;
+    if (!R.on && R.auto && rufIn() && performance.now() > (R.t0 || (R.t0 = performance.now() + 2500))) { R.auto = false; const a = yaw + .9; rufOut(Math.max(RUF_BX[0], Math.min(RUF_BX[1], pos.x - Math.sin(a) * 1.3)), Math.max(RUF_BZ[0], Math.min(RUF_BZ[1], pos.z - Math.cos(a) * 1.3)), true); }
+    if (!R.on && R.pop <= 0) { rufBub.classList.remove('on'); return; }
     R.pop = Math.max(0, Math.min(1, R.pop + (R.on ? 1 : -1) * dt / .35));
-    if (!R.on && R.pop <= 0) { scene.remove(m.root); return; }
-    const t = now / 1000, ang = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), toYou = Math.atan2(pos.x - R.x, pos.z - R.z);
-    const near = Math.hypot(pos.x - R.x, pos.z - R.z) < .8;
-    let face = toYou;
-    if (!reduce && R.on && !inWorld) {
-      if (!R.walking) { R.wait -= dt; if (R.wait <= 0) { const opts = RUF_SPOTS.filter(([x, z]) => Math.hypot(x - R.x, z - R.z) > 1 && Math.hypot(x - pos.x, z - pos.z) > 1); const [x, z] = opts[Math.floor(Math.random() * opts.length)] || RUF_SPOTS[0]; R.tx = x; R.tz = z; R.walking = true; } }
-      if (R.walking) {
-        face = Math.atan2(R.tx - R.x, R.tz - R.z);
-        const d = Math.hypot(R.tx - R.x, R.tz - R.z);
-        if (near && d > .3) { R.walking = false; R.wait = 1.5; }
-        else if (Math.abs(ang(face - R.yaw)) < .5) { const mv = Math.min(d, 1.1 * dt); R.x += Math.sin(face) * mv; R.z += Math.cos(face) * mv; R.ph += mv * 3.6; if (d - mv < .02) { R.walking = false; R.wait = 2.5 + Math.random() * 4; } }
+    if (!R.on && R.pop <= 0) { scene.remove(m.root); rufBub.classList.remove('on'); return; }
+    const t = now / 1000, ang = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), here = rufIn();
+    const px = Math.max(RUF_BX[0], Math.min(RUF_BX[1], pos.x)), pz = Math.max(RUF_BZ[0], Math.min(RUF_BZ[1], pos.z));
+    const toYou = Math.atan2(pos.x - R.x, pos.z - R.z), dYou = Math.hypot(px - R.x, pz - R.z);
+    // are you moving? (standing still for a while sends it to the beanbag)
+    const moved = R.lastP ? Math.hypot(pos.x - R.lastP[0], pos.z - R.lastP[1]) : 0; R.lastP = [pos.x, pos.z];
+    if (moved > .004 || !R.lastMove) R.lastMove = now; R.still = (now - R.lastMove) / 1000; // on the real clock
+    const playing = (() => { try { return RVP.on; } catch (e) { return false; } })();
+    let face = toYou, goal = null, speed = 1.3;
+    if (R.hold > 0) R.hold -= dt;
+    if (!reduce && R.on && here) {
+      if (R.mode === 'guide' || R.mode === 'hint') {
+        goal = R.tgt; speed = 1.9;
+        if (Math.hypot(R.tgt[0] - R.x, R.tgt[1] - R.z) < .06) { R.mode = 'show'; R.hold = 4; face = Math.atan2(R.face[0] - R.x, R.face[1] - R.z); rufSay(R.line, 4000); if (!reduce) R.wave = R.wv0 = 1.4; goal = null; }
+      } else if (R.mode === 'show') { face = R.hold > 1.5 ? Math.atan2(R.face[0] - R.x, R.face[1] - R.z) : toYou; if (R.hold <= 0) R.mode = 'follow'; }
+      else if (playing) { R.sit = 0; R.dance += dt; if (dYou > 3.2) { goal = [px + (R.x - px) / dYou * 1.6, pz + (R.z - pz) / dYou * 1.6]; speed = 1.6; } }
+      else if (R.sit > 0 || (R.still > 14 && R.hold <= 0)) {
+        // sit on the beanbag until you walk off
+        if (R.sit === 0) R.sit = .001;
+        // walk up to the front of the bag, then hop up and sit on top of it (hips on its surface, legs out over the front)
+        const bx = RUF_BEAN[0], bz = RUF_BEAN[1] + .92;
+        if (R.sit < .01 && Math.hypot(bx - R.x, bz - R.z) > .06) { goal = [bx, bz]; speed = 1.2; }
+        else { R.sit = Math.min(1, R.sit + dt * 2.5); R.x += (RUF_BEAN[0] - R.x) * Math.min(1, dt * 5); R.z += (RUF_BEAN[1] + .3 - R.z) * Math.min(1, dt * 5); face = 0; }
+        if (R.still < .2 && dYou > 2.2) R.sit = 0;
+      } else if (dYou > 1.7) { const k = 1.15 / dYou; goal = [px + (R.x - px) * k, pz + (R.z - pz) * k]; speed = Math.min(2.6, .9 + dYou * .45); }
+      // the hints: every so often, walk over to a hidden extra you haven't found yet
+      if (R.mode === 'follow' && R.sit === 0 && !playing && (R.hintT -= dt) <= 0) {
+        R.hintT = 75;
+        const h = RUF_HINTS.find(([k, e]) => !found.has(k) && (R.hintN[k] || 0) < 2 && rufEgg(e));
+        if (h) { const sp = rufSpot(rufEgg(h[1])); if (sp) { R.hintN[h[0]] = (R.hintN[h[0]] || 0) + 1; R.mode = 'hint'; R.tgt = [sp[0], sp[1]]; R.face = [sp[2], sp[3]]; R.line = h[2]; tone(880, .08, 'sine', .03); setTimeout(() => tone(1175, .1, 'sine', .03), 90); } }
       }
-    }
-    R.yaw += ang(face - R.yaw) * Math.min(1, dt * 4);
+      if (!playing) R.dance = 0;
+    } else { R.dance = 0; if (R.sit) R.sit = 0; }
+    if (goal) {
+      const dx = goal[0] - R.x, dz = goal[1] - R.z, d = Math.hypot(dx, dz); face = Math.atan2(dx, dz);
+      if (d > .02 && Math.abs(ang(face - R.yaw)) < .7) { const mv = Math.min(d, speed * dt); R.x += dx / d * mv; R.z += dz / d * mv; R.ph += mv * 3.6; R.walking = true; } else R.walking = d > .02;
+    } else R.walking = false;
+    if (R.sit < .01) { const ox = R.x - RUF_BEAN[0], oz = R.z - (RUF_BEAN[1] + .12), od = Math.hypot(ox, oz), rr = .78; // the beanbag (centre -.9, -3.6) is solid
+      if (od < rr) { const k2 = od > .001 ? rr / od : 0; R.x = RUF_BEAN[0] + (k2 ? ox * k2 : rr); R.z = RUF_BEAN[1] + .12 + oz * k2; } }
+    if (R.dance > 0 && !goal) face = toYou + Math.sin(R.dance * 2.2) * .9;
+    R.yaw += ang(face - R.yaw) * Math.min(1, dt * (R.dance ? 6 : 4));
     R.wk += ((R.walking ? 1 : 0) - R.wk) * Math.min(1, dt * 6);
     if (R.wave > 0) R.wave = Math.max(0, R.wave - dt);
-    // the same pose as the hero's: legs and arms swing, the body bobs, the cape lifts, and a wave on the right arm
+    if (R.hop > 0) R.hop = Math.max(0, R.hop - dt);
+    // the pose: the hero's walk (legs and arms swing, a bob, the cape lifts), plus sitting, dancing, waving and the hop
     const a = R.wk, s = Math.sin(R.ph) * a, wave = R.wave > 0 ? Math.min(1, (R.wv0 - R.wave) / .35) * Math.min(1, R.wave / .5) : 0, idle = reduce ? 0 : Math.sin(t * 1.6) * .06 * (1 - a);
-    m.legR.rotation.x = s * .8; m.legL.rotation.x = -s * .8; m.armR.rotation.x = -s * .7 + idle; m.armL.rotation.x = s * .7 - idle;
-    m.armR.rotation.z = -2.7 * wave + (wave ? Math.sin(t * 11) * .3 * wave : 0);
-    if (m.cape) m.cape.rotation.x = .14 + a * .4 + (reduce ? 0 : Math.sin(t * 1.3) * .05);
-    const k = R.pop < 1 ? 1 - Math.pow(1 - R.pop, 3) : 1;
-    m.root.scale.set(RUF_S * k, RUF_S * k, RUF_S * k); m.root.position.set(R.x, Math.abs(Math.cos(R.ph)) * a * .03, R.z); m.root.rotation.y = R.yaw;
+    const sit = R.sit > 0 ? Math.min(1, R.sit) : 0, dn = R.dance > 0 && !goal ? 1 : 0, beat = Math.sin(t * 8);
+    m.legR.rotation.x = s * .8 - sit * 1.45 + dn * beat * .25; m.legL.rotation.x = -s * .8 - sit * 1.45 - dn * beat * .25;
+    m.armR.rotation.x = -s * .7 + idle - sit * .5 + dn * (-2.6 + beat * .5); m.armL.rotation.x = s * .7 - idle - sit * .5 + dn * (-2.6 - beat * .5);
+    m.armR.rotation.z = -2.7 * wave + (wave ? Math.sin(t * 11) * .3 * wave : 0) - dn * .3; m.armL.rotation.z = dn * .3;
+    m.head.rotation.z = dn * Math.sin(t * 4) * .15;
+    if (m.cape) m.cape.rotation.x = .14 + a * .4 + sit * .5 + (reduce ? 0 : Math.sin(t * 1.3) * .05);
+    const k = R.pop < 1 ? 1 - Math.pow(1 - R.pop, 3) : 1, hopY = R.hop > 0 ? Math.sin((1.2 - R.hop) / 1.2 * Math.PI * 2) ** 2 * .25 : 0;
+    m.root.scale.set(RUF_S * k, RUF_S * k, RUF_S * k);
+    m.root.position.set(R.x, Math.abs(Math.cos(R.ph)) * a * .03 + sit * .07 + dn * Math.abs(beat) * .06 + hopY, R.z); m.root.rotation.y = R.yaw;
+    // the speech bubble over its head
+    if (R.bubT > 0) R.bubT -= dt;
+    const show = R.bubT > 0 && here && R.pop > .5;
+    if (show) { rufV.set(R.x, m.root.position.y + 34 * RUF_S, R.z).project(camera);
+      if (rufV.z < 1 && Math.abs(rufV.x) < 1.1 && Math.abs(rufV.y) < 1.1) { rufBub.style.left = ((rufV.x + 1) / 2 * innerWidth).toFixed(0) + 'px'; rufBub.style.top = ((1 - rufV.y) / 2 * innerHeight).toFixed(0) + 'px'; rufBub.classList.add('on'); } else rufBub.classList.remove('on'); }
+    else rufBub.classList.remove('on');
   }
 
   // shelf 1: iPad Pro, ROG Ally, iPhone 17
@@ -3288,6 +3383,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   function secret(k){
     if (found.has(k)) return;
     found.add(k); badge.textContent = `Secrets ${found.size}/${TOTAL}`;
+    try { rufFound(k); } catch (e) {}
     const sc = $('#scard');
     sc.querySelector('small').textContent = found.size === TOTAL ? 'Every secret found. Respect.' : `Secret found \u00B7 ${found.size} of ${TOTAL}`;
     $('#scTitle').textContent = SECRETS[k][0]; $('#scWhy').textContent = SECRETS[k][1];
@@ -8564,7 +8660,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
           <li><b>The music corner</b><span>His vinyl, album covers on the wall and album reviews</span></li>
           <li><b>Corkboard, trophy and medals</b><span>Highlights and awards</span></li>
           <li><b>The mailbox by the door</b><span>How to contact him</span></li>
-          <li><b>The little figure on the shelf</b><span>Summons his Minecraft character (its skin made from his photo) from the Simple version into the room</span></li></ul>
+          <li><b>His Minecraft character</b><span>Its skin was made from his photo. It follows you round the room, tells you about whatever you click, sits on the beanbag, dances to records and texts you. The little figure on the shelf calls it out or sends it back</span></li></ul>
         <h4>Short on time?</h4><p>The <b>dock</b> along the bottom jumps straight to each section. <b>Simple version</b> (top right) is the same content as an ordinary web page, with his résumé, and <b>At a glance</b> on the Play tab is a one-page summary.</p>
         <h4>Beyond the bedroom door</h4><p>Walk out of the room and you’re in a game version of Bangalore that Rayan built alongside the site. ${si ? `It runs in seasons, a new four-week story every month, and right now it’s Season ${si.n}, ${esc(si.name)}.` : 'It can also run in seasons, a new four-week story every month; they’re off until you turn them on (Settings, or the phone’s Season app).'} Take your phone from the desk before you go: ${fine ? 'it (M)' : 'it'} tells you what to do next, and the city has jobs, shops, homes to buy and things to find. None of it is needed to see his work; it’s there if you feel like playing.</p>
         <h4>Good to know</h4><p>Your progress is saved in this browser only. If you ever get lost, <b>Go home</b> (top right) brings you back to the room, and <b>Reduce effects</b> in Settings helps on slower phones and laptops.</p></div>`
@@ -9999,7 +10095,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   try { Object.assign(PHX, JSON.parse(localStorage.getItem('ru-phone') || '{}')); } catch (e) {}
   ['th', 'rd', 'fl'].forEach(k => { if (!PHX[k] || typeof PHX[k] !== 'object' || Array.isArray(PHX[k])) PHX[k] = {}; }); ['lk', 'pp'].forEach(k => { if (!Array.isArray(PHX[k])) PHX[k] = []; });
   const phxSave = () => { try { const my = (PHX.my || []).slice(-30), pics = my.filter(q => q.img && String(q.img).startsWith('data:')); pics.slice(0, -6).forEach(q => q.img = null); localStorage.setItem('ru-phone', JSON.stringify({ th: PHX.th, rd: PHX.rd, lk: PHX.lk.slice(-200), pp: PHX.pp.slice(-60), fl: PHX.fl, bat: Math.round(PHX.bat), fo: PHX.fo, rp: (PHX.rp || []).slice(-100), my, ur: PHX.ur, ns: PHX.ns, calls: (PHX.calls || []).slice(-20), notes: (PHX.notes || []).slice(-30), roll: (PHX.roll || []).slice(-12), st: PHX.st, set: PHX.set, gear: PHX.gear, lastOpen: PHX.lastOpen })); } catch (e) {} };
-  const THREADS = { amma: ['Mum', '#C8462E'], unknown: ['+91 80 4417 1811', '#5A5E68'], sam: ['Sam', '#E8701A'], leo: ['Leo', '#3CB0A8'], devi: ['Inspector Reyes', '#3A5A7A'], bhaskar: ['Frank', '#2E7A6A'], lata: ['Rosa', '#B8862E'], velvet: ['V', '#5A1E4A'] };
+  const THREADS = { amma: ['Mum', '#C8462E'], unknown: ['+91 80 4417 1811', '#5A5E68'], sam: ['Sam', '#E8701A'], leo: ['Leo', '#3CB0A8'], devi: ['Inspector Reyes', '#3A5A7A'], bhaskar: ['Frank', '#2E7A6A'], lata: ['Rosa', '#B8862E'], velvet: ['V', '#5A1E4A'], blk: ['Blocky (my character)', '#4F7A3A'] };
   const nowS = () => Date.now();
   // a message arrives: stored, a banner shows if the phone isn't on that thread
   function phMsg(th, text, from){ if (!THREADS[th]) THREADS[th] = [from || th, '#5A5E68']; (PHX.th[th] = PHX.th[th] || []).push([from || THREADS[th][0], text, nowS(), 0]); phxSave(); if (!(phOpen() && PH.tab === 'msgs' && PHX.open === th)) phBanner('msgs', THREADS[th][0], text, th); else phShow('msgs'); }
@@ -10027,10 +10123,23 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if ((JAIL.rec >= 3 || JAIL.until) && !F.amj) once('amj', () => setTimeout(() => phMsg('amma', 'Mrs Novak says she saw you fighting outside the bakery. Tell me she’s wrong.'), 3000));
     const day = new Date().toDateString(); if (F.day !== day && entered) { F.day = day; phxSave(); if (h >= 18 || h < 5) setTimeout(() => phMsg('amma', 'It’s getting dark. Where are you?'), 20000); }
   }
+  // Rayan's Minecraft character texts too (thread blk): hello once you're in the room, then a tip or a joke every few minutes
+  // (five at most a visit), and a text when you find a secret away from the room. None of it is about seasons.
+  const BLK_TX = ['Tip: press H (or open the menu) for a map of what everything in this room opens.', 'Why don’t I ever get lost? I always know which block I’m on.',
+    'Tip: the laptop on the desk is RayanOS. There’s a terminal in it. Poke around.', 'Tip: put a record on. I dance. You’ve been warned.',
+    'Tip: in a hurry? The dock along the bottom jumps straight to each section.', 'Rayan made my skin from a photo of himself. I’m choosing to take that as a compliment.',
+    'Tip: Simple version, top right, is the whole site as a normal page, with the résumé.', 'Tip: the door leads out into a whole city. Take your phone.'];
+  const BLK = { t: 0, n: 0, last: 0 };
+  function blkTick(){
+    if (!entered) return; const now = performance.now(); BLK.t += BLK.last ? Math.min(1, (now - BLK.last) / 1000) : 0; BLK.last = now; const F = PHX.fl; // on the real clock
+    if (!F.blk && BLK.t > 20) { F.blk = 1; phxSave(); phMsg('blk', 'Hi! It’s Rayan’s Minecraft character, the blocky one in your room. He made my skin from a photo of himself. Text me if you get stuck.'); BLK.t = 0; return; }
+    if (F.blk && BLK.t > 240 && BLK.n < 5) { BLK.t = 0; BLK.n++; const i = (F.blkI || 0) % BLK_TX.length; F.blkI = i + 1; phxSave(); phMsg('blk', BLK_TX[i]); }
+  }
+  function blkSecret(t){ if (!entered) return; setTimeout(() => phMsg('blk', `Saw that. ${t}. ${found.size} of ${TOTAL}. Nice!`), 2500); }
   // Messages: type anything. Each contact answers in their own voice from what's actually going on (the season, the time,
   // where you are, the police, the flood), gives a hint if you ask what to do, and some of them tease what's coming.
   // Quick replies stay as suggestions above the box. txReply(th, text) is the whole brain; it's offline and canned, but big.
-  const REPLIES = { amma: ['On my way', 'I ate', 'Love you'], unknown: ['Who is this?', 'What’s coming?', 'What do I do?'], sam: ['wyd', 'any news?', 'what should I do'], devi: ['On it', 'Who else knows?'], bhaskar: ['How is everyone?', 'Thank you'], lata: ['Coming', 'Is Leo okay?'], velvet: ['Why are you helping me?', 'Thanks'], leo: ['You okay?', 'Thanks for the boat'] };
+  const REPLIES = { amma: ['On my way', 'I ate', 'Love you'], unknown: ['Who is this?', 'What’s coming?', 'What do I do?'], sam: ['wyd', 'any news?', 'what should I do'], devi: ['On it', 'Who else knows?'], bhaskar: ['How is everyone?', 'Thank you'], lata: ['Coming', 'Is Leo okay?'], velvet: ['Why are you helping me?', 'Thanks'], leo: ['You okay?', 'Thanks for the boat'], blk: ['Any tips?', 'Tell me a joke', 'Where are you?'] };
   const ago = ts => { const m = Math.max(0, Math.round((nowS() - ts) / 6e4)); return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
   const txPick = (a, k) => a[Math.abs(k) % a.length];
   // what to do next, from the season's saved state (a hint, not a walkthrough)
@@ -10051,7 +10160,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     let n = 0, S = {}; try { n = seasonInfo().n; S = seasonGet(); } catch (e) {}
     const h = cityHour(), night = h >= 21 || h < 5, heat = (() => { try { return HEAT.lv; } catch (e) { return 0; } })(), flood = FLOOD.on, k = fkHash(raw + Math.floor(nowS() / 6e4)), nm = heroName();
     const I = has(' hi ', ' hey', ' hello', ' yo ', ' sup', 'morning', 'hii') ? 'hi' : has('how are you', 'how r u', ' hru', 'you ok', 'u ok', 'how are u', 'hows it going') ? 'how' : has('who is this', 'who are you', 'who r u', 'whos this', ' who ') ? 'who'
-      : has('what do i do', 'what should i do', 'help', 'hint', 'stuck', 'where do i go', 'what now', 'what next') ? 'hint' : has('whats coming', 'what is coming', 'next season', 'future', 'whats next', 'what happens next', 'coming next', 'spoiler', 'tease') ? 'tease'
+      : has('what do i do', 'what should i do', 'help', 'hint', ' tip', 'stuck', 'where do i go', 'what now', 'what next') ? 'hint' : has('whats coming', 'what is coming', 'next season', 'future', 'whats next', 'what happens next', 'coming next', 'spoiler', 'tease') ? 'tease'
       : has(' wyd', 'what are you doing', 'whatcha', 'what you up to', 'what u doing') ? 'wyd' : has('where are you', ' wya', 'where r u', 'where you at') ? 'where' : has('food', 'eat', 'hungry', 'dinner', 'lunch', 'breakfast') ? 'food'
       : has('love you', 'luv u', 'love u', '<3', 'miss you') ? 'love' : has('thank', ' thx', ' ty ') ? 'thanks' : has('sorry', 'my bad', 'apolog') ? 'sorry' : has(' bye', 'gtg', 'goodnight', 'good night', ' gn ', 'later', ' cya') ? 'bye'
       : has('police', 'cops', 'jail', 'arrest', 'record') ? 'cops' : has('flood', 'water', 'shark', 'meteor', 'rock', 'island', 'marigold', 'flower', 'racket', 'reyes', 'brine', 'salvager', 'keeper') ? 'lore'
@@ -10084,6 +10193,23 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       fun: ['why did the auto driver go to therapy. too many issues with his meter', 'go on flock theres a guy fighting a pigeon live'], rude: ['wow ok', 'say less 😐'], home: ['text when ur back'], weather: ['its ' + (night ? 'freezing' : 'boiling') + ' why do we live here'],
       q: ['no idea tbh', 'ask ur mum lol', 'thats a ' + nm + ' question'], any: ['lol', 'fr', 'wait what', 'ok but same', 'facts']
     }[I] || ['lol']);
+    if (th === 'blk') {
+      // Rayan's Minecraft character: friendly, a bit silly, and useful. Hints point at hidden extras in the room you haven't found;
+      // it never talks about seasons unless they're on (n is 0 then, and tease/lore already fell through to '?')
+      const hint = (() => { const h = RUF_HINTS.find(([q]) => !found.has(q)); return h ? h[2] + '.' : inWorld && n ? txHint().replace(/^./, c => c.toUpperCase()) + '.' : 'Press H for a map of what everything in the room opens.'; })();
+      const there = RUF.on ? (inWorld ? 'In the room, guarding the beanbag. Come back soon' : 'Right next to you. Look down') : 'On the shelf, pretending to be a figure. Click me and I’ll come out';
+      return ({
+        hi: ['Hi! 👋', 'Hey hey. Still blocky.'], how: ['Square. Same as always.', 'Great. I had a nap on the beanbag.'],
+        who: ['Rayan’s Minecraft character. He made my skin from a photo of himself, so technically I’m the better-looking one.'],
+        hint: [hint], tease: ['No spoilers. I don’t even know what’s in the next room.'], wyd: [RUF.on ? 'Following you. It’s my whole thing.' : 'Standing very still on the shelf. It’s harder than it looks.'],
+        where: [there + '.'], food: ['I don’t eat. I do stare at the fridge in the city sometimes.'], love: ['❤️ Blocky love.'], thanks: ['Any time. I don’t go anywhere anyway.'],
+        sorry: ['All good.'], bye: ['Bye! I’ll be on the shelf. Or behind you.'], cops: ['I’m a cube. I can’t bail you out. Pay at the green button.'],
+        lore: [n ? 'Ask the unknown number. They know more than me. They know more than everyone.' : '?'],
+        fun: ['Why don’t I ever get lost? I always know which block I’m on.', 'Knock knock. Who’s there? A cube. A cube who? A cube-ious visitor. Sorry.', 'I tried to sit on the beanbag. It’s round. I am not. It went fine actually.', 'Rayan made my skin from his photo. If I look tired, blame him.'],
+        rude: ['Rude. I’m telling Rayan.'], home: ['I’ll be by the door. Well, near it.'], weather: ['It’s always the same weather on the shelf.'],
+        q: ['Good question. Try clicking things in the room. I’ll tell you about them.', 'No idea. I’m mostly cape.'], any: ['Nice.', 'Same.', '🟫', 'Ok!']
+      }[I] || ['Ok!']);
+    }
     if (th === 'leo') return ({ hi: ['Hey. Still alive.'], how: ['Better. Dad keeps checking I’m eating. It’s a whole thing.'], thanks: ['You pulled me out of a ship. I should be saying that.'], hint: [txHint()], tease: ['Dad says the camp’s keeping the generators. Says we’ll need them. Didn’t say why.'], any: ['Yeah.', 'Come by the roof sometime.'] }[I] || ['Yeah.']);
     if (th === 'bhaskar') return ({ how: ['Dry, for once. Come by.'], thanks: ['You brought my son back. Don’t thank me.'], hint: [txHint()], tease: ['I’m keeping the generators. Lights go out in this city more than you’d think.'], any: ['Keep the harpoon oiled.', 'Roof’s open if you need it.'] }[I] || ['Mm.']);
     if (th === 'lata') return ({ how: ['Busy. Busy is good.'], food: ['Chai’s on. Come.'], hint: [txHint()], tease: ['The man from the power company tipped me in old coins. Who still has those.'], any: ['Come by the stall.', 'Leo calls on Sundays. Mostly.'] }[I] || ['Mm-hm.']);
@@ -10099,6 +10225,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (th === 'amma') return [night ? 'Do you know what time it is? Where are you?' : `Hello? ${nm}? Finally, he picks up.`, heat ? 'Mrs Novak says there were police cars on our road. Tell me that wasn’t about you.' : 'I made your favourite. It’s getting cold while you run around.', inWorld ? 'Come home before dark, okay? And eat something that isn’t chips.' : 'You’re home? Then why are you calling me from the next room?', 'Okay. Love you. Bye bye bye.'];
     if (th === 'sam') return ['yooo you actually called. who calls anymore', 'ok listen. ' + (TEASE_SAM[n + 1] || 'nothing’s happening and it’s suspicious'), 'also if you’re stuck: ' + txHint(), 'anyway my mum’s yelling, gotta go. text me'];
     if (th === 'unknown') return ['…', 'You shouldn’t call this number.', TEASE_K[n + 1] || 'Not yet.', n ? 'Keep the scanner charged.' : 'Wrong number.'];
+    if (th === 'blk') return ['Hi! You actually called.', RUF.on ? 'I can hear you. You’re right there.' : 'I’m on the shelf. It’s very quiet up here.', 'Rayan says hi. Well, he would.', 'Ok, I’ll text you instead. Bye!'];
     if (th === 'leo') return ['Hey. Dad said you might call.', 'I’m okay. Mostly sleeping. Still smell like seawater.', 'Thanks. For the ship. Seriously.'];
     if (th === 'bhaskar') return ['Frank.', 'Roof’s dry. Generators are holding.', 'Come by when you can. There’s tea.'];
     if (th === 'lata') return ['Rosa’s stall, who is it? Oh, it’s you!', 'Chai’s on. The good one, not the tourist one.', 'Come before the evening rush.'];
@@ -19793,7 +19920,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       if (u.questboard) return { questboard: true };
       if (u.hof) return { hof: true };
       if (u.egg) return { egg: u.egg, o };
-      if (u.section) return { section: u.section };
+      if (u.section) return { section: u.section, o };
       if (u.door) return { door: true };
       o = o.parent;
     }
@@ -19827,7 +19954,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (typeof p.egg === 'string' && p.egg.startsWith('lx:')) return lairLabel(p.egg.slice(3));
     if (p.egg === 'repair') return `Repair bench (${parts} part${parts === 1 ? '' : 's'}, ${junk ? junk.filter(q => q.broken).length : 0} broken)`;
     if (p.egg === 'loose') { const l = breach && breach.loose[p.o.userData.li]; return l ? `Fight ${l.def.name} to lock it back up` : null; }
-    if (p.egg === 'rusumm') return RUF.on ? 'Send my character back to the shelf' : 'Summon my character';
+    if (p.egg === 'rusumm') return RUF.on ? 'Send my character back to the shelf' : 'Call my character out';
     if (p.egg === 'pod') { const d = BOSSES[p.o.userData.bi]; return escaped(d.id) ? `Broken pod: ${d.name} escaped` : `Open the pod: ${d.name}${beaten.has(d.id) ? ' (beaten)' : ''}`; }
     if (p.egg === 'rack') { const w = WEAPONS.find(x => x.id === p.o.userData.wid); const c = condition(w.id), pc = Math.round(c.d * 100) + '%' + (c.broken ? ', broken' : ''); return dustedWeapon(w.id) ? `${w.name}: dust` : inv.includes(w.id) ? `Hang ${w.name} back up` : `Take ${w.name} (${w.from}), ${pc}`; }
     if (p.egg) return LABELS[p.egg] || null;
@@ -19880,6 +20007,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (!p) return;
     if (p.door) return entered ? (inWorld ? null : roomDoor()) : enter();
     if (!entered) return;
+    if (!inWorld) try { rufGuide(p); } catch (e) {}
     if (p.egg === 'upbench') return openBench();
     if (typeof p.egg === 'string' && p.egg.startsWith('clue:')) { const c = activeClues().find(q => 'clue:' + q.id === p.egg); if (c) grabClue(c); return; }
     if (inWorld) {
