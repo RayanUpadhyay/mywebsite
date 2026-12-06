@@ -82,7 +82,7 @@ The whole site is a single self-contained **`index.html`** (apart from one small
 | `index.html` | The entire site |
 | `seasons/` | One script per season (`s01.js` is Season 1), loaded only while that season runs |
 | `news.json` | The current news-pill message, link and expiry date |
-| `og-image.png` | Social preview image |
+| `og-card.jpg` | Link preview image (Open Graph and Twitter cards), 1200x630 |
 | `downloads/` | Files offered for download (AgriBridge APK) |
 | `CNAME` | Custom domain for GitHub Pages |
 | `CHAT_SETUP.md` | How to set up the private chat |
