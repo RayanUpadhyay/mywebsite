@@ -5509,6 +5509,22 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // winter: 1 December to 6 January on the visitor's own calendar (add ?winter to the address to preview it), and New Year's Eve
   const winterNow = () => { try { if (/[?&]winter\b/.test(location.search)) return true; } catch (e) {} const d = new Date(), m = d.getMonth(); return m === 11 || m === 0 && d.getDate() <= 6; };
   const nyeNow = () => { try { if (/[?&]nye\b/.test(location.search)) return true; } catch (e) {} const d = new Date(), m = d.getMonth(), day = d.getDate(), h = d.getHours(); return m === 11 && day === 31 && h >= 18 || m === 0 && day === 1 && h < 2; };
+  // Bangalore's real weather (Open-Meteo, fetched once per visit by wxFetch below): clear, cloudy, rain, storm or night.
+  // December's winter snow wins over it (?weather=clear|cloudy|rain|storm|night previews one, and wins over the snow too).
+  const RWX = { k: null, code: -1, temp: null, desc: '', forced: false, offered: false };
+  const wxShow = () => !!RWX.k && (RWX.forced || !winterNow());
+  const wxWet = () => wxShow() && (RWX.k === 'rain' || RWX.k === 'storm');
+  // the window light: dimmer under cloud, darker in the rain
+  const wxLight = () => !wxShow() ? 1 : RWX.k === 'storm' ? .3 : RWX.k === 'rain' ? .42 : RWX.k === 'cloudy' ? .7 : 1;
+  function wxPaint(g, w, h, phase){
+    if (!wxShow() || RWX.k === 'clear' || RWX.k === 'night') return;
+    const dark = phase === 'night', k = RWX.k;
+    g.fillStyle = dark ? (k === 'cloudy' ? 'rgba(14,18,30,.72)' : 'rgba(10,12,20,.8)') : k === 'cloudy' ? 'rgba(150,160,176,.62)' : k === 'rain' ? 'rgba(92,102,120,.74)' : 'rgba(58,62,80,.82)';
+    g.fillRect(0, 0, w, h);
+    const cc = dark ? 'rgba(60,66,86,.75)' : k === 'cloudy' ? 'rgba(214,220,230,.9)' : k === 'rain' ? 'rgba(150,158,174,.92)' : 'rgba(104,108,128,.95)';
+    g.fillStyle = cc; [[60, 120], [210, 80], [380, 140], [130, 230], [320, 260], [440, 70]].forEach(([x, y], i) => { g.beginPath(); g.ellipse(x, y, 90, 30, 0, 0, 7); g.ellipse(x + 40, y - 16, 60, 26, 0, 0, 7); g.ellipse(x - 46, y + 6, 54, 20, 0, 0, 7); g.fill(); });
+    if (k === 'rain' || k === 'storm') { g.strokeStyle = dark ? 'rgba(170,190,230,.35)' : 'rgba(230,238,250,.55)'; g.lineWidth = 1.4; for (let i = 0; i < (k === 'storm' ? 170 : 110); i++) { const x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 5, y + 22); g.stroke(); } }
+  }
   function drawSky(){
     const g = skyCanvas.getContext('2d'), w = 480, h = 560, t = istHour();
     const phase = t < 5 || t >= 19.5 ? 'night' : t < 7 ? 'dawn' : t < 17 ? 'day' : 'dusk';
@@ -5522,7 +5538,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       g.fillStyle = phase === 'day' ? '#FFF4C2' : '#FFC06A'; g.beginPath(); g.arc(sx, sy, 34, 0, 7); g.fill();
       if (phase === 'day') { g.fillStyle = 'rgba(255,255,255,.85)'; [[90, 170], [300, 110], [380, 230]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x, y, 60, 18, 0, 0, 7); g.ellipse(x + 30, y - 10, 40, 16, 0, 0, 7); g.fill(); }); }
     }
-    const snowy = winterNow(); g.fillStyle = snowy ? (phase === 'day' ? '#EEF3F8' : phase === 'night' ? '#2A3350' : '#B9B4D2') : phase === 'day' ? '#4F7A55' : phase === 'night' ? '#0A0E1C' : '#2A2440';
+    wxPaint(g, w, h, phase);
+    const snowy = winterNow() && !RWX.forced; g.fillStyle = snowy ? (phase === 'day' ? '#EEF3F8' : phase === 'night' ? '#2A3350' : '#B9B4D2') : phase === 'day' ? '#4F7A55' : phase === 'night' ? '#0A0E1C' : '#2A2440';
     g.beginPath(); g.moveTo(0, h); g.lineTo(0, 440); for (let x = 0; x <= w; x += 40) g.lineTo(x, 430 + Math.sin(x / 55) * 22 + (x % 80 ? 8 : -6)); g.lineTo(w, h); g.fill();
     if (phase === 'night' || phase === 'dusk') { g.fillStyle = 'rgba(255,214,120,.9)'; for (let i = 0; i < 26; i++) g.fillRect(Math.random() * w, 470 + Math.random() * 80, 3, 3); }
     skyTex.needsUpdate = true;
@@ -5596,6 +5613,199 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     lofi = { stop(){ bus.gain.cancelScheduledValues(a.currentTime); bus.gain.setValueAtTime(bus.gain.value, a.currentTime); bus.gain.linearRampToValueAtTime(0, a.currentTime + .8); clearInterval(timer); setTimeout(() => { try { crackle.stop(); bus.disconnect(); } catch (e) {} }, 1000); } };
   }
   function toggleLofi(){ if (lofi) { lofi.stop(); lofi = null; say('Lo-fi off.', 1400); } else { startLofi(); say(muted ? 'Lo-fi on, but sound is muted. Use the speaker button up top.' : 'Lo-fi on. Click the speakers again to stop.', 2600); } }
+
+  // ---------- the room's extras: real weather at the window, a wall clock, the desk drawers and ambient sound ----------
+  // Weather: Bangalore's current conditions from Open-Meteo (no key), fetched once per visit; on failure the window stays as it was.
+  const WX_DESC = { 0: 'clear', 1: 'mostly clear', 2: 'partly cloudy', 3: 'overcast', 45: 'fog', 48: 'fog', 51: 'drizzle', 53: 'drizzle', 55: 'drizzle', 56: 'freezing drizzle', 57: 'freezing drizzle', 61: 'light rain', 63: 'rain', 65: 'heavy rain', 66: 'freezing rain', 67: 'freezing rain', 71: 'snow', 73: 'snow', 75: 'snow', 77: 'snow', 80: 'rain showers', 81: 'rain showers', 82: 'heavy showers', 85: 'snow showers', 86: 'snow showers', 95: 'a thunderstorm', 96: 'a thunderstorm', 99: 'a thunderstorm' };
+  function wxKind(code, cloud, day){
+    if (code >= 95) return 'storm';
+    if (code >= 51 && code <= 67 || code >= 80 && code <= 82) return 'rain';
+    if (code === 3 || code === 45 || code === 48 || code >= 71 || code === 2 && cloud >= 60) return 'cloudy';
+    return day ? 'clear' : 'night';
+  }
+  // (it can arrive while the room is still being built, so the rain itself is built later, by wxStep)
+  function wxApply(){ try { drawSky(); } catch (e) {} try { roomLight(); } catch (e) {} }
+  function wxFetch(){
+    let q = ''; try { q = (location.search.match(/[?&]weather=(\w+)/) || [])[1] || ''; } catch (e) {}
+    if (/^(clear|cloudy|rain|storm|night)$/.test(q)) { Object.assign(RWX, { k: q, forced: true, desc: { clear: 'clear', cloudy: 'overcast', rain: 'rain', storm: 'a thunderstorm', night: 'clear' }[q] }); return wxApply(); }
+    if (!window.fetch) return;
+    const ctl = window.AbortController ? new AbortController() : null; const to = setTimeout(() => { try { ctl && ctl.abort(); } catch (e) {} }, 8000);
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=12.97&longitude=77.59&current=weather_code,cloud_cover,is_day,temperature_2m&timezone=Asia%2FKolkata', ctl ? { signal: ctl.signal } : {})
+      .then(r => r.ok ? r.json() : null).then(j => {
+        clearTimeout(to); const c = j && j.current; if (!c || typeof c.weather_code !== 'number') return;
+        RWX.code = c.weather_code; RWX.k = wxKind(c.weather_code, +c.cloud_cover || 0, c.is_day !== 0); RWX.desc = WX_DESC[c.weather_code] || '';
+        RWX.temp = typeof c.temperature_2m === 'number' ? Math.round(c.temperature_2m) : null; wxApply();
+      }).catch(() => clearTimeout(to));
+  }
+  // rain falling past the glass (between the window and the painted sky), and lightning in a storm
+  let wxRain = null;
+  function wxRainBuild(){
+    if (wxRain) return; const n = lowFx ? 60 : 130, b = [5.04, 5.26, .95, 2.75, 2.05, 3.75], P = new Float32Array(n * 6), V0 = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = b[0] + Math.random() * (b[1] - b[0]), y = b[2] + Math.random() * (b[3] - b[2]), z = b[4] + Math.random() * (b[5] - b[4]); P.set([x, y, z, x, y + .11, z + .02], i * 6); V0[i] = 5 + Math.random() * 3; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    const L = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xC8D6EA, transparent: true, opacity: .55, depthWrite: false, fog: false }));
+    L.frustumCulled = false; L.userData.noPick = true; scene.add(L); wxRain = { L, P, V0, b, n, flash: 0, next: 6 + Math.random() * 8 };
+  }
+  function wxStep(dt){
+    // a ?weather= preview in December shows just that weather, without the winter snow falling past the glass
+    if (RWX.forced && typeof WNT !== 'undefined' && WNT.win) WNT.win.pts.visible = !wxShow() || RWX.k === 'clear' || RWX.k === 'night';
+    if (!wxRain) { if (!wxWet()) return; wxRainBuild(); } const on = wxWet() && !inWorld; wxRain.L.visible = on && !reduce; if (!on) return;
+    if (!reduce) { const { P, V0, b, n } = wxRain, sp = RWX.k === 'storm' ? 1.4 : 1;
+      for (let i = 0; i < n; i++) { const k = i * 6, d = dt * V0[i] * sp; P[k + 1] -= d; P[k + 4] -= d; P[k + 2] -= d * .18; P[k + 5] -= d * .18;
+        if (P[k + 1] < b[2]) { const y = b[3], z = b[4] + Math.random() * (b[5] - b[4]); P[k + 1] = y; P[k + 4] = y + .11; P[k + 2] = z; P[k + 5] = z + .02; } }
+      wxRain.L.geometry.attributes.position.needsUpdate = true; }
+    // lightning: a quick white flash in the sky (not with reduced motion or Reduce effects)
+    if (RWX.k !== 'storm' || reduce || lowFx) return;
+    if (wxRain.flash > 0) { wxRain.flash -= dt; if (wxRain.flash <= 0) { skyPlane.material.color.setScalar(1); try { roomLight(); } catch (e) {} } return; }
+    if ((wxRain.next -= dt) <= 0) { wxRain.next = 9 + Math.random() * 14; wxRain.flash = .14; skyPlane.material.color.setScalar(2.4); if (RM.sun) RM.sun.intensity += .7; }
+  }
+
+  // The wall clock above the desk: the visitor's own time on the face, Bangalore's under it. The face redraws once a second;
+  // the second hand is its own mesh, sweeping every frame (ticking once a second with reduced motion).
+  const RCLK = { s: -1 }, clkCv = document.createElement('canvas'); clkCv.width = 256; clkCv.height = 320;
+  const clkTex = new THREE.CanvasTexture(clkCv); clkTex.encoding = THREE.sRGBEncoding;
+  function clockDraw(d){
+    const g = clkCv.getContext('2d'), cx = 128, cy = 128, R = 118; g.clearRect(0, 0, 256, 320);
+    g.fillStyle = '#16181D'; g.beginPath(); g.arc(cx, cy, R + 8, 0, 7); g.fill();
+    g.fillStyle = '#FBFAF6'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+    for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, big = i % 5 === 0, r0 = big ? R - 16 : R - 8; g.strokeStyle = big ? '#16181D' : '#9A9CA4'; g.lineWidth = big ? 4 : 1.5; g.beginPath(); g.moveTo(cx + Math.sin(a) * r0, cy - Math.cos(a) * r0); g.lineTo(cx + Math.sin(a) * (R - 3), cy - Math.cos(a) * (R - 3)); g.stroke(); }
+    g.fillStyle = '#16181D'; g.font = `700 22px ${DISPLAY}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    [12, 3, 6, 9].forEach((n, i) => { const a = i * Math.PI / 2; g.fillText(String(n), cx + Math.sin(a) * (R - 34), cy - Math.cos(a) * (R - 34)); });
+    const h = d.getHours() % 12, m = d.getMinutes(), s = d.getSeconds();
+    const hand = (a, len, wd, col) => { g.strokeStyle = col; g.lineWidth = wd; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - Math.sin(a) * 12, cy + Math.cos(a) * 12); g.lineTo(cx + Math.sin(a) * len, cy - Math.cos(a) * len); g.stroke(); };
+    hand((h + m / 60) / 12 * Math.PI * 2, R * .5, 9, '#16181D'); hand((m + s / 60) / 60 * Math.PI * 2, R * .76, 6, '#16181D');
+    // Bangalore's time under the face
+    g.fillStyle = '#16181D'; g.beginPath(); g.roundRect ? g.roundRect(28, 262, 200, 46, 12) : g.rect(28, 262, 200, 46); g.fill();
+    g.fillStyle = '#FFC93C'; g.font = `700 13px "Instrument Sans", sans-serif`; g.fillText('BANGALORE', 128, 276); g.fillStyle = '#FBFAF6'; g.font = `700 19px ${DISPLAY}`; g.fillText(istClock(), 128, 296);
+    clkTex.needsUpdate = true;
+  }
+  const clock = new THREE.Group(); clock.position.set(-3, 2.1, -4.94); clock.userData.egg = 'wallclock'; scene.add(clock);
+  { const face = new THREE.Mesh(new THREE.PlaneGeometry(.52, .65), new THREE.MeshBasicMaterial({ map: clkTex, transparent: true, toneMapped: false })); face.position.y = -.065; clock.add(face);
+    const sh = new THREE.Group(); sh.position.set(0, 0, .006); clock.add(sh); RCLK.hand = sh;
+    const sm = new THREE.MeshBasicMaterial({ color: 0xE4572E }); const sb = new THREE.Mesh(new THREE.BoxGeometry(.006, .24, .002), sm); sb.position.y = .085; sh.add(sb);
+    const hub = new THREE.Mesh(new THREE.CircleGeometry(.012, 16), sm); hub.position.z = .002; sh.add(hub); }
+  clockDraw(new Date());
+  function clockStep(){
+    const d = new Date(), s = d.getSeconds(); if (s !== RCLK.s) { RCLK.s = s; clockDraw(d); }
+    RCLK.hand.rotation.z = -((reduce ? s : s + d.getMilliseconds() / 1000) / 60) * Math.PI * 2;
+  }
+
+  // The desk drawers: three under the right end of the desk. Each slides open to show a few things you can click, and each
+  // opens a short card. Every line is a fact the site already states (the Projects section, Highlights and About).
+  const DRW_DEF = [
+    { name: 'Top drawer · Mandalink', items: [
+      ['Mandalink, version one', 'The first Mandalink was one Python and Streamlit app, with AI hints through Groq and Mandarin audio from Edge text-to-speech. Every click reran the whole script, so Rayan rewrote it as a React front end on a Java Spring Boot API with PostgreSQL. That’s what runs at mandalink.org.', 'sheet', '#FFFFFF', '#16181D', ['Mandalink v1', 'Python + Streamlit']],
+      ['Radical flashcards', 'Mandalink teaches Mandarin through the 214 Kangxi radicals, the small building blocks inside Chinese characters. Spot the radical and you get a clue to the meaning of a character you’ve never seen.', 'cards', '#F4F1E8', '#C2362B', ['子']],
+      ['A Chinese notebook', 'Seven years of Chinese and counting: roughly HSK 4 to 5, with a vocabulary of more than 2,500 words.', 'book', '#C2362B', '#FBFAF6', ['学']] ] },
+    { name: 'Middle drawer · AgriBridge', items: [
+      ['Notes from Karnataka', 'Rayan validated AgriBridge with NABARD and three Farmer Producer Organisations in Karnataka. Early results suggest around a 10% rise in income.', 'book', '#2E7D4F', '#FBFAF6', ['Field', 'notes']],
+      ['A badge from New York', 'He presented AgriBridge at the 64th UN Commission for Social Development in New York, as a 1M1B Changemaker.', 'badge', '#FFFFFF', '#2B45E0', ['New York', 'CSocD64']],
+      ['The budget', 'He raised ₹1,23,000 to build AgriBridge. It’s now available to farmers in every state in India.', 'sheet', '#FFF4D6', '#16181D', ['AgriBridge', '₹1,23,000']] ] },
+    { name: 'Bottom drawer · Papers and awards', items: [
+      ['Gold CREST certificate', 'Gold CREST Award, from the British Science Association.', 'cert', '#FFF8E2', '#8A6A12', ['GOLD', 'CREST']],
+      ['Two journal reprints', 'National High School Journal of Science, April 2026: Fairness and Dependency Preservation in Synthetic Credit Data. And the Journal of High School Science, 2026, with Sankar Balasubramanian (IISc): Emotion-associated representations in the feed forward gates of a language model.', 'sheets', '#FFFFFF', '#16181D', ['NHSJS', 'JHSS']],
+      ['MedCon printout', 'Rayan designed and built the website for TISB MedCon 2026, India’s first student-led medical conference: medcon.tisb.org.', 'sheet', '#E8F0FF', '#2B45E0', ['MedCon', '2026']] ] } ];
+  const DRW = { g: [], cur: [0, 0, 0], tgt: [0, 0, 0], items: [] }, DX = -2.4, DZ = -4.02, DOPEN = .36;
+  function drwItem(dr, di, ii, x, z, ry){
+    const [, , kind, bg, ink, lines] = DRW_DEF[di].items[ii], it = new THREE.Group(); it.position.set(x, -.079, z); it.rotation.y = ry; it.userData.egg = `drwi:${di}:${ii}`; dr.add(it);
+    const size = { sheet: [.13, .17, .004], sheets: [.13, .17, .01], cards: [.07, .1, .03], book: [.1, .14, .022], badge: [.07, .1, .006], cert: [.15, .11, .004] }[kind];
+    const [w, d, th] = size, tx = tex(256, Math.round(256 * d / w), (g, W, H) => {
+      g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (kind === 'cert') { g.strokeStyle = '#C9A227'; g.lineWidth = 10; g.strokeRect(10, 10, W - 20, H - 20); }
+      if (kind === 'badge') { g.fillStyle = '#2B45E0'; g.fillRect(0, 0, W, 40); g.fillStyle = ink; }
+      if (lines.length === 1) { g.font = `700 ${Math.round(W * .5)}px "Noto Sans SC", "PingFang SC", sans-serif`; g.fillText(lines[0], W / 2, H / 2); }
+      else lines.forEach((l, i) => { g.font = `${i ? 600 : 800} ${i ? 26 : 34}px ${i ? '"Instrument Sans", sans-serif' : DISPLAY}`; g.fillText(l, W / 2, H / 2 + (i - (lines.length - 1) / 2) * 44); });
+      if (kind === 'sheet' || kind === 'sheets') { g.fillStyle = 'rgba(22,24,29,.16)'; for (let y = H * .72; y < H - 18; y += 16) g.fillRect(28, y, W - 56, 5); }
+    });
+    box(w, th, d, mat(new THREE.Color(bg).getHex(), { roughness: .8 }), 0, th / 2, 0, it);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tx, roughness: .85 })); top.rotation.x = -Math.PI / 2; top.position.y = th + .0008; it.add(top);
+    DRW.items.push(it);
+  }
+  { const carc = new THREE.Group(); scene.add(carc); const cw = mat(0x6E4630, { roughness: .6 });
+    box(.02, .7, .76, cw, DX - .2, .37, -4.4, carc); box(.02, .7, .76, cw, DX + .2, .37, -4.4, carc); box(.42, .7, .02, cw, DX, .37, -4.77, carc); box(.42, .03, .76, cw, DX, .035, -4.4, carc); box(.42, .02, .76, cw, DX, .71, -4.4, carc);
+    const front = mat(0xA87450, { roughness: .55 }), inner = mat(0xD9C6A5, { roughness: .9 }), brass = mat(0xC9A24A, { roughness: .35, metalness: .7 });
+    [.59, .37, .15].forEach((y, i) => {
+      const dr = new THREE.Group(); dr.position.set(DX, y, DZ); dr.userData.egg = `drw:${i}`; scene.add(dr); DRW.g.push(dr);
+      box(.37, .2, .02, front, 0, 0, -.01, dr); box(.12, .018, .02, brass, 0, .045, .01, dr);
+      box(.34, .012, .6, inner, 0, -.085, -.32, dr); box(.012, .11, .6, inner, -.17, -.035, -.32, dr); box(.012, .11, .6, inner, .17, -.035, -.32, dr); box(.34, .11, .012, inner, 0, -.035, -.62, dr);
+      drwItem(dr, i, 0, -.09, -.13, .12); drwItem(dr, i, 1, .085, -.12, -.1); drwItem(dr, i, 2, -.02, -.33, .05);
+    });
+    DRW.mk = addMarker(V(DX, .62, -3.86), 0x7C8CFF, { egg: 'drw:0' });
+    views.drawers = { pos: V(-2.05, 1.3, -2.95), look: V(-2.4, .3, -4.05) }; }
+  function drwLabel(e){
+    const [k, a, b] = e.split(':'); if (k === 'drw') { const i = +a; return DRW.tgt[i] ? `Close the ${DRW_DEF[i].name.split(' · ')[0].toLowerCase()}` : `Open the ${DRW_DEF[i].name.split(' · ')[0].toLowerCase()}: ${DRW_DEF[i].name.split(' · ')[1]}`; }
+    return DRW_DEF[+a] && DRW_DEF[+a].items[+b] ? DRW_DEF[+a].items[+b][0] : null;
+  }
+  function drwAct(e){
+    const [k, a, b] = e.split(':');
+    if (k === 'drwi') { const it = DRW_DEF[+a] && DRW_DEF[+a].items[+b]; if (it) { tone(660, .08, 'sine', .03); showCard(DRW_DEF[+a].name, it[0], it[1], 9000); } return; }
+    const i = +a, open = !DRW.tgt[i]; DRW.tgt = DRW.tgt.map((v, j) => j === i ? (open ? 1 : 0) : 0);
+    tone(open ? 180 : 140, .16, 'triangle', .04, open ? 120 : 200);
+    if (open) { const far = camera.position.distanceTo(V(DX, .4, -4)) > 2.4; if (far) flyTo(views.drawers.pos.clone(), views.drawers.look); if (!drwAct.told) { drwAct.told = true; setTimeout(() => say('Click anything in the drawer to read about it.', 2600), far ? 900 : 200); } }
+  }
+  function drwStep(dt){
+    for (let i = 0; i < 3; i++) { const t = DRW.tgt[i]; let c = DRW.cur[i]; if (c === t) continue; c = reduce ? t : c + (t - c) * Math.min(1, dt * 9); if (Math.abs(t - c) < .002) c = t; DRW.cur[i] = c; DRW.g[i].position.z = DZ + c * DOPEN; }
+    DRW.items.forEach(it => { it.visible = DRW.cur[+it.userData.egg.split(':')[1]] > .3; });
+    if (DRW.mk) DRW.mk.userData.hidden = DRW.cur.some(v => v > .05);
+  }
+
+  // Ambient sound for the room, made in the browser (no audio files): off, rain, vinyl crackle or a quiet city.
+  // Saved as ru-ambient (off by default); it only plays while you're in the bedroom, through the same mute as everything else.
+  const AMB = { k: 'off', node: null, t: 0 };
+  try { const v = localStorage.getItem('ru-ambient'); if (v === 'rain' || v === 'vinyl' || v === 'city') AMB.k = v; } catch (e) {}
+  let brownBuf = null;
+  function brown(a){ if (!brownBuf) { brownBuf = a.createBuffer(1, a.sampleRate * 4, a.sampleRate); const d = brownBuf.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = (l + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; } } return brownBuf; }
+  function ambStart(k){
+    const a = audio(); if (!a) return null; const t0 = a.currentTime, bus = a.createGain(); bus.gain.setValueAtTime(0, t0); bus.gain.linearRampToValueAtTime(1, t0 + 2); bus.connect(out());
+    const srcs = [], loop = (buf, rate = 1) => { const s = a.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; s.start(t0, Math.random() * 1.5); srcs.push(s); return s; };
+    const filt = (type, f, q) => { const n = a.createBiquadFilter(); n.type = type; n.frequency.value = f; if (q) n.Q.value = q; return n; };
+    const gain = v => { const n = a.createGain(); n.gain.value = v; return n; };
+    const chain = (...n) => { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[n.length - 1]; };
+    let tick = null;
+    if (k === 'rain') {
+      chain(loop(noise(a)), filt('highpass', 400), filt('lowpass', 2600), gain(.16), bus);
+      const s2 = chain(loop(noise(a), .9), filt('bandpass', 5200, .7), gain(.05)); s2.connect(bus);
+      const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = .07; lg.gain.value = .03; lfo.connect(lg); lg.connect(s2.gain); lfo.start(); srcs.push(lfo);
+      tick = t => { if (Math.random() < .5) { const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(1800 + Math.random() * 2200, t); o.frequency.exponentialRampToValueAtTime(700, t + .04); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.012, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + .05); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .06); } };
+    } else if (k === 'vinyl') {
+      chain(loop(noise(a)), filt('highpass', 3200), gain(.008), bus);
+      chain(loop(brown(a)), filt('lowpass', 90), gain(.09), bus);
+      tick = t => { const n = 1 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) { if (Math.random() > .55) continue; const tt = t + Math.random() * .1, s = a.createBufferSource(), g = a.createGain(), f = filt('highpass', 1200 + Math.random() * 2500); s.buffer = noise(a); const v = Math.random() < .12 ? .16 : .02 + Math.random() * .05; g.gain.setValueAtTime(v, tt); g.gain.exponentialRampToValueAtTime(.0001, tt + .004 + Math.random() * .01); s.connect(f); f.connect(g); g.connect(bus); s.start(tt, Math.random() * 1.5, .02); } };
+    } else {
+      const r = chain(loop(brown(a)), filt('lowpass', 420), gain(.32)); r.connect(bus);
+      const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = .05; lg.gain.value = .12; lfo.connect(lg); lg.connect(r.gain); lfo.start(); srcs.push(lfo);
+      chain(loop(noise(a), .7), filt('bandpass', 900, .4), gain(.012), bus);
+      let nextHorn = t0 + 5 + Math.random() * 8;
+      tick = t => { if (t < nextHorn) return; nextHorn = t + 7 + Math.random() * 14; const lp = filt('lowpass', 900), g = a.createGain(), d = .18 + Math.random() * .35, two = Math.random() < .5; lp.connect(g); g.connect(bus);
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.02, t + .02); g.gain.setValueAtTime(.02, t + d); g.gain.exponentialRampToValueAtTime(.0001, t + d + .08);
+        [two ? 380 : 440, two ? 480 : 554].forEach(f => { const o = a.createOscillator(); o.type = 'square'; o.frequency.value = f + Math.random() * 20; o.connect(lp); o.start(t); o.stop(t + d + .1); });
+        if (two) { const g2 = a.createGain(); g2.gain.setValueAtTime(.0001, t + d + .15); g2.gain.exponentialRampToValueAtTime(.016, t + d + .17); g2.gain.exponentialRampToValueAtTime(.0001, t + d + .4); g2.connect(lp); const o = a.createOscillator(); o.type = 'square'; o.frequency.value = 420; o.connect(g2); o.start(t + d + .15); o.stop(t + d + .45); } };
+    }
+    const timer = tick ? setInterval(() => { try { tick(a.currentTime + .05); } catch (e) {} }, 100) : 0;
+    return { stop(){ const t = a.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(0, t + .8); clearInterval(timer); setTimeout(() => { srcs.forEach(s => { try { s.stop(); } catch (e) {} }); try { bus.disconnect(); } catch (e) {} }, 1000); } };
+  }
+  function ambSet(k){
+    if (!['off', 'rain', 'vinyl', 'city'].includes(k)) return; AMB.k = k; if (AMB.node) { AMB.node.stop(); AMB.node = null; }
+    try { if (k === 'off') localStorage.removeItem('ru-ambient'); else localStorage.setItem('ru-ambient', k); } catch (e) {}
+    AMB.t = 0; ambStep(1);
+    if (k !== 'off') say(muted ? 'Room sound on, but sound is muted. Use the speaker button up top.' : rufIn() ? 'Room sound on.' : 'Room sound on. You’ll hear it in the bedroom.', 2400);
+  }
+  function ambStep(dt){
+    if ((AMB.t -= dt) > 0) return; AMB.t = .5;
+    const want = AMB.k !== 'off' && rufIn() && !document.hidden;
+    if (want && !AMB.node) AMB.node = ambStart(AMB.k); else if (!want && AMB.node) { AMB.node.stop(); AMB.node = null; }
+    // the weather says rain: offer the rain sound, once a visit
+    if (!RWX.offered && wxWet() && AMB.k === 'off' && rufIn() && performance.now() - (AMB.in || (AMB.in = performance.now())) > 6000) { RWX.offered = true; say(`Bangalore has ${RWX.desc || 'rain'} right now. Rain sounds are in the menu, under Settings › Room sound.`, 5200); }
+    if (!rufIn()) AMB.in = 0;
+  }
+  function ambRow(){
+    const L = { off: 'Off', rain: 'Rain', vinyl: 'Vinyl', city: 'City' }, wet = wxWet();
+    return `<div class="prow pwrap"><b>Room sound<br><small>Ambient sound in the bedroom, made in your browser. ${wet ? `Bangalore has ${esc(RWX.desc || 'rain')} right now: try Rain.` : 'Off by default.'}</small></b><div class="pamb" role="group" aria-label="Room sound">${Object.keys(L).map(k => `<button class="btn" type="button" data-pa="amb:${k}" aria-pressed="${AMB.k === k}">${L[k]}${k === 'rain' && wet ? ' 🌧' : ''}</button>`).join('')}</div></div>`;
+  }
+  { const st = document.createElement('style'); st.textContent = '.prow.pwrap{flex-wrap:wrap}.prow.pwrap>b{flex:1 1 100%}.pamb{display:flex;gap:6px;width:100%}.pamb .btn{flex:1;min-width:0;padding:0 8px!important}.pamb .btn[aria-pressed="true"]{background:var(--accent)!important;color:var(--on-accent)!important}'; document.head.appendChild(st); }
+
+  function roomXStep(dt, now){ drwStep(dt); wxStep(dt); ambStep(dt); if (!inWorld) clockStep(); }
+  wxFetch();
 
   // ---------- guided tour ----------
   const TOUR = [
@@ -6073,6 +6283,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (!RM.sun) return; const t = istHour(), ph = t < 5 || t >= 19.5 ? 'night' : t < 7 ? 'dawn' : t < 17 ? 'day' : 'dusk';
     const elev = ph === 'day' ? .55 + Math.sin(clamp((t - 7) / 10, 0, 1) * Math.PI) * .45 : ph === 'night' ? .7 : .22, dir = V(-1, -elev, (t - 12) * .03).normalize();
     RM.sun.color.setHex(ph === 'day' ? 0xFFF1D8 : ph === 'night' ? 0x8AA0E0 : 0xFFA860); RM.sun.intensity = ph === 'day' ? .45 : ph === 'night' ? .12 : .5;
+    const wf = wxLight(); RM.sun.intensity *= wf; if (wf < 1) RM.sun.color.lerp(new THREE.Color(0x9FB0C8), .5);
     RM.sun.position.set(5.6, 1.8, 2.9); RM.sun.target.position.copy(RM.sun.position).addScaledVector(dir, 5);
     // the beam prism: the window rectangle, and where it lands
     const wc = [[5, 1.1, 2.2], [5, 1.1, 3.6], [5, 2.5, 3.6], [5, 2.5, 2.2]], fl = wc.map(([x, y, z]) => { const k = y / -dir.y; return [x + dir.x * k, .01, z + dir.z * k]; });
@@ -6080,7 +6291,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; quad(wc[k], wc[n], fl[n], fl[k], 1, 0); }
     const g = RM.beam.geometry; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeBoundingSphere();
     RM.beamM.opacity = ph === 'day' ? .035 : ph === 'night' ? .01 : .03; RM.beamM.color.setHex(ph === 'night' ? 0x8AA0E0 : ph === 'day' ? 0xFFFFFF : 0xFFB070);
-    RM.dust.material.opacity = ph === 'night' ? .15 : .55; RM.glows.forEach(sp => sp.material.opacity = ph === 'day' ? .3 : .65); RM.ph = ph;
+    RM.beamM.opacity *= wf * wf;
+    RM.dust.material.opacity = (ph === 'night' ? .15 : .55) * wf; RM.glows.forEach(sp => sp.material.opacity = ph === 'day' ? .3 : .65); RM.ph = ph;
   }
   function roomStep(dt, now){
     lairFxStep(dt, now); space2Step(dt); try { cityDepth(); bzDepth(); } catch (e) {}
@@ -7777,7 +7989,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     else if (pTab === 'help') body = `<h3>What this site is</h3><div class="phelp"><p>This is <b>Rayan Upadhyay’s personal website</b>. Instead of a page you scroll, it’s his bedroom in 3D, and the things in it are his work: walk up to something, or click its glowing dot, and it opens.</p>
         <h4>What’s in the room</h4><ul class="phmap">
           <li><b>Portrait and beanbag</b><span>About him: Grade 12, IB Diploma, AI and languages</span></li>
-          <li><b>The desk</b><span>The laptop opens RayanOS, a little desktop with his projects, side sites and a terminal; the stack of papers is his research</span></li>
+          <li><b>The desk</b><span>The laptop opens RayanOS, a little desktop with his projects, side sites and a terminal; the stack of papers is his research; the three drawers hold notes on Mandalink, AgriBridge and his papers and awards. The clock above it shows your time and Bangalore’s</span></li>
           <li><b>The two boards on the wall</b><span>His two published papers: synthetic credit data and fairness (NHSJS, Gold CREST), and emotions inside a language model (JHSS)</span></li>
           <li><b>The map of India</b><span>AgriBridge, his app helping farmers find markets, schemes and credit</span></li>
           <li><b>The Mandalink board</b><span>News from Mandalink, his tool for learning the radicals that build Chinese characters (there’s a find-the-radical game in the room too)</span></li>
@@ -7792,6 +8004,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
           : [['Left stick', 'Walk'], ['Drag', 'Look around'], ['Tap', 'Use whatever you tap: doors, dots, the laptop'], ['Buttons', 'Jump, Phone, Style and the menu stay on screen; Punch, Fire, Swing, Scan, Nitro and Pet appear when they’re useful'], ['Tap your pet', 'Pet it (from further away it comes over first)'], ['⚔', 'Weapon wheel: tap a weapon, or Hands to put it away'], ['Two fingers', 'Never needed: everything has a button']]).map(([k, t]) => `<div class="pctl"><kbd>${k}</kbd><span>${t}</span></div>`).join('')}`;
     else body = pRow('Seasons', seasonsOn() ? 'On: a new four-week story every month changes the city, the room and the site. Turning them off puts everything back (the page reloads); your progress is kept.' : 'Off. Turn them on for a new four-week story every month. Until you do, nothing about the site changes.', 'seasons', seasonsOn() ? 'On' : 'Off')
       + pRow('Reduce effects', 'No dust or screen shake, no shadows, lower resolution. For slower laptops and phones.', 'fx', lowFx ? 'On' : 'Off')
+      + ambRow()
       + pRow('Fancy city graphics', 'Bloom, colour grading, haze and sun shadows in Bangalore. Prettier, much heavier.', 'fancy', fancyFx ? 'On' : 'Off')
       + pRow('Other visitors', 'See other people exploring as ghosts. Shares only your position, area and fight hits, never your name.', 'mp', mpOn ? 'On' : 'Off')
       + (snapState ? pRow('The snap', 'Creatures and weapons are dust, and your room is wrecked.', 'unsnap', 'Undo it') : '')
@@ -7820,6 +8033,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (act2 === 'leave') { closePause(); endFight(); }
     if (act2 === 'unsnap') { unsnap(); renderPause(); }
     if (act2 === 'seasons') { if (!seasonsOn()) { seasonsSet(true); renderPause(); } else if (confirm('Turn seasons off? The page reloads and the city goes back to normal. Your progress is kept if you turn them on again.')) seasonsSet(false); }
+    if (act2.startsWith('amb:')) { ambSet(act2.slice(4)); return renderPause(); }
     if (act2 === 'fancy') { fancyFx = !fancyFx; try { localStorage.setItem('ru-fancy', fancyFx ? '1' : '0'); } catch (er) {} if (fancyFx) GFX.noPost = false; renderPause(); }
     if (act2 === 'fx') { lowFx = !lowFx; fxChosen = true; try { localStorage.setItem('ru-lowfx', lowFx ? '1' : '0'); } catch (er) {} applyFx(); renderPause(); }
     if (act2 === 'reset' && confirm('Reset all your fight progress? This can\u2019t be undone.')) { ['ru-bosses', 'ru-gauntlet', 'ru-necro', 'ru-storm', 'ru-inv', 'ru-held', 'ru-wear', 'ru-poison', 'ru-snap', 'ru-weapon', 'ru-arm', 'ru-evsolo', 'ru-evdone', 'ru-incursion', 'ru-instab', 'ru-recap', 'ru-lost', 'ru-saviour', 'ru-spark', 'ru-alt', 'ru-altseen', 'ru-metdoom', 'ru-inchero', 'ru-ach', 'ru-pet', 'ru-shop', 'ru-parts', 'ru-wreck', 'ru-cvwon', 'ru-galactus', 'ru-cvforced', 'ru-galbite', 'ru-eaten', 'ru-story', 'ru-cmask', 'ru-ultronred'].forEach(k => { try { localStorage.removeItem(k); } catch (er) {} }); location.reload(); }
@@ -14895,6 +15109,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function littleStep(dt, now){
     try { svcStep(); drunkStep(dt, now); } catch (e) {}
     try { paper2Step(now); } catch (e) {}
+    try { roomXStep(dt, now); } catch (e) { console.error(e); }
     try { cityLifeStep(dt); } catch (e) { console.error(e); }
     try { hroomStep(); } catch (e) {}
     try { roomDoorStep(); } catch (e) {}
@@ -19462,7 +19677,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (p.egg === 'ghplot') return ghLabel(p.o.userData.pi);
     if (p.egg === 'vaultbook') return bookLabel();
     if (p.egg === 'speakers') return lofi ? 'Stop the lo-fi' : 'Play lo-fi';
-    if (p.egg === 'window') return `The sky outside, right now (${istClock()} for Rayan)`;
+    if (p.egg === 'window') return `The sky outside, right now (${istClock()} for Rayan${wxShow() && RWX.desc ? `, ${RWX.desc}` : ''})`;
     if (typeof p.egg === 'string' && p.egg.startsWith('lx:')) return lairLabel(p.egg.slice(3));
     if (p.egg === 'repair') return `Repair bench (${parts} part${parts === 1 ? '' : 's'}, ${junk ? junk.filter(q => q.broken).length : 0} broken)`;
     if (p.egg === 'loose') { const l = breach && breach.loose[p.o.userData.li]; return l ? `Fight ${l.def.name} to lock it back up` : null; }
@@ -19470,6 +19685,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (p.egg === 'rufig') return `${blkNm()}, Rayan’s Minecraft character`;
     if (p.egg === 'petpat') return Math.hypot(pet.x - pos.x, pet.z - pos.z) > 2.2 ? `Call ${petName()} over for a pat` : `Pet ${petName()}`;
     if (p.egg === 'rufbuild') return `Place a block in ${blkNm()}’s build corner`;
+    if (typeof p.egg === 'string' && p.egg.startsWith('drw')) return drwLabel(p.egg);
+    if (p.egg === 'wallclock') return 'The clock: your time, and Bangalore’s underneath';
     if (p.egg === 'pod') { const d = BOSSES[p.o.userData.bi]; return escaped(d.id) ? `Broken pod: ${d.name} escaped` : `Open the pod: ${d.name}${beaten.has(d.id) ? ' (beaten)' : ''}`; }
     if (p.egg === 'rack') { const w = WEAPONS.find(x => x.id === p.o.userData.wid); const c = condition(w.id), pc = Math.round(c.d * 100) + '%' + (c.broken ? ', broken' : ''); return dustedWeapon(w.id) ? `${w.name}: dust` : inv.includes(w.id) ? `Hang ${w.name} back up` : `Take ${w.name} (${w.from}), ${pc}`; }
     if (p.egg) return LABELS[p.egg] || null;
@@ -19587,10 +19804,12 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (p.egg === 'scratch') return scratch();
     if (p.egg === 'speakers') return toggleLofi();
     if (p.egg === 'sfClock') return say('The Clockmaker’s clock, back on your shelf. There’s a crack across the glass now, and it never quite keeps time.', 4000);
-    if (p.egg === 'window') return say(`It\u2019s ${istClock()} where Rayan is. The sky outside matches.`, 3200);
+    if (p.egg === 'window') return say(`It\u2019s ${istClock()} where Rayan is${wxShow() && RWX.desc ? `: ${RWX.desc} in Bangalore${RWX.temp != null ? `, ${RWX.temp}\u00B0C` : ''}` : ''}. The sky outside matches.`, 3600);
     if (p.egg === 'counter') return say(visitors ? `You\u2019re one of ${visitors.toLocaleString()} visitors so far. Welcome!` : 'The visitor counter is warming up.', 3000);
     if (p.egg === 'map') return playMap();
     if (p.egg === 'deskphone') return phonePick();
+    if (typeof p.egg === 'string' && p.egg.startsWith('drw')) return drwAct(p.egg);
+    if (p.egg === 'wallclock') return say(`It’s ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} for you and ${istClock()} in Bangalore.`, 3200);
     if (p.egg === 'proj' && views.proj) return flyTo(views.proj.pos.clone(), views.proj.look, trailerOpen);
     if (p.egg === 'wtree' || p.egg === 'wglobe' || p.egg === 'wcocoa') return winterEgg(p.egg);
     if (p.egg === 'chat') return chatOpen();
@@ -19710,7 +19929,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       m.position.y = m.userData.base + (reduce ? 0 : Math.sin(tsec * 2 + i) * .04);
       m.children[1].lookAt(camera.position);
       m.scale.setScalar(hovered && hovered === m.userData.section ? 1.5 : 1);
-      m.visible = (entered || entering) && (!m.userData.vaultOnly || vaultOpen) && !(m.userData.hideWhenVault && vaultOpen);
+      m.visible = (entered || entering) && (!m.userData.vaultOnly || vaultOpen) && !(m.userData.hideWhenVault && vaultOpen) && !m.userData.hidden;
     });
     camera.position.copy(pos); if (KIT) camera.position.y -= KIT.crouchK * .7; camera.rotation.set(pitch, yaw, 0);
     dustStep(dt); snapCheck(); inventoryFrame(dt); extrasFrame(dt); fpsCheck(Math.min((now - (frame.prev || now)) / 1000, 1)); frame.prev = now;
