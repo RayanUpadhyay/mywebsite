@@ -620,6 +620,10 @@ body.cine .ftbtn,body.photo .ftbtn,body.cine .ftpop,body.photo .ftpop{display:no
 .simple .in{max-width:780px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 20px calc(48px + env(safe-area-inset-bottom,0px))}
 .simple header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;position:sticky;top:0;background:var(--bg);padding:12px 0;z-index:1}
 .simple header h1{font-size:26px;font-weight:800}
+/* the view count: hidden until Supabase answers, so it stays out of the way if the table isn't set up */
+.vcount{font:600 13px/1 "Instrument Sans",system-ui,sans-serif;letter-spacing:0;color:var(--muted);vertical-align:middle;margin-left:8px;white-space:nowrap}
+.vcount[hidden]{display:none}
+.evcount{margin:2px 0 0;color:rgba(255,255,255,.75);text-shadow:0 1px 6px rgba(0,0,0,.5)}
 .simple .btn{background:var(--ink);color:var(--bg)}
 .simple .sec{background:var(--tile);border-radius:26px;padding:28px;margin-bottom:16px}
 .simple .mcsec{position:relative;overflow:hidden;background:linear-gradient(135deg,#0E1A3A 0%,#2B45E0 55%,#7A3FB0 100%);color:#fff}
@@ -1290,6 +1294,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
   <p>or click the door</p>
   <button class="btn tourlink" id="tourBtn" type="button">Take the 60-second tour</button>
   <nav class="efast" aria-label="Fast track"><a href="downloads/Rayan_Upadhyay_Resume.pdf" download="Rayan_Upadhyay_Resume.pdf">Résumé</a><a href="https://doi.org/10.64336/001c.175619" target="_blank" rel="noopener">Paper 2 ↗</a><a href="https://nhsjs.com/2026/fairness-and-dependency-preservation-in-synthetic-credit-data/" target="_blank" rel="noopener">Paper 1 ↗</a><a href="#agribridge" data-proj="agribridge">AgriBridge</a><a href="#mandalink" data-proj="mandalink">Mandalink</a></nav>
+  <p class="vcount evcount" hidden></p>
 </div>
 
 <div class="hint" id="hint"></div>
@@ -1427,7 +1432,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
 <div class="simple" id="simple" role="dialog" aria-label="Simple version of the site">
   <div class="in">
     <header>
-      <h1 class="display">Rayan Upadhyay</h1>
+      <h1 class="display">Rayan Upadhyay <span class="vcount" hidden></span></h1>
       <div class="hrt"><button class="btn" id="backBtn" type="button">Back to the room</button></div>
     </header>
     <nav class="stabs" aria-label="Sections">
@@ -1707,6 +1712,25 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
   </div>
 </div>
 
+<script>
+  // ---------- the view count ----------
+  // A visit is one browser on one day (ru-viewed holds the date it last counted). It calls bump_views() once a day and
+  // get_views() otherwise, both Supabase functions in the chat's project (see VIEW_COUNTER.md for the SQL). Only the
+  // public anon key is here. If the functions aren't there yet, or the request fails, the count just stays hidden.
+  (function () {
+    const URL = 'https://xhjjueuicfgkxrpibppc.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhoamp1ZXVpY2Zna3hycGlicHBjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE0NzkwNzEsImV4cCI6MjEwNzA1NTA3MX0.OCQ70Umum26nyCf8ipGLGg_NCmhIvX4gT6uVx9kfP5M';
+    let day = ''; try { day = new Date().toISOString().slice(0, 10); } catch (e) {}
+    let seen = ''; try { seen = localStorage.getItem('ru-viewed') || ''; } catch (e) {}
+    const fn = seen === day ? 'get_views' : 'bump_views';
+    fetch(URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: '{}' })
+      .then(r => r.ok ? r.json() : null).then(n => {
+        n = typeof n === 'number' ? n : n && typeof n === 'object' ? +Object.values(n)[0] : NaN; if (!(n > 0)) return;
+        if (fn === 'bump_views') try { localStorage.setItem('ru-viewed', day); } catch (e) {}
+        const t = n.toLocaleString('en-IN') + (n === 1 ? ' visit' : ' visits');
+        document.querySelectorAll('.vcount').forEach(el => { el.textContent = t; el.title = 'Visits to this site: one per browser per day'; el.hidden = false; });
+      }).catch(() => {});
+  })();
+</script>
 <script>
   // things that go live on a date: [data-from="YYYY-MM-DD"] stays out of the page until then, and ?season=N previews anything with data-season up to N.
   // This runs before openPanel or RayanOS copy any section, so they never see it early.

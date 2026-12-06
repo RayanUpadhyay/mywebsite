@@ -144,6 +144,7 @@ For behaviour checks, drive the page headlessly with Playwright/Chromium. The pa
   - the Mandalink announcements board (`anRender`);
   - `news.json`, the news pill, which Mandalink also reads (give each new message a new `id`; it hides after `until`);
   - the private chat (`chatOpen`, `/#chat`): AES-GCM in the browser, ciphertext stored in Supabase; see `CHAT_SETUP.md`.
+  - the view count (`.vcount`, next to the name in the simple view's header and under the fast track on the room's entry screen; its own small `<script>` just before the date gate, so it works without the room): one visit per browser per day (`ru-viewed` holds the date), calling the Supabase functions `bump_views()` once a day and `get_views()` otherwise, in the chat's project with the anon key. The SQL is in `VIEW_COUNTER.md`. Hidden until a number comes back, so it stays out of the way if the functions aren't set up.
 
 ## Rules specific to this repo
 
