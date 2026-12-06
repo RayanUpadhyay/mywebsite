@@ -14095,16 +14095,17 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       case 'groom': Object.assign(Q, { rx: .45, py: -.05, lf: -.45, lb: -1.2, hx: .75 + s(t * 9) * .12, hy: .55, wag: .15, ws: 2 }); break;
       case 'bow': Object.assign(Q, { rx: -.35, lf: -.9, hx: -.25, tx: -1.1, wag: .7, ws: 18 }); break;
       case 'stretch': Object.assign(Q, { rx: -.3, lf: -1, lb: .4, hx: -.3, tx: -1, wag: .15, ws: 2 }); break;
-      case 'roll': Object.assign(Q, { rz: 2.9, py: .06, lf: s(t * 10) * .5, lb: s(t * 10 + 1) * .5, hx: -.2, wag: .8, ws: 16 }); break;
+      case 'roll': Object.assign(Q, { rz: 1.9, py: 0, lf: s(t * 10) * .5, lb: s(t * 10 + 1) * .5, hx: -.2, wag: .8, ws: 16 }); break;
       case 'look': Object.assign(Q, { hx: -.35, hz: s(t * 1.2) * .25, tx: -.9, wag: .65, ws: 15 }); break;
       case 'sniff': Object.assign(Q, { hx: .55, hy: s(t * 3) * .35, wag: .5, ws: 9 }); break;
-      case 'pat': if (dog && !reduce) Object.assign(Q, { rz: 2.9, py: .06, lf: s(t * 10) * .5, lb: s(t * 10 + 1) * .5, hx: -.2, wag: .9, ws: 18 });
+      case 'pat': if (dog && !reduce) Object.assign(Q, { rz: 1.9, py: 0, lf: s(t * 10) * .5, lb: s(t * 10 + 1) * .5, hx: -.2, wag: .9, ws: 18 });
         else if (petK === 'goose') Object.assign(Q, { rx: .45, py: -.05, lf: -.45, lb: -1.2, hx: -.45, hz: .35, tx: -1.2, wag: .25, ws: 3 });
         else Object.assign(Q, { rx: .45, py: -.05, lf: -.45, lb: -1.2, rz: .22, hx: -.4, wag: .8, ws: 14 }); break;
     }
     return Q;
   }
   const PET_IDLE = { krypto: ['sit', 'sit', 'lie', 'sniff', 'sniff', 'scratch', 'look', 'chase', 'bow', 'roll'], goose: ['sit', 'loaf', 'loaf', 'lie', 'groom', 'groom', 'look', 'stretch', 'sniff'], lockjaw: ['sit', 'lie', 'lie', 'look', 'sniff', 'scratch', 'sleep'] };
+  const PET_BOX = [[-.14, .14, .21, .43, -.25, .25], [-.12, .12, .38, .66, -.56, -.19], [-.125, .125, 0, .22, -.205, .205]]; // body, head (snout and ears) and legs, in pet-size units
   function petStep(dt, now){
     if (!pet) return; try { petWalkStep(dt); } catch (e) {} const sc = inWorld ? sceneOf() : scene; if (!sc || zone === 'void' || zone === 'collapse' || (PETX.home && !petAtHome())) { if (pet.g.parent) pet.g.parent.remove(pet.g); petBtn.hidden = true; return; }
     const P = pet, t = now / 1000, ang = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
@@ -14156,7 +14157,12 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (sad) { Q.wag = 0; Q.hx += .35; Q.tx = .4; }
     ['rx', 'rz', 'py', 'lf', 'lb', 'hx', 'hy', 'hz', 'tx'].forEach(n => { q[n] += (Q[n] - q[n]) * k; });
     const gait = P.mv ? Math.sin(t * (5 + spd * 1.6)) * Math.min(.7, .25 + spd * .1) : 0;
-    P.inn.rotation.set(q.rx, 0, q.rz); P.inn.position.y = q.py * P.s;
+    P.inn.rotation.set(q.rx, 0, q.rz);
+    // keep a tilted body (the roll, the belly rub) above the floor: lift it by however far its lowest corner would dip
+    { const sz = Math.sin(q.rz), cz = Math.cos(q.rz), sx = Math.sin(q.rx), cx = Math.cos(q.rx); let lo = 0;
+      for (const b of PET_BOX) for (const x of [b[0], b[1]]) for (const y of [b[2], b[3]]) for (const z of [b[4], b[5]]) {
+        const yr = (x * sz + y * cz) * cx - z * sx; if (yr < lo) lo = yr; }
+      P.inn.position.y = Math.max(q.py, -lo + .01) * P.s; }
     P.legs[0].rotation.x = q.lf + gait; P.legs[1].rotation.x = q.lf - gait; P.legs[2].rotation.x = q.lb - gait + Q.kick; P.legs[3].rotation.x = q.lb + gait;
     P.head.rotation.set(q.hx, q.hy, q.hz); P.tail.rotation.x = q.tx; P.tail.rotation.y = reduce ? 0 : Math.sin(t * Q.ws) * Q.wag;
     if (P.st === 'sleep' && !P.mv) P.inn.scale.set(1, 1 + Math.sin(t * 1.4) * .03, 1); else P.inn.scale.set(1, 1, 1);
