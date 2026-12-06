@@ -19624,7 +19624,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const on = () => visible && S.classList.contains('on');
   const heroLive = () => seen && on(), live = () => (seen || follow) && on();
   // per character: where it is, which way it faces (yaw), and what it's doing
-  const C1 = { x: 0, tx: 0, set: false, walking: false, dir: 1, wk: 0, ph: 0, wait: 2.5, yaw: .35, vy: 0, spin: false, drag: false, hold: 0, wave: 0, wv0: 0, jog: 0 };
+  const C1 = { x: 0, tx: 0, set: false, walking: false, dir: 1, wk: 0, ph: 0, wait: 2.5, yaw: .35, vy: 0, spin: false, drag: false, hold: 0, wave: 0, wv0: 0, jog: 0, act: null, look: 0, sdir: 0 };
   const TAU = Math.PI * 2, ang = a => a - TAU * Math.round(a / TAU);
 
   // the front view, drawn flat straight away: what shows until the 3D one is ready, and instead of it without WebGL
@@ -19677,10 +19677,22 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const sc = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 1, 400);
     sc.add(new T.HemisphereLight(0xFFFFFF, 0x3A4060, .95)); const sun = new T.DirectionalLight(0xFFFFFF, .6); sun.position.set(30, 50, 60); sc.add(sun);
     const { root, head, armR, armL, legR, legL, cape } = model(T, sk, cp); sc.add(root);
-    R = { r, sc, cam, root, head, armR, armL, legR, legL, cape, px: 0, py: 0, tx: 0, ty: 0 };
+    R = { r, sc, cam, root, head, armR, armL, legR, legL, cape, px: 0, py: 0, tx: 0, ty: 0, props: props(T, root) };
     flatCv.hidden = true; cv.hidden = false; size(); // unhide first, or the canvas measures 0 wide and gets stretched
     if (!low()) { C1.wave = C1.wv0 = 2.7; }
     paint(performance.now()); go();
+  }
+  // little props for what it does in each section (scaled to 0 until used)
+  function props(T, root){
+    const L = c => new T.MeshLambertMaterial({ color: c }), bx = (w, h, d, m, x, y, z, g) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); (g || root).add(o); return o; };
+    const grp = (x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); g.scale.setScalar(.001); root.add(g); return g; };
+    const book = grp(0, 16.5, 10); book.rotation.x = -.55; bx(8, 5.6, 1.2, L(0x2B45E0), 0, 0, -.3, book); bx(7.4, 5, .6, L(0xF4F1E8), 0, 0, .45, book);
+    const sprout = grp(11, 0, 5); bx(5, 1, 5, L(0x6B4A2E), 0, .5, 0, sprout); bx(.8, 5, .8, L(0x3E9B4F), 0, 3, 0, sprout); const lf = L(0x5CC46E); bx(3, .6, 1.6, lf, 1.4, 5.2, 0, sprout).rotation.z = .4; bx(3, .6, 1.6, lf, -1.4, 4.4, 0, sprout).rotation.z = -.4;
+    const cols = [0x8B5A2B, 0xA9A9A9, 0x3E9B4F], blocks = cols.map((c, i) => { const g = grp(12, 2.5 + i * 5, 3); bx(5, 5, 5, L(c), 0, 0, 0, g); return g; });
+    const zc = document.createElement('canvas'); zc.width = zc.height = 128; const zg = zc.getContext('2d'); zg.fillStyle = '#C0271C'; zg.font = '700 104px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif'; zg.textAlign = 'center'; zg.textBaseline = 'middle'; zg.fillText('学', 64, 70);
+    const zt = new T.CanvasTexture(zc); zt.encoding = T.sRGBEncoding; const zm = new T.MeshBasicMaterial({ map: zt, transparent: true, depthWrite: false, opacity: 0 });
+    const zi = grp(10, 27, 4); zi.add(new T.Mesh(new T.PlaneGeometry(9, 9), zm));
+    return { book, sprout, blocks, zi, zm };
   }
   function size(){ if (!R) return; const w = cv.clientWidth || 150, h = cv.clientHeight || 300; R.r.setPixelRatio(Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.5 : 2)); R.r.setSize(w, h, false);
     const bw = el1.clientWidth || w; R.cam.aspect = w / h; R.cam.position.set(0, 17, 78 * Math.max(1, .5 / (bw / h))); R.cam.lookAt(0, 16.5, 0); R.cam.updateProjectionMatrix(); }
@@ -19698,14 +19710,72 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     R.armR.rotation.z = -2.7 * wave + (wave ? Math.sin(t * 11) * .3 * wave : 0);
     R.root.position.y = Math.abs(Math.cos(c.ph)) * a * .7;
     if (R.cape) R.cape.rotation.x = .14 + a * .4 + (still ? 0 : Math.sin(t * 1.3) * .05);
+    R.root.rotation.x = 0; R.root.rotation.z = 0; R.armL.rotation.z = 0; R.armR.rotation.y = R.armL.rotation.y = 0; R.head.rotation.z = 0;
+    // looking where you're scrolling: up when you scroll up, down when you scroll down
+    if (follow && !still) R.head.rotation.x = c.look * .35;
+    pose(c, t);
     R.r.render(R.sc, R.cam);
   }
+  // ---------- what it does in each part of the page ----------
+  // each action is a pose (blended over the walk), sometimes a prop, and a line the first time you reach that part
+  const lerp = (a, b, w) => a + (b - a) * w, sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  const ACTS = {
+    paper:  { d: 4.2, line: 'My paper, with Sankar Balasubramanian 📖', p: (u, t) => ({ aRx: -1.25, aLx: -1.25, aRz: .32, aLz: -.32, hx: .38, book: 1 }) },
+    agri:   { d: 4.2, line: 'AgriBridge, for farmers. Live in every Indian state 🌱', p: (u, t) => ({ brx: .32, aRx: -1.1 + Math.sin(t * 9) * .7, aLx: -.5, hx: .45, sprout: sm((u - .9) / 1.6) }) },
+    mand:   { d: 4.2, line: '学 means “learn”. Mandalink’s on Android now', p: (u, t) => ({ aLx: -1.45 + Math.sin(t * 7) * .12, aLz: .25 + Math.cos(t * 7) * .12, hx: .1, zi: sm((u - .5) / 1.2) }) },
+    about:  { d: 3,   line: 'That’s me, in short 👋', p: (u, t) => ({ wave: 1 }) },
+    highlights: { d: 3.4, line: 'A few things I’m proud of', p: (u, t) => ({ jump: 1, aRz: -2.5, aLz: 2.5 }) },
+    research: { d: 3.6, line: 'Two papers, both published 🤔', p: (u, t) => ({ aRx: -2.1, aRz: .55, hz: .22, hx: -.12 }) },
+    projects: { d: 4.4, line: 'I like building things', p: (u, t) => ({ aLx: -1.7 + Math.cos(t * 10) * .75, hx: .3, blocks: u }) },
+    medcon: { d: 3.4, line: 'I built the MedCon 2026 website 🎉', p: (u, t) => ({ jump: 1, aRz: -2.7 + Math.sin(t * 12) * .25, aLz: 2.7 - Math.sin(t * 12) * .25 }) },
+    vault:  { d: 3.4, line: 'Ooh, what’s new?', p: (u, t) => ({ brx: .22, aRx: -2.55, aRz: .35, hx: -.15, hz: Math.sin(t * 3) * .15 }) },
+    sites:  { d: 3.2, line: 'My little sites live here', p: (u, t) => ({ aLz: 1.7, aLx: -.5, hz: -.15 }) },
+    room:   { d: 3.6, line: 'My room’s in there. Step in?', p: (u, t) => ({ aLz: 1.5 + Math.sin(t * 8) * .35, aLx: -.6, bounce: 1 }) },
+    contact: { d: 3.6, line: 'Say hi! You can write to me right here', p: (u, t) => ({ aRz: -2.6 + Math.sin(t * 10) * .4, aLz: 2.6 - Math.sin(t * 10 + 1) * .4 }) },
+    end:    { d: 1e9, line: 'That’s everything. I’ll sit here a bit', p: (u, t) => ({ sit: 1, aRx: -.9, aLx: -.9 }) },
+  };
+  function pose(c, t){
+    const P = R.props, A = c.act, D = A && ACTS[A.k];
+    const w = D ? Math.min(sm(A.t / .35), D.d > 1e8 ? 1 : sm((D.d - A.t) / .45)) : 0, q = D ? D.p(A.t, t) : {};
+    const set = (o, k, v) => { o[k] = lerp(o[k], v, w); };
+    if (w > 0) {
+      if (q.aRx != null) set(R.armR.rotation, 'x', q.aRx); if (q.aLx != null) set(R.armL.rotation, 'x', q.aLx);
+      if (q.aRz != null) set(R.armR.rotation, 'z', q.aRz); if (q.aLz != null) set(R.armL.rotation, 'z', q.aLz);
+      if (q.wave) { R.armR.rotation.z = lerp(R.armR.rotation.z, -2.7 + Math.sin(t * 11) * .3, w); }
+      if (q.hx != null) set(R.head.rotation, 'x', q.hx); if (q.hz != null) set(R.head.rotation, 'z', q.hz);
+      if (q.brx != null) set(R.root.rotation, 'x', q.brx);
+      if (q.jump) R.root.position.y += Math.abs(Math.sin(t * 7)) * 4 * w;
+      if (q.bounce) R.root.position.y += Math.abs(Math.sin(t * 9)) * 1.6 * w;
+      if (q.sit) { set(R.legR.rotation, 'x', -1.45); set(R.legL.rotation, 'x', -1.45); R.root.position.y -= 9 * w; R.legR.rotation.z = -.12 * w; R.legL.rotation.z = .12 * w; set(R.root.rotation, 'x', -.12); }
+      else R.legR.rotation.z = R.legL.rotation.z = 0;
+    } else R.legR.rotation.z = R.legL.rotation.z = 0;
+    const sc = (g, v) => g.scale.setScalar(Math.max(.001, v));
+    sc(P.book, (q.book || 0) * w); sc(P.sprout, (q.sprout || 0) * w * 1.5); sc(P.zi, w && q.zi ? 1 : .001); P.zm.opacity = (q.zi || 0) * w;
+    P.blocks.forEach((b, i) => sc(b, q.blocks != null ? sm((q.blocks - .9 - i * .8) / .25) * w : 0));
+  }
+  // which part of the page you're reading: the last target crossing the middle of the screen (later stack cards sit on top)
+  const TARGETS = [['.stk-paper', 'paper'], ['.stk-agri', 'agri'], ['.stk-mand', 'mand'], ['.in>.sec[data-s="about"]', 'about'], ['.in>.sec[data-s="highlights"]', 'highlights'], ['.in>.sec[data-s="research"]', 'research'], ['.in>.sec[data-s="projects"]', 'projects'], ['.in>.sec[data-s="medcon"]', 'medcon'], ['.in>.sec[data-s="vault"]', 'vault'], ['.in>.sec[data-s="sites"]', 'sites'], ['.sroomsell', 'room'], ['.in>.sec[data-s="contact"]', 'contact']];
+  // you have to stay in a part for a moment (dwell), and actions are at least 1.2 seconds apart, so a fast scroll doesn't fire a burst
+  const said = {}; let where = '', since = 0, acted = '', actAt = 0, lastScan = 0;
+  function scan(now){
+    if (now - lastScan >= 160) { lastScan = now;
+      const mid = S.clientHeight * .5; let k = '';
+      if (S.scrollTop + S.clientHeight >= S.scrollHeight - 6) k = 'end';
+      else TARGETS.forEach(([sel, id]) => { const e = S.querySelector(sel); if (!e || !e.offsetParent) return; const r = e.getBoundingClientRect(); if (r.top <= mid && r.bottom >= mid) k = id; });
+      if (k !== where) { where = k; since = now; if (C1.act && C1.act.k === 'end') C1.act = null; }
+    }
+    if (!where || where === acted || now - since < 350 || now - actAt < 1200) return;
+    const c = C1, k = where; acted = k; actAt = now; c.act = { k, t: 0 }; c.walking = false; c.wave = 0;
+    if (!said[k]) { said[k] = 1; sayFor(ACTS[k].line, k === 'end' ? 4200 : 3200); }
+    go();
+  }
+
   // put it on screen as it is now
   function paint(now){
     const t = now / 1000;
     el1.style.transform = `translate3d(${C1.x.toFixed(1)}px,0,0)`;
     if (R) draw3d(t);
-    else { const b = Math.abs(Math.cos(C1.ph)) * Math.max(C1.wk, C1.jog) * 3; flatCv.style.transform = `translateX(-50%) translateY(${-b}px) rotateY(${C1.yaw.toFixed(3)}rad)`; }
+    else { const b = Math.abs(Math.cos(C1.ph)) * Math.max(C1.wk, C1.jog) * 3 + (C1.act && C1.act.k !== 'end' && C1.act.t < 1 ? Math.abs(Math.sin(C1.act.t * 9)) * 6 : 0); flatCv.style.transform = `translateX(-50%) translateY(${-b}px) rotateY(${C1.yaw.toFixed(3)}rad)`; }
   }
 
   // ---------- where the blocky one can walk ----------
@@ -19719,17 +19789,17 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   let saidFollow = false;
   function setFollow(f){
     if (f === follow) return; follow = f; C1.walking = false; C1.wait = 1.2;
-    if (f) { comp.appendChild(el1); C1.x = C1.tx = 0; requestAnimationFrame(() => comp.classList.add('in')); if (!saidFollow) { saidFollow = true; setTimeout(() => { if (follow) poke('I roam the whole site. I’ll come with you'); }, 800); } }
-    else { comp.classList.remove('in'); box.appendChild(el1); C1.x = C1.tx = Math.max(0, (box.clientWidth - el1.offsetWidth) / 2); }
+    if (f) { comp.appendChild(el1); C1.x = C1.tx = 0; actAt = performance.now() + (saidFollow ? 0 : 2600); requestAnimationFrame(() => comp.classList.add('in')); if (!saidFollow) { saidFollow = true; setTimeout(() => { if (follow) poke('I roam the whole site. I’ll come with you'); }, 800); } }
+    else { comp.classList.remove('in'); C1.act = null; where = acted = ''; box.appendChild(el1); C1.x = C1.tx = Math.max(0, (box.clientWidth - el1.offsetWidth) / 2); }
     size(); place(); paint(performance.now()); go();
   }
-  let lastY = S.scrollTop, lastT = performance.now();
+  let lastY = S.scrollTop, lastT = performance.now(), lastY0 = S.scrollTop;
   S.addEventListener('scroll', () => {
     const now = performance.now(), v = Math.abs(S.scrollTop - lastY) / Math.max(16, now - lastT) * 1000; lastY = S.scrollTop; lastT = now;
     if (low() || !C1.set) return;
     const b = box.getBoundingClientRect().bottom;
     if (!follow && b < 0) setFollow(true); else if (follow && b > 80) setFollow(false);
-    if (follow) { C1.jog = Math.max(C1.jog, Math.min(1, v / 1200)); go(); }
+    if (follow) { C1.jog = Math.max(C1.jog, Math.min(1, v / 1200)); C1.sdir = Math.sign(S.scrollTop - (lastY0 || 0)) * Math.min(1, v / 900); lastY0 = S.scrollTop; scan(now); go(); }
   }, { passive: true });
 
   // ---------- each frame ----------
@@ -19745,14 +19815,18 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const dt = Math.min(.05, prev ? (now - prev) / 1000 : .016), t = now / 1000; prev = now;
     const c = C1, face = R ? 1.25 : .5;
     // the blocky one: wait, pick a spot, turn towards it, walk there
-    if (!c.drag && !c.spin && c.hold <= 0) {
+    if (c.act) { c.act.t += dt; const D = ACTS[c.act.k]; if (!D || c.act.t > D.d || !follow) c.act = null; }
+    c.look += (-c.sdir - c.look) * Math.min(1, dt * 4); c.sdir *= Math.exp(-4 * dt);
+    if (follow) scan(now);
+    if (c.act && !c.drag && !c.spin) c.walking = false;
+    else if (!c.drag && !c.spin && c.hold <= 0) {
       if (!c.walking) { c.wait -= dt; if (c.wait <= 0) { const m = stageW(); let to = Math.random() * m; if (Math.abs(to - c.x) < 50) to = c.x < m / 2 ? Math.min(m, c.x + 70) : Math.max(0, c.x - 70); c.tx = to; c.walking = Math.abs(to - c.x) > 20; c.dir = Math.sign(to - c.x) || 1; c.wait = 2 + Math.random() * 4; } }
       else if (Math.abs(ang(c.yaw - c.dir * face)) < .6) { const sp = follow ? 40 : 48, d = c.tx - c.x, mv = Math.min(Math.abs(d), sp * dt); c.x += Math.sign(d) * mv; c.ph += mv * .17; if (Math.abs(c.tx - c.x) < .5) c.walking = false; }
     } else if (c.drag || c.spin) c.walking = false;
     c.wk += ((c.walking ? 1 : 0) - c.wk) * Math.min(1, dt * 6);
     if (c.jog > .02) { c.ph += c.jog * dt * 11; c.jog *= Math.exp(-3 * dt); } else c.jog = 0;
     if (c.wave > 0) c.wave = Math.max(0, c.wave - dt);
-    step(c, dt, t, c.walking ? c.dir * face : (follow ? .3 + Math.sin(t * .4) * .35 : Math.sin(t * .35) * .9 + (R ? R.px * .35 : 0)));
+    step(c, dt, t, c.walking ? c.dir * face : c.act ? (c.act.k === 'sites' || c.act.k === 'room' ? .55 : .25) : (follow ? .3 + Math.sin(t * .4) * .35 : Math.sin(t * .35) * .9 + (R ? R.px * .35 : 0)));
     paint(now); raf = requestAnimationFrame(frame);
   }
   const go = () => { if (!raf && live() && !low()) { prev = 0; raf = requestAnimationFrame(frame); } };
@@ -19785,8 +19859,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const LINES = ['Hi, I’m Rayan 👋', 'I love Minecraft so much that my Minecraft character roams my whole site', 'I made this skin from a photo of me', 'I build AI tools and a Mandarin app', 'Drag me to spin me round'];
   let li = 0, timer = 0, typing = false, held = 0;
   const say = txt => { bub.textContent = txt; bub.classList.add('on'); };
-  function sayFor(txt){ clearTimeout(timer); clearTimeout(held); typing = false; say(txt);
-    held = setTimeout(() => { bub.classList.remove('on'); if (low()) lines(); else timer = setTimeout(lines, 900); }, 2800); }
+  function sayFor(txt, ms){ clearTimeout(timer); clearTimeout(held); typing = false; say(txt);
+    held = setTimeout(() => { bub.classList.remove('on'); if (low()) lines(); else timer = setTimeout(lines, 900); }, ms || 2800); }
   function next(){
     timer = 0; if (!heroLive() || low() || follow) { typing = false; return; } typing = true;
     const ch = [...LINES[li++ % LINES.length]]; let n = 0; bub.classList.add('on');
