@@ -1087,7 +1087,7 @@ body.fighting .povbtn{top:auto;bottom:calc(150px + env(safe-area-inset-bottom,0p
 .sws{display:flex;gap:6px;flex-wrap:wrap}
 .swc{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);cursor:pointer}
 .swc[aria-pressed="true"]{border-color:var(--ink);transform:scale(1.1)}
-.lkrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.lkrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.blkrow input{flex:1 1 140px;min-width:0;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--tile);color:var(--ink);padding:0 10px;font:600 15px system-ui,sans-serif}
 .lkrow .tbtn{height:34px;font-size:13px;padding:0 12px}
 @media (max-width:640px){.lookpanel{top:auto;left:10px;right:10px;width:auto;max-height:55vh}}
 body.photo .povbtn{visibility:hidden}
@@ -1462,7 +1462,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
       </nav>
       <div class="sroomrow"><button class="btn sroom" type="button" data-room>Interactive version →</button></div>
       <div class="schars">
-        <button class="sch sch1" type="button" aria-label="My Minecraft character, its skin made from a photo of me. Drag it, or use the arrow keys, to turn it round"><canvas class="sch-flat" aria-hidden="true"></canvas><canvas class="sch-3d" aria-hidden="true" hidden></canvas><span class="sbub" aria-hidden="true"></span></button>
+        <button class="sch sch1" type="button" aria-label="Blocky, Rayan’s Minecraft character. Its skin was made from a photo of him. Drag it, or use the arrow keys, to turn it round"><canvas class="sch-flat" aria-hidden="true"></canvas><canvas class="sch-3d" aria-hidden="true" hidden></canvas><span class="sbub" aria-hidden="true"></span></button>
       </div>
       <div class="sstats"><div><strong>2</strong><span>published papers</span></div><div><strong>Gold</strong><span>CREST Award</span></div><div><strong>Every state</strong><span>AgriBridge is live across India</span></div><div><strong>7 yrs</strong><span>of Mandarin, about HSK 4–5</span></div></div>
       <canvas class="sgrid" aria-hidden="true"></canvas>
@@ -2480,28 +2480,84 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // whatever you click and says a line about it (RUF_GUIDE), now and then walks to a hidden extra you haven't found and nudges you (RUF_HINTS),
   // and cheers when you find a secret (rufFound, from secret()). Its lines show in a speech bubble over its head (#rufBub). It also texts you
   // (thread blk, blkTick and txReply). Reduced motion: it stands where it is and turns to face you; the bubble and the texts still work.
-  const RUF = { on: false, m: null, fig: null, pop: 0, x: 3.4, z: .5, yaw: -Math.PI / 2, walking: false, ph: 0, wk: 0, wave: 0, wv0: 0, k: 0, fx: null,
-    mode: 'follow', tgt: null, face: null, hold: 0, still: 0, sit: 0, dance: 0, hop: 0, lastP: null, hintT: 45, hintN: {}, bubT: 0, auto: true };
+  const RUF = { on: false, m: null, fig: null, pop: 0, x: 3.4, z: .5, y: 0, yaw: -Math.PI / 2, walking: false, ph: 0, wk: 0, wave: 0, wv0: 0, k: 0, fx: null,
+    mode: 'follow', tgt: null, face: null, hold: 0, still: 0, sit: 0, dance: 0, hop: 0, lastP: null, hintT: 45, hintN: {}, bubT: 0, auto: true,
+    act: null, aw: 0, errT: 40, err: null, place: null, lvl: null, hide: 0, thr: 0, throwT: 2, stuck: 0, fitT: 0, fitCd: 0, flopT: 0, wasPlay: false,
+    crossCd: {}, waveCd: 6, pedT: 0, curT: 70, shopT: 50, wpSaid: null, wpWait: false, napZ: 0, petT: 40, petSaid: false, walkSaid: false, away: false, awayT: 0, lastPos: null, hrT: 0, hr: 12, night: false, said: {}, seen: false };
   try { if (localStorage.getItem('ru-buddy') === 'home') RUF.auto = false; } catch (e) {}
   const RUF_S = 1.5 / 32, RUF_BX = [-3.8, 3.8], RUF_BZ = [-3.3, 3.9], RUF_BEAN = [-.9, -3.72];
-  const RUF_LINES = ['Hi! I’m Rayan’s Minecraft character 👋', 'Rayan loves Minecraft so much that I roam his whole site. Now his room too', 'My skin was made from a photo of Rayan', 'I follow you around. It’s my whole thing', 'Click my figure on the shelf if you want some peace'];
+  // its name: Blocky, unless the visitor renamed it (ru-buddyname, cleaned like the hero name; only on their own device)
+  const BLK_NAME0 = 'Blocky';
+  function blkNm(){ try { const v = String(localStorage.getItem('ru-buddyname') || '').replace(/[<>{}`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); return v || BLK_NAME0; } catch (e) { return BLK_NAME0; } }
+  // returns the new name, or '' if that name isn't allowed
+  function blkRename(v){
+    const n = v == null || v === '' ? BLK_NAME0 : cleanName(v); if (!n) return '';
+    try { if (n === BLK_NAME0) localStorage.removeItem('ru-buddyname'); else localStorage.setItem('ru-buddyname', n); } catch (e) {}
+    try { THREADS.blk[0] = blkNm(); } catch (e) {}
+    if (RUF.on && RUF.place) rufSay(n === BLK_NAME0 ? 'Blocky again. Feels right' : `${n}. I like it`, 2600);
+    return n;
+  }
+  const rufIntro = () => `I’m ${blkNm()}, Rayan’s Minecraft character. My skin was made from his photo`;
+  const RUF_LINES = ['Rayan loves Minecraft so much that I roam his whole site. Now his room too', 'I follow you around. Mostly. I have errands', 'Click my figure on the shelf if you want some peace', 'You can rename me from my phone contact, or in Style'];
   // what it says when you click something in the room (by section or egg)
   const RUF_GUIDE = { about: 'That’s Rayan. My skin was made from that face', research: 'Two published papers. The emotions one is the newest', projects: 'AgriBridge and Mandalink. He built both',
     music: 'The record corner. Put one on and watch me dance', writing: 'His album reviews. He has opinions', highlights: 'The awards and the big moments', contact: 'The mailbox. That’s how you reach him',
-    swim: 'Swimming medals. He’s been on the team since Grade 3', shelf: 'My shelf! Well, the one I live on', screen: 'RayanOS: a whole desktop in a laptop. Try the terminal',
-    whiteboard: 'The first paper: fairness in synthetic credit data', paper2board: 'The emotions paper, written with Sankar Balasubramanian', map: 'AgriBridge, for farmers, live in every Indian state',
+    swim: 'Swimming medals. He’s been on the team since Grade 3. They’re not mine, I’m just trying them on', shelf: 'My shelf! Well, the one I live on', screen: 'RayanOS: a whole desktop in a laptop. Try the terminal',
+    whiteboard: 'The first paper: fairness in synthetic credit data', paper2board: 'The emotions paper, written with Sankar Balasubramanian', map: 'AgriBridge! Live in every Indian state. I get excited every time',
     radicals: 'Find the radical: Mandalink as a game', crate: 'His records. Pick one and it plays', reviews: 'His album reviews, one sleeve each', shelfvinyl: 'Pick it and it goes on the turntable',
     wardrobe: 'The wardrobe. I’m saying nothing', deskphone: 'Your phone. Take it, I text', chat: 'A walkie-talkie. That one’s private', window: 'That’s the real time where Rayan is',
-    vaultbook: 'Oh, that book. Go on', alexa: 'Music! Finally', speakers: 'Lo-fi. I approve', switch: 'Lights. Don’t leave me in the dark', builder: 'A block builder. My kind of game', scratch: 'Careful with that record' };
+    vaultbook: 'Oh, that book. Go on', alexa: 'Music! Finally', speakers: 'Lo-fi. I approve', switch: 'Lights. Don’t leave me in the dark', builder: 'A block builder. My kind of game', scratch: 'Careful with that record',
+    portal: 'The moon gate. I always bow to it', rufbuild: 'My build corner. Click and I’ll put a block there' };
+  // how it reacts once it's there (an activity, below); anything not listed points
+  const RUF_REACT = { map: 'excited', portal: 'bow', swim: 'try', highlights: 'cheer', about: 'wave', contact: 'wave', wardrobe: 'think', builder: 'build', crate: 'excited', alexa: 'excited', speakers: 'excited', vaultbook: 'think' };
   // hidden extras in the bedroom it can nudge you towards: [secret, egg it walks to, line]
   const RUF_HINTS = [['vault', 'vaultbook', 'This red book sticks out. I’d pull it'], ['crate', 'crate', 'Dig through the whole crate. Something happens after five records'],
     ['scratch', 'scratch', 'See the record on the platter? Scratch it'], ['wardrobe', 'wardrobe', 'That wardrobe is bigger on the inside. Probably'],
     ['radicals', 'radicals', 'That scroll is a game. Finish it and see'], ['rayanos', 'screen', 'On the laptop’s terminal, try cd ~/secrets. The password is what Rayan drinks every morning']];
+  // its own errands in the bedroom: [where it stands, what it looks at, activity, seconds]
+  const RUF_ERR = { shelf: [[4.15, .7], [4.9, .7], 'browse', 12], desk: [[-3, -3.5], [-3.05, -4.3], 'type', 16], window: [[4.25, 2.9], [5, 2.9], 'window', 14], build: [[-3.45, 3.75], [-4.05, 4.1], 'build', 14] };
   const rufBase = item('rusumm', 4.7, top(0), .92);
   cyl(.085, .095, .03, mat(0x16181D, { roughness: .5 }), 0, .015, 0, rufBase, 28);
   const rufRing = new THREE.Mesh(new THREE.TorusGeometry(.088, .007, 8, 40), new THREE.MeshBasicMaterial({ color: 0x9DB0FF })); rufRing.rotation.x = Math.PI / 2; rufRing.position.y = .031; rufBase.add(rufRing);
   box(.2, .24, .2, new THREE.MeshBasicMaterial({ visible: false }), 0, .15, 0, rufBase).castShadow = false; // a bigger, invisible click box
   const rufBub = document.createElement('div'); rufBub.id = 'rufBub'; rufBub.className = 'rufbub'; rufBub.setAttribute('aria-live', 'polite'); document.body.appendChild(rufBub);
+  // original blocks: plain colours with a darker frame drawn on a small canvas (no texture from any game)
+  const RUF_COLS = ['#E8B04A', '#3FA796', '#E2725B', '#5B6CC9', '#F1E6CC'];
+  const rufBlockMat = RUF_COLS.map(c => new THREE.MeshStandardMaterial({ roughness: .8, map: tex(32, 32, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3); g.fillRect(0, 0, 3, h); g.fillRect(w - 3, 0, 3, h); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(6, 6, 8, 3); }) }));
+  // the build corner: a grid mat in the south-west corner; blocks you place stay for the visit (not saved)
+  const RBUILD = { x: -4.05, z: 4.1, n: 7, c: .14, h: {}, list: [], im: null };
+  const buildG = new THREE.Group(); buildG.position.set(RBUILD.x, 0, RBUILD.z); buildG.userData.egg = 'rufbuild'; scene.add(buildG);
+  { const S = RBUILD.n * RBUILD.c, mt = new THREE.Mesh(new THREE.PlaneGeometry(S + .06, S + .06), new THREE.MeshStandardMaterial({ roughness: .95, map: tex(128, 128, (g, w, h) => { g.fillStyle = '#2E3440'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1; for (let i = 1; i < 7; i++) { const p = 4 + i * (w - 8) / 7; g.beginPath(); g.moveTo(p, 4); g.lineTo(p, h - 4); g.moveTo(4, p); g.lineTo(w - 4, p); g.stroke(); } g.strokeStyle = '#9DB0FF'; g.lineWidth = 3; g.strokeRect(2, 2, w - 4, h - 4); }) }));
+    mt.rotation.x = -Math.PI / 2; mt.position.y = .012; mt.receiveShadow = true; buildG.add(mt);
+    const geo = new THREE.BoxGeometry(RBUILD.c * .96, RBUILD.c * .96, RBUILD.c * .96); RBUILD.im = RUF_COLS.map((c, i) => { const im = new THREE.InstancedMesh(geo, rufBlockMat[i], 40); im.count = 0; im.castShadow = true; buildG.add(im); return im; });
+    // one starter block, so it reads as a place to build
+    RBUILD.seed = true; }
+  function rufBuild(pt){
+    if (!pt) return; const v = buildG.worldToLocal(pt.clone()), S = RBUILD.n * RBUILD.c, i = Math.floor((v.x + S / 2) / RBUILD.c), j = Math.floor((v.z + S / 2) / RBUILD.c);
+    if (i < 0 || j < 0 || i >= RBUILD.n || j >= RBUILD.n) return; const key = i + ',' + j, h = RBUILD.h[key] || 0;
+    if (h >= 5) { if (RUF.on && RUF.place === 'room') rufSay('That tower’s tall enough. Gravity has opinions', 2400); return; }
+    const ci = RBUILD.list.length % RUF_COLS.length, im = RBUILD.im[ci]; if (im.count >= 40) return;
+    const mx = new THREE.Matrix4().makeTranslation(-S / 2 + (i + .5) * RBUILD.c, .012 + (h + .5) * RBUILD.c, -S / 2 + (j + .5) * RBUILD.c); im.setMatrixAt(im.count++, mx); im.instanceMatrix.needsUpdate = true;
+    RBUILD.h[key] = h + 1; RBUILD.list.push(key); tone(520 + h * 90, .07, 'square', .025);
+    if (RUF.on && RUF.place === 'room' && !reduce) { rufAct('build', 2.4, [RBUILD.x, RBUILD.z]); RUF.mode = 'go'; RUF.tgt = RUF_ERR.build[0].slice(); RUF.face = [RBUILD.x, RBUILD.z]; RUF.err = null; }
+    const n = RBUILD.list.length; if (RUF.on && RUF.place === 'room' && [1, 8, 20, 40].includes(n)) rufSay(n === 1 ? 'A block! Keep going' : n === 8 ? 'It’s starting to look like something' : n === 20 ? 'This is the best thing in the room. Don’t tell Rayan' : 'Forty blocks. We’re architects now', 2800);
+  }
+  // props: the "nice fit" sign, a medal, a book, a ball for the pet, and a block to throw in fights
+  const rufSignTex = tex(256, 128, (g, w, h) => { g.fillStyle = '#FFF6DC'; g.fillRect(0, 0, w, h); g.strokeStyle = '#16181D'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#16181D'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 54px ${DISPLAY}`; g.fillText('Nice fit!', w / 2, h / 2 + 2); });
+  const RP = {};
+  function rufProps(m){
+    const sign = new THREE.Group(); sign.position.set(0, 39, 1.5); const sp = new THREE.Mesh(new THREE.PlaneGeometry(22, 11), new THREE.MeshBasicMaterial({ map: rufSignTex, side: THREE.DoubleSide })); sign.add(sp);
+    [-7, 7].forEach(x => { const st = new THREE.Mesh(new THREE.BoxGeometry(.8, 6, .8), new THREE.MeshStandardMaterial({ color: 0x8A6A44 })); st.position.set(x, -7, -.4); sign.add(st); });
+    const medal = new THREE.Group(); medal.position.set(0, 17.5, 2.3); const gold = new THREE.MeshStandardMaterial({ color: 0xE8B82E, metalness: .6, roughness: .35, emissive: 0x3A2A08 });
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, .4, 18), gold); disc.rotation.x = Math.PI / 2; medal.add(disc);
+    [-1.3, 1.3].forEach((x, k) => { const rb = new THREE.Mesh(new THREE.BoxGeometry(.9, 4.6, .2), new THREE.MeshStandardMaterial({ color: k ? 0x2D4BE0 : 0xC8462E })); rb.position.set(x * .8, 2.6, -.1); rb.rotation.z = k ? -.35 : .35; medal.add(rb); });
+    const book = new THREE.Group(); book.position.set(0, 15, 6.2); book.rotation.x = -.6; const bc = new THREE.Mesh(new THREE.BoxGeometry(9, 6.5, 1.4), new THREE.MeshStandardMaterial({ color: 0xB8322A })); book.add(bc);
+    const pg = new THREE.Mesh(new THREE.BoxGeometry(8.4, 6, 1.5), new THREE.MeshStandardMaterial({ color: 0xF4EFE2 })); pg.position.z = .05; book.add(pg);
+    [sign, medal, book].forEach(o => { o.visible = false; o.traverse(q => { q.userData.noPick = true; }); m.root.add(o); });
+    RP.sign = sign; RP.medal = medal; RP.book = book;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 10), new THREE.MeshStandardMaterial({ color: 0xE2725B, roughness: .6 })); ball.userData.noPick = true; RP.ball = ball;
+    const blk = new THREE.Mesh(new THREE.BoxGeometry(.24, .24, .24), rufBlockMat[0]); blk.userData.noPick = true; blk.castShadow = true; RP.blk = blk;
+  }
   (async () => {
     if (!window.ruAvatarModel) await new Promise(r => addEventListener('load', r, { once: true }));
     if (!window.ruAvatarModel) return; const [sk, cp] = await window.ruAvatarImgs(); if (!sk) return;
@@ -2509,124 +2565,380 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     const glow = g => g.root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; [].concat(o.material).forEach(q => { if (q.map) { q.emissive = new THREE.Color(0x4A4A4A); q.emissiveMap = q.map; } else q.emissive = q.color.clone().multiplyScalar(.3); q.needsUpdate = true; }); });
     const f = window.ruAvatarModel(THREE, sk, cp); f.root.scale.setScalar(.24 / 32); f.root.position.y = .03; f.root.rotation.y = -Math.PI / 2;
     glow(f); rufBase.add(f.root); RUF.fig = f;
-    const m = window.ruAvatarModel(THREE, sk, cp); m.root.userData.egg = 'rufig'; glow(m); RUF.m = m;
+    const m = window.ruAvatarModel(THREE, sk, cp); m.root.userData.egg = 'rufig'; glow(m); rufProps(m); RUF.m = m;
     const fx = new THREE.Mesh(new THREE.RingGeometry(.3, .42, 40), new THREE.MeshBasicMaterial({ color: 0x9DB0FF, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
     fx.rotation.x = -Math.PI / 2; fx.userData.noPick = true; RUF.fx = fx;
   })();
   // its speech bubble: kept over its head by rufStep, below the side panel
   function rufSay(t, ms = 3400){ rufBub.textContent = t; RUF.bubT = ms / 1000; rufBub.classList.add('on'); }
   const rufIn = () => !inWorld && entered;
+  // an activity: a pose it holds for d seconds (face: a point to look at)
+  function rufAct(k, d, face){ const R = RUF; if (!R.act || R.act.k !== k) R.aw = Math.min(R.aw, .3); R.act = { k, t: 0, d, face: face || null }; }
   function rufOut(x, z, quiet){
-    RUF.on = true; RUF.x = x; RUF.z = z; RUF.walking = false; RUF.mode = 'follow'; RUF.tgt = null; RUF.sit = 0; RUF.yaw = Math.atan2(pos.x - x, pos.z - z);
-    scene.add(RUF.m.root); if (RUF.fx) { scene.add(RUF.fx); RUF.fx.position.set(x, .015, z); RUF.fx.userData.t = 0; }
+    RUF.on = true; RUF.x = x; RUF.z = z; RUF.walking = false; RUF.mode = 'follow'; RUF.tgt = null; RUF.sit = 0; RUF.act = null; RUF.err = null; RUF.yaw = Math.atan2(pos.x - x, pos.z - z);
+    const sc = rufIn() ? scene : sceneOf(); if (sc) sc.add(RUF.m.root); RUF.place = null;
+    if (RUF.fx && rufIn()) { scene.add(RUF.fx); RUF.fx.position.set(x, .015, z); RUF.fx.userData.t = 0; }
     if (!reduce) RUF.wave = RUF.wv0 = 2.4;
     if (!quiet) [392, 587, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .18, 'sine', .035), i * 80));
   }
   function rufSummon(){
-    if (!RUF.m) return say('One moment, my character is still on its way.', 2200);
-    if (RUF.on) { RUF.on = false; RUF.auto = false; rufBub.classList.remove('on'); try { localStorage.setItem('ru-buddy', 'home'); } catch (e) {} [784, 587, 392].forEach((f, i) => setTimeout(() => tone(f, .16, 'sine', .035), i * 80)); return say('Back onto the shelf it goes. Click the figure to call it out again.', 2600); }
+    if (!RUF.m) return say('One moment, it’s still on its way.', 2200);
+    if (RUF.away) return say(`Not this season. ${blkNm()} is staying on the shelf until the water’s gone.`, 3000);
+    if (RUF.on) { RUF.on = false; RUF.auto = false; rufBub.classList.remove('on'); try { localStorage.setItem('ru-buddy', 'home'); } catch (e) {} [784, 587, 392].forEach((f, i) => setTimeout(() => tone(f, .16, 'sine', .035), i * 80)); return say(`Back onto the shelf ${blkNm()} goes. Click the figure to call it out again.`, 2600); }
     try { localStorage.removeItem('ru-buddy'); } catch (e) {}
-    rufOut(3.4, .5); rufSay(RUF_LINES[0], 2600);
+    rufOut(3.4, .5); rufSay(rufIntro(), 3200);
   }
   function rufPoke(){
-    if (!reduce) RUF.wave = RUF.wv0 = 1.6; RUF.hold = Math.max(RUF.hold, 2.5);
-    tone(660, .12, 'sine', .03); rufSay(RUF_LINES[1 + RUF.k++ % (RUF_LINES.length - 1)], 3400);
+    if (!reduce) RUF.wave = RUF.wv0 = 1.6; RUF.hold = Math.max(RUF.hold, 2.5); RUF.err = null; RUF.act = null; if (RUF.mode !== 'guide') RUF.mode = 'follow';
+    const all = [rufIntro()].concat(RUF_LINES); tone(660, .12, 'sine', .03); rufSay(all[RUF.k++ % all.length], 3400);
   }
   // where to stand next to something: in front of it, on your side, inside the room
   const rufBox = new THREE.Box3(), rufV = new THREE.Vector3();
+  const rufClamp = (x, z) => [Math.max(RUF_BX[0], Math.min(RUF_BX[1], x)), Math.max(RUF_BZ[0], Math.min(RUF_BZ[1], z))];
   function rufSpot(o){
     rufBox.setFromObject(o); if (rufBox.isEmpty()) return null; rufBox.getCenter(rufV);
     let dx = pos.x - rufV.x, dz = pos.z - rufV.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
     const sz = Math.max(rufBox.max.x - rufBox.min.x, rufBox.max.z - rufBox.min.z) / 2;
     const k = Math.min(d, sz + .55);
-    return [Math.max(RUF_BX[0], Math.min(RUF_BX[1], rufV.x + dx * k)), Math.max(RUF_BZ[0], Math.min(RUF_BZ[1], rufV.z + dz * k)), rufV.x, rufV.z];
+    return [...rufClamp(rufV.x + dx * k, rufV.z + dz * k), rufV.x, rufV.z];
   }
-  // the mini guide: you click something, it walks over and says a line about it
+  // the mini guide: you click something, it walks over, says a line about it and reacts (RUF_REACT)
   function rufGuide(p){
-    if (!RUF.on || !RUF.m || !rufIn() || !p) return; const key = p.section || p.egg; if (key === 'rufig' || key === 'rusumm') return;
+    if (!RUF.on || !RUF.m || RUF.away || !rufIn() || !p) return; const key = p.section || p.egg; if (key === 'rufig' || key === 'rusumm') return;
+    if (key === 'rufbuild') return rufBuild(p.pt);
     const line = RUF_GUIDE[key]; if (!line || !p.o) return;
-    const sp = rufSpot(p.o); if (!sp) return;
-    RUF.sit = 0; RUF.dance = 0;
+    RUF.sit = 0; RUF.dance = 0; RUF.err = null; RUF.act = null; RUF.react = RUF_REACT[key] || 'point';
     if (reduce) return rufSay(line);
+    // the moon gate is out in the hidden courtyard: it bows from where it is
+    if (key === 'portal') { rufSay(line, 3000); rufAct('bow', 2.2, [10.6, -6.2]); RUF.mode = 'follow'; return; }
+    const sp = rufSpot(p.o); if (!sp) return;
     RUF.mode = 'guide'; RUF.tgt = [sp[0], sp[1]]; RUF.face = [sp[2], sp[3]]; RUF.line = line; RUF.walking = true;
   }
   let rufEggs = null;
   const rufEgg = id => { if (!rufEggs) { rufEggs = {}; scene.traverse(o => { const e = o.userData && o.userData.egg; if (e && !rufEggs[e]) rufEggs[e] = o; }); } return rufEggs[id] || null; };
-  // a secret was found: a hop and a cheer in the room, or a text if you're somewhere else
+  // it remembers the last thing you found (ru-buddy-mem: the time of your last visit and what you found), and greets you with it next time
+  function rufMem(what){ try { const o = JSON.parse(localStorage.getItem('ru-buddy-mem') || '{}'); o.last = String(what).slice(0, 80); localStorage.setItem('ru-buddy-mem', JSON.stringify(o)); } catch (e) {} }
+  function rufWelcome(){
+    let o = {}; try { o = JSON.parse(localStorage.getItem('ru-buddy-mem') || '{}'); } catch (e) {}
+    let last = o.last || '', back = !!o.t && Date.now() - o.t > 20 * 6e4;
+    // older visitors, from before it kept notes: read the achievements and the city's curiosities they already have
+    if (!o.t) { try { const a = JSON.parse(localStorage.getItem('ru-ach') || '[]'), e = JSON.parse(localStorage.getItem('ru-explore') || '{}'), f = (e.found || []).slice(-1)[0];
+      if (a.length || f) { back = true; const A1 = ACH.find(x => x[0] === a[a.length - 1]), C1 = CURIO.find(c => c.id === f); last = C1 ? C1.n.replace(/^A /, 'a ').replace(/^The /, 'the ') : A1 ? A1[1] : ''; } } catch (e) {} }
+    o.t = Date.now(); try { localStorage.setItem('ru-buddy-mem', JSON.stringify(o)); } catch (e) {}
+    if (!back) return rufIntro();
+    return last ? `Welcome back! Last time you found ${last}. I remember things` : 'Welcome back! I kept your spot warm';
+  }
+  // a secret was found: a hop and a cheer, or a text if you're somewhere it isn't
   function rufFound(k){
-    const t = SECRETS[k] ? SECRETS[k][0] : 'a secret';
-    if (RUF.on && RUF.m && rufIn()) { if (!reduce) { RUF.hop = 1.2; RUF.wave = RUF.wv0 = 1.6; } RUF.sit = 0; setTimeout(() => rufSay(`You found one! ${t}`, 3600), 400); }
+    const t = SECRETS[k] ? SECRETS[k][0] : 'a secret'; rufMem(t);
+    if (RUF.on && RUF.m && RUF.place && !RUF.away) { if (!reduce) { RUF.hop = 1.2; rufAct('cheer', 1.6); } RUF.sit = 0; setTimeout(() => rufSay(`You found one! ${t}`, 3600), 400); }
     else blkSecret(t);
+  }
+  // you changed your outfit or season skin: it holds up a "nice fit" sign (its own skin stays the same)
+  function rufFit(){ if (!RUF.on || !RUF.m || RUF.away || !RUF.place || RUF.fitCd > 0) return; RUF.fitCd = 2; RUF.fitT = 3.6; rufSay('Nice fit', 3000); if (!reduce) rufAct('sign', 3.6); }
+  // a season fight ended: a cheer, never anything about being hurt
+  function rufFightEnd(won){ if (!RUF.on || !RUF.m || RUF.away) return; RUF.hide = 0; if (won) { if (!reduce) { RUF.hop = 1.2; rufAct('cheer', 2.4); } setTimeout(() => rufSay('We did it! Well, you did. I threw blocks', 3200), 600); } else setTimeout(() => rufSay('Go again when you’re ready. I’ll bring more blocks', 3200), 900); }
+  // seasons that are dangerous (Season 2's flood, and any flood): it goes back to the shelf before the water comes, and stays there.
+  // Only for visitors with seasons on: seasonInfo() is null otherwise, and the flood only comes with a season.
+  function rufAwayNow(){ try { if (!seasonsOn()) return false; if (FLOOD.on) return true; const si = seasonInfo(); return !!(si && si.n === 2); } catch (e) { return false; } }
+  // the season and the hour change slowly: read them every few seconds, not every frame
+  function rufSlow(R){
+    R.away = rufAwayNow();
+    try { const F = PHX.fl; if (R.away && !F.blkAway2) { F.blkAway2 = 1; phxSave(); phMsg('blk', 'Water and blocks don’t mix. I’ll sit this one out. I’m on the shelf.'); }
+      else if (!R.away && F.blkAway2 && !F.blkBack2) { F.blkBack2 = 1; phxSave(); phMsg('blk', 'Dry again? I’m coming down.'); } } catch (e) {}
+    try { R.hr = inWorld ? hourNow() : istHour(); } catch (e) { R.hr = 12; } R.night = R.hr < 5 || R.hr >= 19.5;
+  }
+  const rufPlay = () => { try { return RVP.on; } catch (e) { return false; } };
+  const rufRos = () => { try { return !!(ROS.el && ROS.el.classList.contains('on')); } catch (e) { return false; } };
+  const rufFlip = () => { try { return !rvF.hidden; } catch (e) { return false; } };
+  const rufTour = () => { try { return tourI >= 0 && TL[tourI] ? views[TL[tourI][0]] : null; } catch (e) { return null; } };
+  // where it is: the bedroom, the city (the streets, the levels under them, the tower, a fight), or nowhere it can follow
+  function rufWhere(){
+    if (rufIn()) return 'room';
+    if (!inWorld || !entered) return null;
+    if (!['blr', 'twr', 'event'].includes(zone)) return null;
+    try { if (BL.cine || JAIL.until || document.body.classList.contains('cine')) return null; } catch (e) { return null; }
+    return 'city';
+  }
+  // can it stand here? (in the city it uses the same walls as you, at street level)
+  function rufOk(x, z){ try { return zone === 'blr' ? blrValid(x, z) : valid(x, z); } catch (e) { return true; } }
+  // put it next to you (on arriving somewhere, or if it got left far behind)
+  function rufBeside(){
+    const R = RUF; for (const r of [1.3, 2, 3]) for (const a of [.9, -.9, 2.4, -2.4, 0, Math.PI]) { const x = pos.x - Math.sin(yaw + a) * r, z = pos.z - Math.cos(yaw + a) * r; if (R.place === 'room' ? true : rufOk(x, z)) { [R.x, R.z] = R.place === 'room' ? rufClamp(x, z) : [x, z]; return; } }
+    R.x = pos.x; R.z = pos.z;
+  }
+  // a little wave at people walking by (instanced pedestrians, in map coordinates), now and then
+  function rufPeds(R, dt){
+    if ((R.pedT -= dt) > 0 || R.waveCd > 0) return; R.pedT = .6;
+    try { if (!PED.list.length || zone !== 'blr' || BL.lvl) return; const [mx, mz] = toMap(R.x, R.z); const p = PED.list.find(q => q.placed && q.vis && q.mode !== 'down' && Math.hypot((q.rx ?? q.x) - mx, (q.rz ?? q.z) - mz) < 5);
+      if (p) { R.waveCd = 14; if (!reduce) R.wave = R.wv0 = 1.6; const [lx, lz] = toLocal(p.rx ?? p.x, p.rz ?? p.z); R.lookAt = [lx, lz, 1.4]; if (Math.random() < .3) rufSay(['Hi!', 'Morning!', 'Nice day for it', 'Hello!'][Math.random() * 4 | 0], 1600); } } catch (e) {}
+  }
+  // crossings: near a road junction (the road graph's grid, in map coordinates) it stops and looks both ways
+  function rufCross(R){
+    try { if (zone !== 'blr' || BL.lvl) return false; const [mx, mz] = toMap(R.x, R.z), nx = Math.round(mx / 55) * 55, nz = Math.round(mz / 55) * 55, k = nx + ',' + nz;
+      if (Math.abs(nx) > 330 || Math.abs(nz) > 330 || Math.abs(mx - nx) > 9 || Math.abs(mz - nz) > 9) return false;
+      if ((R.crossCd[k] || 0) > performance.now()) return false; R.crossCd[k] = performance.now() + 45000; rufAct('cross', 1.6); return true; } catch (e) { return false; }
+  }
+  // the pet: fetch now and then, and keeping it company when a walk is due
+  const RUF_FETCH = { on: false, ph: 0, t: 0, b: null, from: null, to: null };
+  function rufPetGoal(){ const F = RUF_FETCH; if (!F.on || !pet) return null; if (F.ph === 1 || F.ph === 2) return F.to; if (F.ph === 3) return [RUF.x, RUF.z]; return null; }
+  function rufFetchStart(R, sc){
+    if (!pet || !pet.g || pet.g.parent !== sc || !RP.ball) return; const F = RUF_FETCH, fx = Math.sin(R.yaw), fz = Math.cos(R.yaw);
+    let to = [R.x + fx * 3.2, R.z + fz * 3.2]; if (R.place === 'room') to = rufClamp(to[0], to[1]); else if (!rufOk(to[0], to[1])) return;
+    F.on = true; F.ph = 0; F.t = 0; F.from = [R.x, R.z]; F.to = to; F.y0 = R.y; rufAct('throw', .7, to); R.thr = .45; sc.add(RP.ball); RP.ball.visible = false;
+    if (Math.random() < .5) rufSay(`Fetch, ${petName()}!`, 1800);
+  }
+  function rufFetchStep(R, dt){
+    const F = RUF_FETCH; if (!F.on) return; const b = RP.ball; F.t += dt;
+    if (!pet || F.t > 16 || !pet.g.parent) { F.on = false; if (b.parent) b.parent.remove(b); return; }
+    if (F.ph === 0 && F.t > .35) { F.ph = 1; F.t = 0; b.visible = true; }
+    if (F.ph === 1) { const k = Math.min(1, F.t / .9); b.position.set(F.from[0] + (F.to[0] - F.from[0]) * k, F.y0 + 1 + Math.sin(k * Math.PI) * 1.4 - k * .93, F.from[1] + (F.to[1] - F.from[1]) * k); if (k >= 1) { F.ph = 2; F.t = 0; } }
+    else if (F.ph === 2) { b.position.set(F.to[0], F.y0 + .07, F.to[1]); if (Math.hypot(pet.x - F.to[0], pet.z - F.to[1]) < .45) { F.ph = 3; F.t = 0; tone(880, .05, 'sine', .02); } }
+    else if (F.ph === 3) { b.position.set(pet.x, pet.g.position.y + .32, pet.z); if (Math.hypot(pet.x - R.x, pet.z - R.z) < 1) { F.on = false; b.parent && b.parent.remove(b); R.hop = 1.2; rufSay(['Good catch!', `Again tomorrow, ${petName()}`, 'Best dog. Or cat. Best pet'][Math.random() * 3 | 0], 2000); } }
+  }
+  // fights: it throws blocks at whoever's nearest, from behind cover if there is any; when it gets rough it ducks out of sight.
+  // It's never a unit, so nothing in the fight can hit it.
+  const RUF_SHOTS = [];
+  function rufFight(R, dt, sc){
+    const foes = EV.units.filter(u => u.team !== EV.team && u.dead <= 0 && u.hero !== 'anchor'); let near = null, nd = 1e9;
+    foes.forEach(u => { const d = Math.hypot(u.x - R.x, u.z - R.z); if (d < nd) { nd = d; near = u; } });
+    const rough = EV.hp < EV.max * .35 || nd < 3 || EV.dead > 0;
+    R.hide = Math.max(0, Math.min(1, R.hide + (rough ? 1 : (R.hideT || 0) > 4 && nd > 5 ? -1 : 0) * dt / .4)); if (rough) R.hideT = 0; else R.hideT = (R.hideT || 0) + dt;
+    // where to be: behind the cover nearest you (away from the foes), or behind you
+    let cx = 0, cz = 0; foes.forEach(u => { cx += u.x; cz += u.z; }); if (foes.length) { cx /= foes.length; cz /= foes.length; } else { cx = pos.x - Math.sin(yaw) * 6; cz = pos.z - Math.cos(yaw) * 6; }
+    let goal = null; const F = EV.st && EV.st.ss; if (F && F.covers && F.covers.length) { let best = null, bd = 1e9; F.covers.forEach(c => { const d = Math.hypot(c.x - pos.x, c.z - pos.z); if (d < bd && d < 16) { bd = d; best = c; } });
+      if (best) { const dx = best.x - cx, dz = best.z - cz, d = Math.hypot(dx, dz) || 1; goal = [best.x + dx / d * (best.r + .7), best.z + dz / d * (best.r + .7)]; } }
+    if (!goal) { const dx = pos.x - cx, dz = pos.z - cz, d = Math.hypot(dx, dz) || 1; goal = [pos.x + dx / d * 2.2, pos.z + dz / d * 2.2]; }
+    if (R.hide > .5) return { goal, face: [cx, cz], speed: 4, act: 'duck' };
+    if ((R.throwT -= dt) <= 0 && near && nd < 12 && RP.blk) { R.throwT = 2.6; R.thr = .45; const b = RP.blk.clone(); b.material = rufBlockMat[RUF_SHOTS.length % rufBlockMat.length]; sc.add(b); RUF_SHOTS.push({ b, u: near, t: 0, x0: R.x, z0: R.z, y0: R.y + 1.2 }); }
+    return { goal, face: near ? [near.x, near.z] : [cx, cz], speed: 3.6, act: R.thr > 0 ? 'throw' : 'crouch' };
+  }
+  function rufShots(dt){
+    for (let i = RUF_SHOTS.length - 1; i >= 0; i--) { const s = RUF_SHOTS[i]; s.t += dt; const k = Math.min(1, s.t / .55), u = s.u;
+      s.b.position.set(s.x0 + (u.x - s.x0) * k, s.y0 + Math.sin(k * Math.PI) * 1.2 + (1 - k) * 0, s.z0 + (u.z - s.z0) * k); s.b.rotation.set(s.t * 9, s.t * 7, 0);
+      if (k >= 1) { try { if (EV && !EV.over && u.dead <= 0) { hitUnit(u, 12, EV.me); tone(300, .05, 'square', .02); } } catch (e) {} s.b.parent && s.b.parent.remove(s.b); RUF_SHOTS.splice(i, 1); } }
+  }
+  // the passenger seat: [side, up, forward] from the driver's eye, by vehicle
+  function rufSeat(p){ const T = p.type; if (T === 'scooter' || T === 'moto') return [0, .25, -.5]; if (T === 'auto') return [0, -.05, -.7]; if (T === 'bus' || T === 'truck') return [.55, T === 'bus' ? 1.2 : 1.0, .1]; return [.36, 0, .05]; }
+  // the hero's pose, plus an activity on top (R.act, blended by R.aw)
+  function rufActPose(k, u, t, P){
+    const s = Math.sin, c = Math.cos;
+    switch (k) {
+      case 'type': return Object.assign(P, { sit: 1, y: -.15, rRx: -1.25 + s(t * 15) * .14, lRx: -1.25 + s(t * 15 + 1.7) * .14, hx: .35 });
+      case 'flop': return Object.assign(P, { sit: 1, lean: -.38, rRz: -.9, lLz: .9, rRx: -.3, lRx: -.3, hx: u > 2.2 ? .1 : -.1 });
+      case 'nap': return Object.assign(P, { sit: 1, lean: -.42, rRx: -.15, lRx: -.15, hx: .45, hz: .25 });
+      case 'lie': return Object.assign(P, { lie: 1, rRx: 0, lRx: 0, hx: 0 });
+      case 'flip': return Object.assign(P, { rRx: -1.0, lRx: -1.0 + (s(t * 1.6) > .7 ? -.55 : 0), rRz: .3, lLz: -.3, hx: .42, book: 1 });
+      case 'window': return Object.assign(P, { rRx: .35, lRx: .35, hx: -.12, hy: s(t * .5) * .25 });
+      case 'browse': return Object.assign(P, { rRx: -2.0 + s(t * 2) * .15, hx: -.3, hy: s(t * .7) * .3 });
+      case 'build': return Object.assign(P, { rRx: -1.7 + c(t * 10) * .75, lRx: -.4, hx: .4, lean: .15 });
+      case 'bow': { const b = Math.min(1, u / .4) * Math.min(1, Math.max(0, (2.2 - u) / .5)); return Object.assign(P, { lean: .75 * b, rRx: .1, lRx: .1, hx: .3 * b }); }
+      case 'try': return Object.assign(P, { medal: 1, rRz: -.5, lLz: .5, rRx: .15, lRx: .15, lean: -.12, hx: -.18, y: u < .6 ? s(u / .6 * Math.PI) * .12 : 0 });
+      case 'excited': return Object.assign(P, { rRz: -2.6 + s(t * 12) * .3, lLz: 2.6 - s(t * 12) * .3, y: Math.abs(s(t * 9)) * .16 });
+      case 'cheer': return Object.assign(P, { rRz: -2.7 + s(t * 11) * .25, lLz: 2.7 - s(t * 11) * .25, y: Math.abs(s(t * 8)) * .12 });
+      case 'point': return Object.assign(P, { rRx: -1.55, rRz: .05, hx: .05 });
+      case 'think': return Object.assign(P, { rRx: -2.1, rRz: .55, hz: .22, hx: -.12 });
+      case 'sign': return Object.assign(P, { sign: 1, rRx: -2.85, lRx: -2.85, rRz: -.2, lLz: .2, y: Math.abs(s(t * 5)) * .04 });
+      case 'car': return Object.assign(P, { sit: 1, rRx: -.75, lRx: -.75 });
+      case 'splash': return Object.assign(P, { swim: 1, rRx: -2.4 + s(t * 6) * .9, lRx: -2.4 + s(t * 6 + Math.PI) * .9, legR: s(t * 8) * .4, legL: -s(t * 8) * .4 });
+      case 'throw': return Object.assign(P, { rRx: RUF.thr > 0 ? -3.0 + (1 - RUF.thr / .45) * 3.2 : -.3, lRx: -.6, lean: .1 });
+      case 'duck': return Object.assign(P, { crouch: 1, rRx: -2.7, lRx: -2.7, lean: .55, hx: .4 });
+      case 'crouch': return Object.assign(P, { crouch: 1, lean: .3 });
+      case 'cross': return Object.assign(P, { hy: s(u / 1.6 * Math.PI * 2) * .8 });
+      case 'photo': return Object.assign(P, { rRz: -2.4, rRx: -.2, lLz: .45, lRx: .35, hz: .16, lean: -.05 });
+      case 'look': return Object.assign(P, { rRx: .3, lRx: .3, hx: .05, hy: s(t * .6) * .2 });
+    }
+    return P;
   }
   function rufStep(dt, now){
     const R = RUF, m = R.m; if (!m) return;
-    try { found.size; entered; PHX.fl; } catch (e) { return; } // the frame loop can start before the rest of the room script has run
-    if (R.fig) R.fig.root.visible = R.pop < .5;
-    rufRing.material.color.setHex(R.on ? 0x4B5470 : 0x9DB0FF);
+    try { found.size; entered; PHX.fl; tourI; pet; JAIL; KIT; EXP; HRM; PED; } catch (e) { return; } // the frame loop can start before the rest of the room script has run
+    if ((R.awayT -= dt) <= 0) { R.awayT = 2.5; rufSlow(R); }
+    const where = R.away ? null : rufWhere();
+    if (R.fig) R.fig.root.visible = R.pop < .5 || R.away;
+    rufRing.material.color.setHex(R.on && !R.away ? 0x4B5470 : 0x9DB0FF);
     try { blkTick(); } catch (e) {}
+    if (R.fitCd > 0) R.fitCd -= dt; if (R.waveCd > 0) R.waveCd -= dt;
     if (R.fx && R.fx.parent) { const t = R.fx.userData.t += dt; R.fx.scale.setScalar(.4 + t * 2.4); R.fx.material.opacity = Math.max(0, .8 - t * 1.6); if (t > .6) scene.remove(R.fx); }
-    if (!R.on && R.auto && rufIn() && performance.now() > (R.t0 || (R.t0 = performance.now() + 2500))) { R.auto = false; const a = yaw + .9; rufOut(Math.max(RUF_BX[0], Math.min(RUF_BX[1], pos.x - Math.sin(a) * 1.3)), Math.max(RUF_BZ[0], Math.min(RUF_BZ[1], pos.z - Math.cos(a) * 1.3)), true); }
-    if (!R.on && R.pop <= 0) { rufBub.classList.remove('on'); return; }
-    R.pop = Math.max(0, Math.min(1, R.pop + (R.on ? 1 : -1) * dt / .35));
-    if (!R.on && R.pop <= 0) { scene.remove(m.root); rufBub.classList.remove('on'); return; }
-    const t = now / 1000, ang = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), here = rufIn();
-    const px = Math.max(RUF_BX[0], Math.min(RUF_BX[1], pos.x)), pz = Math.max(RUF_BZ[0], Math.min(RUF_BZ[1], pos.z));
+    // out by default a moment after you arrive, the first time this visit
+    if (!R.on && R.auto && where && performance.now() > (R.t0 || (R.t0 = performance.now() + 2500))) { R.auto = false; rufOut(pos.x, pos.z, true); R.place = null; setTimeout(() => { if (R.on) rufSay(rufWelcome(), 4200); }, 900); }
+    rufShots(dt);
+    if (!R.on || !where) { R.pop = Math.max(0, R.pop - dt / .35); if (R.pop <= 0 || !where) { if (m.root.parent) m.root.parent.remove(m.root); rufBub.classList.remove('on'); R.place = null; RUF_FETCH.on = false; if (RP.ball && RP.ball.parent) RP.ball.parent.remove(RP.ball); } if (R.on && !where) R.pop = 1; return; }
+    R.pop = Math.min(1, R.pop + dt / .35);
+    // arriving somewhere new (the room, the street, a level, the tower, a fight): it comes with you and stands beside you
+    const sc = where === 'room' ? scene : sceneOf(); if (!sc) return;
+    const lvl = where === 'room' ? 'room' : zone + ':' + (zone === 'twr' ? TWR.floor : ''), lvlO = where === 'room' ? null : BL.lvl || null, jumped = R.lastPos && Math.hypot(pos.x - R.lastPos[0], pos.z - R.lastPos[1]) > 12;
+    if (m.root.parent !== sc || R.place !== where || R.lvl !== lvl || R.lvlO !== lvlO || jumped) { if (m.root.parent) m.root.parent.remove(m.root); sc.add(m.root); R.place = where; R.lvl = lvl; R.lvlO = lvlO; rufBeside(); R.mode = 'follow'; R.act = null; R.err = null; R.sit = 0; R.hide = 0; R.walking = false; }
+    R.lastPos = [pos.x, pos.z];
+    const t = now / 1000, ang = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), room = where === 'room';
+    const aloft = !room && zone === 'blr' && (SW.on || SW.roof > 0) && !BL.lvl, gy = room ? 0 : aloft ? 0 : pos.y - 1.6;
+    const px = room ? Math.max(RUF_BX[0], Math.min(RUF_BX[1], pos.x)) : pos.x, pz = room ? Math.max(RUF_BZ[0], Math.min(RUF_BZ[1], pos.z)) : pos.z;
     const toYou = Math.atan2(pos.x - R.x, pos.z - R.z), dYou = Math.hypot(px - R.x, pz - R.z);
-    // are you moving? (standing still for a while sends it to the beanbag)
     const moved = R.lastP ? Math.hypot(pos.x - R.lastP[0], pos.z - R.lastP[1]) : 0; R.lastP = [pos.x, pos.z];
     if (moved > .004 || !R.lastMove) R.lastMove = now; R.still = (now - R.lastMove) / 1000; // on the real clock
-    const playing = (() => { try { return RVP.on; } catch (e) { return false; } })();
-    let face = toYou, goal = null, speed = 1.3;
-    if (R.hold > 0) R.hold -= dt;
-    if (!reduce && R.on && here) {
-      if (R.mode === 'guide' || R.mode === 'hint') {
-        goal = R.tgt; speed = 1.9;
-        if (Math.hypot(R.tgt[0] - R.x, R.tgt[1] - R.z) < .06) { R.mode = 'show'; R.hold = 4; face = Math.atan2(R.face[0] - R.x, R.face[1] - R.z); rufSay(R.line, 4000); if (!reduce) R.wave = R.wv0 = 1.4; goal = null; }
-      } else if (R.mode === 'show') { face = R.hold > 1.5 ? Math.atan2(R.face[0] - R.x, R.face[1] - R.z) : toYou; if (R.hold <= 0) R.mode = 'follow'; }
-      else if (playing) { R.sit = 0; R.dance += dt; if (dYou > 3.2) { goal = [px + (R.x - px) / dYou * 1.6, pz + (R.z - pz) / dYou * 1.6]; speed = 1.6; } }
-      else if (R.sit > 0 || (R.still > 14 && R.hold <= 0)) {
-        // sit on the beanbag until you walk off
-        if (R.sit === 0) R.sit = .001;
-        // walk up to the front of the bag, then hop up and sit on top of it (hips on its surface, legs out over the front)
-        const bx = RUF_BEAN[0], bz = RUF_BEAN[1] + .92;
-        if (R.sit < .01 && Math.hypot(bx - R.x, bz - R.z) > .06) { goal = [bx, bz]; speed = 1.2; }
-        else { R.sit = Math.min(1, R.sit + dt * 2.5); R.x += (RUF_BEAN[0] - R.x) * Math.min(1, dt * 5); R.z += (RUF_BEAN[1] + .3 - R.z) * Math.min(1, dt * 5); face = 0; }
-        if (R.still < .2 && dYou > 2.2) R.sit = 0;
-      } else if (dYou > 1.7) { const k = 1.15 / dYou; goal = [px + (R.x - px) * k, pz + (R.z - pz) * k]; speed = Math.min(2.6, .9 + dYou * .45); }
-      // the hints: every so often, walk over to a hidden extra you haven't found yet
-      if (R.mode === 'follow' && R.sit === 0 && !playing && (R.hintT -= dt) <= 0) {
-        R.hintT = 75;
-        const h = RUF_HINTS.find(([k, e]) => !found.has(k) && (R.hintN[k] || 0) < 2 && rufEgg(e));
-        if (h) { const sp = rufSpot(rufEgg(h[1])); if (sp) { R.hintN[h[0]] = (R.hintN[h[0]] || 0) + 1; R.mode = 'hint'; R.tgt = [sp[0], sp[1]]; R.face = [sp[2], sp[3]]; R.line = h[2]; tone(880, .08, 'sine', .03); setTimeout(() => tone(1175, .1, 'sine', .03), 90); } }
+    const playing = room && rufPlay();
+    let face = toYou, goal = null, speed = 1.3, act = null, seat = null, y = gy, keepSit = false;
+    if (R.hold > 0) R.hold -= dt; if (R.thr > 0) R.thr -= dt;
+    if (R.act) { R.act.t += dt; if (R.act.t > R.act.d) R.act = null; }
+    if (R.fitT > 0) R.fitT -= dt;
+    rufFetchStep(R, dt);
+    if (!reduce) {
+      if (room) {
+        const tv = rufTour(), err = R.err && RUF_ERR[R.err.k];
+        if (playing && !R.wasPlay) R.flopT = 3; R.wasPlay = playing;
+        if (tv) {
+          // the tour and the "Start here" flight: it walks ahead to each stop, off to one side, and points
+          const L = tv.look, P = tv.pos, dx = P.x - L.x, dz = P.z - L.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1.4, d * .55);
+          const sp = rufClamp(L.x + dx / d * k + dz / d * .8, L.z + dz / d * k - dx / d * .8); goal = sp; speed = 3.4; face = Math.atan2(L.x - R.x, L.z - R.z);
+          if (Math.hypot(sp[0] - R.x, sp[1] - R.z) < .1) { goal = null; act = 'point'; }
+          R.mode = 'follow'; R.err = null;
+        } else if (R.fitT > 0) { if (dYou > 1.6) { const a = yaw - 1.1; goal = rufClamp(pos.x - Math.sin(a) * 1.1, pos.z - Math.cos(a) * 1.1); speed = 3; } act = 'sign'; }
+        else if (R.mode === 'guide' || R.mode === 'hint' || R.mode === 'go') {
+          goal = R.tgt; speed = 1.9;
+          if (Math.hypot(R.tgt[0] - R.x, R.tgt[1] - R.z) < .06) { const was = R.mode; R.mode = 'show'; R.hold = was === 'go' ? 2.4 : 4; face = Math.atan2(R.face[0] - R.x, R.face[1] - R.z); goal = null;
+            if (was !== 'go') { rufSay(R.line, 4000); rufAct(was === 'hint' ? 'point' : R.react || 'point', 3.4, R.face); } }
+        } else if (R.mode === 'show') { face = R.hold > 1.5 ? Math.atan2(R.face[0] - R.x, R.face[1] - R.z) : toYou; if (R.hold <= 0) R.mode = 'follow'; }
+        else if (rufRos()) { goal = RUF_ERR.desk[0]; speed = 2; if (Math.hypot(goal[0] - R.x, goal[1] - R.z) < .08) { goal = null; act = 'type'; face = Math.PI; } }
+        else if (rufFlip()) { const o = rufEgg('reviews'), sp = o && rufSpot(o); if (sp) { goal = [sp[0], sp[1]]; speed = 2; face = Math.atan2(sp[2] - R.x, sp[3] - R.z); if (Math.hypot(sp[0] - R.x, sp[1] - R.z) < .08) { goal = null; act = 'flip'; } } }
+        else if (playing) {
+          // a record on: it flops into the beanbag first, then gets up and dances
+          R.err = null;
+          if (R.flopT > 0) { keepSit = true; const bx = RUF_BEAN[0], bz = RUF_BEAN[1] + .92; if (R.sit < .01 && Math.hypot(bx - R.x, bz - R.z) > .06) { goal = [bx, bz]; speed = 2.4; } else { R.flopT -= dt; R.sit = Math.min(1, R.sit + dt * 3); R.x += (RUF_BEAN[0] - R.x) * Math.min(1, dt * 5); R.z += (RUF_BEAN[1] + .3 - R.z) * Math.min(1, dt * 5); face = 0; act = 'flop'; } }
+          else { R.sit = 0; R.dance += dt; if (dYou > 3.2) { goal = [px + (R.x - px) / dYou * 1.6, pz + (R.z - pz) / dYou * 1.6]; speed = 1.6; } }
+        } else if (photoOn) { goal = rufClamp(pos.x - Math.sin(yaw) * 2.4, pos.z - Math.cos(yaw) * 2.4); speed = 3; if (Math.hypot(goal[0] - R.x, goal[1] - R.z) < .3 || R.stuck > .4) { goal = null; act = 'photo'; } }
+        else if (typeof pet !== 'undefined' && pet && petDue() && petAtHome() && !inWorld) {
+          // a walk is due: it waits by the door with the pet
+          goal = rufClamp(doorPivot.position.x - .6, doorPivot.position.z - 1.1); speed = 1.6; if (Math.hypot(goal[0] - R.x, goal[1] - R.z) < .1) goal = null;
+          if (!R.petSaid) { R.petSaid = true; setTimeout(() => rufSay(`${petName()} needs a walk. I’ll come too`, 3200), 1200); }
+        } else if (RUF_FETCH.on) { face = Math.atan2(RUF_FETCH.to[0] - R.x, RUF_FETCH.to[1] - R.z); }
+        else if (err) {
+          // an errand of its own: it ignores you for a bit (until you click it or something)
+          goal = err[0]; speed = 1.4; if (Math.hypot(goal[0] - R.x, goal[1] - R.z) < .08) { goal = null; face = Math.atan2(err[1][0] - R.x, err[1][1] - R.z); act = err[2]; if ((R.err.t -= dt) <= 0) { R.err = null; R.errT = 35 + Math.random() * 35; } }
+          if (err[2] === 'type') face = Math.PI;
+        }
+        else if (R.sit > 0 || (R.still > 14 && R.hold <= 0)) {
+          // you stood still: it sits on the beanbag (or naps in it, at night) until you walk off
+          if (R.sit === 0) R.sit = .001; keepSit = true;
+          const bx = RUF_BEAN[0], bz = RUF_BEAN[1] + .92;
+          if (R.sit < .01 && Math.hypot(bx - R.x, bz - R.z) > .06) { goal = [bx, bz]; speed = 1.2; }
+          else { R.sit = Math.min(1, R.sit + dt * 2.5); R.x += (RUF_BEAN[0] - R.x) * Math.min(1, dt * 5); R.z += (RUF_BEAN[1] + .3 - R.z) * Math.min(1, dt * 5); face = 0; if (R.night) { act = 'nap'; if ((R.napZ -= dt) <= 0) { R.napZ = 7; rufSay('Zz…', 2200); } } }
+          if (R.still < .2 && dYou > 2.2) R.sit = 0;
+        } else if (dYou > 1.7) { const k = 1.15 / dYou; goal = [px + (R.x - px) * k, pz + (R.z - pz) * k]; speed = Math.min(2.6, .9 + dYou * .45); }
+        // the hints, the errands and fetch start from following
+        const free = R.mode === 'follow' && R.sit === 0 && !playing && !tv && !R.err && !rufRos() && !rufFlip() && !photoOn && R.fitT <= 0 && !RUF_FETCH.on;
+        if (free && (R.hintT -= dt) <= 0) {
+          R.hintT = 75;
+          const h = RUF_HINTS.find(([k2, e]) => !found.has(k2) && (R.hintN[k2] || 0) < 2 && rufEgg(e));
+          if (h) { const sp = rufSpot(rufEgg(h[1])); if (sp) { R.hintN[h[0]] = (R.hintN[h[0]] || 0) + 1; R.mode = 'hint'; R.tgt = [sp[0], sp[1]]; R.face = [sp[2], sp[3]]; R.line = h[2]; tone(880, .08, 'sine', .03); setTimeout(() => tone(1175, .1, 'sine', .03), 90); } }
+        } else if (free && (R.errT -= dt) <= 0) {
+          const ks = R.night ? ['window', 'window', 'shelf', 'build'] : ['shelf', 'desk', 'window', 'build']; R.err = { k: ks[Math.random() * ks.length | 0], t: RUF_ERR.shelf[3] };
+          R.err.t = RUF_ERR[R.err.k][3];
+        } else if (free && R.still > 5 && (R.petT -= dt) <= 0) { R.petT = 55; rufFetchStart(R, sc); }
+        if (!playing) R.dance = 0;
+        if (!keepSit && R.sit > 0 && R.sit < 1.5) R.sit = 0;
+      } else {
+        // the city: beside you on foot, in the passenger seat, under you while you swing, an ally in fights
+        R.sit = 0; R.dance = 0;
+        const ev = typeof EV !== 'undefined' && EV && !EV.over, wp = typeof PH !== 'undefined' && PH.wp; if (!ev) R.hide = Math.max(0, R.hide - dt * 3);
+        if (DRV.on && DRV.p) {
+          const p = DRV.p, [lx, lz] = toLocal(p.x, p.z), fx = Math.sin(p.h), fz = Math.cos(p.h), sx = Math.cos(p.h), sz = -Math.sin(p.h), [ss, su, sf] = rufSeat(p), y0 = (p.y || 0) - BL.off.y;
+          seat = [lx + fx * sf + sx * ss, y0 + .38 + su, lz + fz * sf + sz * ss]; R.yaw = p.h; act = 'car';
+        } else if (ev) { const F = rufFight(R, dt, sc); goal = F.goal; face = Math.atan2(F.face[0] - R.x, F.face[1] - R.z); speed = F.speed; act = F.act; if (Math.hypot(goal[0] - R.x, goal[1] - R.z) < .25) goal = null; }
+        else if (R.fitT > 0) { if (dYou > 1.6) { const a = yaw - 1.1; goal = [pos.x - Math.sin(a) * 1.1, pos.z - Math.cos(a) * 1.1]; speed = 3; } act = 'sign'; }
+        else if (photoOn) { goal = [pos.x - Math.sin(yaw) * 2.6, pos.z - Math.cos(yaw) * 2.6]; speed = 3.5; if (Math.hypot(goal[0] - R.x, goal[1] - R.z) < .3 || R.stuck > .4) { goal = null; act = 'photo'; } }
+        else if (aloft) { goal = [pos.x + Math.cos(yaw) * .8, pos.z - Math.sin(yaw) * .8]; speed = Math.min(11, 2 + dYou * 2.2); }
+        else if (zone === 'twr' && TWR.floor === 'gym') {
+          // the tower pool: in it goes, splashing
+          const tx = Math.max(-14.9, Math.min(-5.1, pos.x)), tz = Math.max(3.1, Math.min(9.9, pos.z + 1.2)); goal = [tx, tz]; speed = 2.4;
+          if (R.x > -15.4 && R.x < -4.6 && R.z > 2.6 && R.z < 10.4) { act = 'splash'; y = gy - .95; if (!R.said.pool) { R.said.pool = 1; rufSay('Cannonball!', 2000); } } if (Math.hypot(tx - R.x, tz - R.z) < .2) goal = null;
+        } else if (wp && R.still < 20) {
+          // a pin on the map: it walks ahead towards it and waits for you there
+          const [wx, wz] = toLocal(wp[0], wp[1]), dx = wx - pos.x, dz = wz - pos.z, d = Math.hypot(dx, dz) || 1;
+          if (R.wpSaid !== wp) { R.wpSaid = wp; rufSay('This way. I’ll lead', 2200); }
+          goal = d < 8 ? [wx, wz] : [pos.x + dx / d * Math.min(5, d), pos.z + dz / d * Math.min(5, d)]; speed = Math.min(4.2, 1.4 + dYou * .9);
+          if (Math.hypot(goal[0] - R.x, goal[1] - R.z) < .3) { goal = null; face = toYou; if (d < 8 && !R.wpWait) { R.wpWait = true; if (!reduce) R.wave = R.wv0 = 1.6; } }
+        } else if (R.err) {
+          // its own errands: a look in a shop window, or a nudge towards something odd it spotted; then it jogs to catch up
+          const e = R.err; e.t -= dt; goal = e.at; speed = 3; if (Math.hypot(e.at[0] - R.x, e.at[1] - R.z) < .3) { goal = null; face = Math.atan2(e.face[0] - R.x, e.face[1] - R.z); act = e.act; if (!e.said && e.line) { e.said = 1; rufSay(e.line, 3200); } }
+          if (e.t <= 0 || dYou > 26) R.err = null;
+        } else if (RUF_FETCH.on) face = Math.atan2(RUF_FETCH.to[0] - R.x, RUF_FETCH.to[1] - R.z);
+        else if (R.night && R.still > 14 && BL.lvl) {
+          // night in one of your homes: a nap on the bed
+          let bed = null; try { Object.keys(HRM).forEach(id => { const H = HRM[id]; if (H.L === BL.lvl && !H.R.mansion) { const RR = H.R, bw = RR.villa || RR.lake ? 1.8 : 1.1; bed = toLocal(RR.x - RR.w / 2 + .3 + bw / 2, RR.z - RR.d / 2 + 1.15); } }); } catch (e) {}
+          if (bed) { const fz2 = [bed[0], bed[1] + .75]; if (Math.hypot(fz2[0] - R.x, fz2[1] - R.z) > .1 && !R.napOn) { goal = [bed[0] + (R.x > bed[0] ? 1.2 : -1.2), bed[1] + 1.4]; if (Math.hypot(goal[0] - R.x, goal[1] - R.z) < .15) { R.napOn = true; } }
+            if (R.napOn) { goal = null; R.x = fz2[0]; R.z = fz2[1]; R.yaw = 0; face = 0; act = 'lie'; y = gy + .75; if ((R.napZ -= dt) <= 0) { R.napZ = 7; rufSay('Zz…', 2200); } } }
+        } else {
+          // beside you, a step to your right; it stops at road crossings and looks both ways
+          R.napOn = false; const a = yaw - 1.25, tx = pos.x - Math.sin(a) * 1.15, tz = pos.z - Math.cos(a) * 1.15, d = Math.hypot(tx - R.x, tz - R.z);
+          if (R.act && R.act.k === 'cross') goal = null; else if (d > .5) { goal = [tx, tz]; speed = Math.min(6.5, 1 + d * 1.6); if (d > 2 && moved > .01) rufCross(R); }
+          rufPeds(R, dt);
+        }
+        if (!(R.still > 14 && R.night && BL.lvl)) R.napOn = false;
+        if (!wp) { R.wpSaid = null; R.wpWait = false; }
+        // errands start from following on foot: a curiosity you haven't found, a shop window, or fetch with the pet
+        const free = !DRV.on && !ev && !aloft && !wp && !photoOn && !R.err && R.fitT <= 0 && zone === 'blr' && !BL.lvl && !RUF_FETCH.on;
+        if (free && (R.curT -= dt) <= 0) { R.curT = 90; try { const C = EXP.curios.filter(E => E.gl.visible).map(E => { const [lx, lz] = toLocal(E.at[0], E.at[1]); return [lx, lz, Math.hypot(lx - pos.x, lz - pos.z)]; }).filter(q => q[2] < 60).sort((p1, p2) => p1[2] - p2[2])[0];
+          if (C) { const dx = C[0] - pos.x, dz = C[1] - pos.z, d = Math.hypot(dx, dz) || 1, at = [C[0] - dx / d * 3, C[1] - dz / d * 3]; if (rufOk(at[0], at[1])) R.err = { at, face: [C[0], C[1]], act: 'point', t: 9, line: 'Something odd over here. Come and see' }; } } catch (e) {} }
+        else if (free && (R.shopT -= dt) <= 0) { R.shopT = 70; try { const S = PL.list.filter(q => q.id && q.id.startsWith('shop-') && q.view).map(q => { const [lx, lz] = toLocal(q.view.x, q.view.z); return [lx, lz, q.view.yaw, Math.hypot(lx - R.x, lz - R.z), q.name]; }).filter(q => q[3] < 22).sort((p1, p2) => p1[3] - p2[3])[0];
+          if (S) { const ix = -Math.sin(S[2]), iz = -Math.cos(S[2]), at = [S[0] - ix * 3.4, S[1] - iz * 3.4]; if (rufOk(at[0], at[1])) R.err = { at, face: [S[0], S[1]], act: 'look', t: 7, line: Math.random() < .5 ? `Ooh, ${S[4]}` : '' }; } } catch (e) {} }
+        else if (free && R.still > 5 && (R.petT -= dt) <= 0) { R.petT = 55; rufFetchStart(R, sc); }
+        // the pet's walk: it notices when one's due, and when it's done
+        try { if (pet && petK !== 'none') { const due = petDue(); if (due && !R.walkSaid) { R.walkSaid = true; setTimeout(() => rufSay(`Walk time for ${petName()}. I’ll keep it company`, 3000), 1500); } if (!due && R.walkSaid) { R.walkSaid = false; rufSay(`Walk done. ${petName()} looks happier`, 2800); } } } catch (e) {}
       }
-      if (!playing) R.dance = 0;
-    } else { R.dance = 0; if (R.sit) R.sit = 0; }
+    } else {
+      // reduced motion: it stands where it is and turns to face you (it still rides along in a car and follows you between places)
+      R.dance = 0; if (R.sit) R.sit = 0;
+      if (!room && DRV.on && DRV.p) { const p = DRV.p, [lx, lz] = toLocal(p.x, p.z), fx = Math.sin(p.h), fz = Math.cos(p.h), sx = Math.cos(p.h), sz = -Math.sin(p.h), [ss, su, sf] = rufSeat(p), y0 = (p.y || 0) - BL.off.y; seat = [lx + fx * sf + sx * ss, y0 + .38 + su, lz + fz * sf + sz * ss]; R.yaw = p.h; act = 'car'; }
+      else if (dYou > 14) rufBeside();
+    }
+    if (seat) { R.x = seat[0]; R.z = seat[2]; y = seat[1] - 12 * RUF_S; goal = null; face = R.yaw; }
+    if (room) R.hide = 0; R.y = y;
+    if (!act && R.act) { act = R.act.k; if (R.act.face) face = Math.atan2(R.act.face[0] - R.x, R.act.face[1] - R.z); }
+    // moving: walls in the city (it slides along them, and if it gets stuck far from you it pops back beside you)
     if (goal) {
       const dx = goal[0] - R.x, dz = goal[1] - R.z, d = Math.hypot(dx, dz); face = Math.atan2(dx, dz);
-      if (d > .02 && Math.abs(ang(face - R.yaw)) < .7) { const mv = Math.min(d, speed * dt); R.x += dx / d * mv; R.z += dz / d * mv; R.ph += mv * 3.6; R.walking = true; } else R.walking = d > .02;
+      if (d > .02 && (Math.abs(ang(face - R.yaw)) < .7 || speed > 3)) { const mv = Math.min(d, speed * dt), nx = R.x + dx / d * mv, nz = R.z + dz / d * mv;
+        if (room || aloft || rufOk(nx, nz)) { R.x = nx; R.z = nz; R.stuck = 0; } else if (rufOk(nx, R.z)) R.x = nx; else if (rufOk(R.x, nz)) R.z = nz; else R.stuck += dt;
+        R.ph += mv * 3.6; R.walking = true; } else R.walking = d > .02;
+      if (!room && (R.stuck > 1.5 && dYou > 5 || dYou > (aloft ? 45 : 22))) { R.stuck = 0; rufBeside(); }
     } else R.walking = false;
-    if (R.sit < .01) { const ox = R.x - RUF_BEAN[0], oz = R.z - (RUF_BEAN[1] + .12), od = Math.hypot(ox, oz), rr = .78; // the beanbag (centre -.9, -3.6) is solid
+    if (room && R.sit < .01) { const ox = R.x - RUF_BEAN[0], oz = R.z - (RUF_BEAN[1] + .12), od = Math.hypot(ox, oz), rr = .78; // the beanbag (centre -.9, -3.6) is solid
       if (od < rr) { const k2 = od > .001 ? rr / od : 0; R.x = RUF_BEAN[0] + (k2 ? ox * k2 : rr); R.z = RUF_BEAN[1] + .12 + oz * k2; } }
+    if (!room && !seat && act !== 'lie' && !R.walking && dYou < .75) { const dx = R.x - pos.x, dz = R.z - pos.z, d = Math.hypot(dx, dz) || 1; const nx = pos.x + dx / d * .8, nz = pos.z + dz / d * .8; if (rufOk(nx, nz)) { R.x = nx; R.z = nz; } }
     if (R.dance > 0 && !goal) face = toYou + Math.sin(R.dance * 2.2) * .9;
-    R.yaw += ang(face - R.yaw) * Math.min(1, dt * (R.dance ? 6 : 4));
+    // it copies you: standing close and facing it, your head turns are mirrored (and in the city, crouching and jumping)
+    let cpy = false; const fwdA = Math.atan2(-Math.sin(yaw), -Math.cos(yaw)), toR = Math.atan2(R.x - pos.x, R.z - pos.z);
+    if (!R.walking && !act && !seat && dYou < 3.4 && Math.abs(ang(fwdA - toR)) < .45 && R.dance <= 0 && R.sit < .01) { cpy = true; face = toYou; }
+    if (!seat) R.yaw += ang(face - R.yaw) * Math.min(1, dt * (R.dance ? 6 : 4));
     R.wk += ((R.walking ? 1 : 0) - R.wk) * Math.min(1, dt * 6);
     if (R.wave > 0) R.wave = Math.max(0, R.wave - dt);
     if (R.hop > 0) R.hop = Math.max(0, R.hop - dt);
-    // the pose: the hero's walk (legs and arms swing, a bob, the cape lifts), plus sitting, dancing, waving and the hop
+    if (cpy && !room && !reduce) { try { if (vy > 3 && !R.hop) R.hop = .7; } catch (e) {} }
+    const crouchMe = cpy && !room && (() => { try { return KIT.crouch || KIT.crouchK > .5; } catch (e) { return false; } })();
+    // the pose: the walk (legs and arms swing, a bob, the cape lifts), sitting, dancing, waving, the hop, and the activity on top
+    R.aw += ((act ? 1 : 0) - R.aw) * Math.min(1, dt * 5); if (act) R.pk = act;
+    const P = rufActPose(R.pk, R.act ? R.act.t : t, t, { sit: 0, lean: 0, rRx: null, lRx: null, rRz: null, lLz: null, hx: null, hy: null, hz: null, y: 0, legR: null, legL: null, lie: 0, swim: 0, crouch: 0, sign: 0, medal: 0, book: 0 });
+    const w = R.aw, L = (a2, b2) => b2 == null ? a2 : a2 + (b2 - a2) * w;
     const a = R.wk, s = Math.sin(R.ph) * a, wave = R.wave > 0 ? Math.min(1, (R.wv0 - R.wave) / .35) * Math.min(1, R.wave / .5) : 0, idle = reduce ? 0 : Math.sin(t * 1.6) * .06 * (1 - a);
-    const sit = R.sit > 0 ? Math.min(1, R.sit) : 0, dn = R.dance > 0 && !goal ? 1 : 0, beat = Math.sin(t * 8);
-    m.legR.rotation.x = s * .8 - sit * 1.45 + dn * beat * .25; m.legL.rotation.x = -s * .8 - sit * 1.45 - dn * beat * .25;
-    m.armR.rotation.x = -s * .7 + idle - sit * .5 + dn * (-2.6 + beat * .5); m.armL.rotation.x = s * .7 - idle - sit * .5 + dn * (-2.6 - beat * .5);
-    m.armR.rotation.z = -2.7 * wave + (wave ? Math.sin(t * 11) * .3 * wave : 0) - dn * .3; m.armL.rotation.z = dn * .3;
-    m.head.rotation.z = dn * Math.sin(t * 4) * .15;
+    const sit = Math.max(R.sit > 0 ? Math.min(1, R.sit) : 0, P.sit * w), dn = R.dance > 0 && !goal ? 1 : 0, beat = Math.sin(t * 8), cr = Math.max(P.crouch * w, crouchMe ? 1 : 0);
+    m.legR.rotation.x = L(s * .8 - sit * 1.45 - cr * 1.1 + dn * beat * .25, P.legR); m.legL.rotation.x = L(-s * .8 - sit * 1.45 - cr * 1.1 - dn * beat * .25, P.legL);
+    m.armR.rotation.x = L(-s * .7 + idle - sit * .5 + dn * (-2.6 + beat * .5), P.rRx); m.armL.rotation.x = L(s * .7 - idle - sit * .5 + dn * (-2.6 - beat * .5), P.lRx);
+    m.armR.rotation.z = L(-2.7 * wave + (wave ? Math.sin(t * 11) * .3 * wave : 0) - dn * .3, P.rRz); m.armL.rotation.z = L(dn * .3, P.lLz);
+    // head: mirrored when it copies you, otherwise the activity's
+    const hyC = cpy ? Math.max(-.9, Math.min(.9, -ang(fwdA - toR) * 2.2)) : 0, hxC = cpy ? Math.max(-.6, Math.min(.6, -pitch * .9)) : 0;
+    let hy0 = hyC; if (R.lookAt && R.waveCd > 12) hy0 = Math.max(-1, Math.min(1, ang(Math.atan2(R.lookAt[0] - R.x, R.lookAt[1] - R.z) - R.yaw)));
+    m.head.rotation.x = L(hxC, P.hx); m.head.rotation.y = L(hy0, P.hy); m.head.rotation.z = L(dn * Math.sin(t * 4) * .15, P.hz);
     if (m.cape) m.cape.rotation.x = .14 + a * .4 + sit * .5 + (reduce ? 0 : Math.sin(t * 1.3) * .05);
-    const k = R.pop < 1 ? 1 - Math.pow(1 - R.pop, 3) : 1, hopY = R.hop > 0 ? Math.sin((1.2 - R.hop) / 1.2 * Math.PI * 2) ** 2 * .25 : 0;
-    m.root.scale.set(RUF_S * k, RUF_S * k, RUF_S * k);
-    m.root.position.set(R.x, Math.abs(Math.cos(R.ph)) * a * .03 + sit * .07 + dn * Math.abs(beat) * .06 + hopY, R.z); m.root.rotation.y = R.yaw;
+    RP.sign.visible = P.sign * w > .5; RP.medal.visible = P.medal * w > .5; RP.book.visible = P.book * w > .5;
+    const k = R.pop < 1 ? 1 - Math.pow(1 - R.pop, 3) : 1, hopY = R.hop > 0 ? Math.sin((1.2 - R.hop) / 1.2 * Math.PI * 2) ** 2 * .25 : 0, hide = R.hide;
+    m.root.scale.setScalar(RUF_S * k * (1 - hide * .999));
+    m.root.visible = hide < .98;
+    m.root.rotation.set(P.lie * w ? -Math.PI / 2 * P.lie * w : P.lean * w + cr * .25, R.yaw, 0, 'YXZ');
+    m.root.position.set(R.x, y + Math.abs(Math.cos(R.ph)) * a * .03 + sit * .07 - cr * .32 + dn * Math.abs(beat) * .06 + hopY + P.y * w, R.z);
     // the speech bubble over its head
     if (R.bubT > 0) R.bubT -= dt;
-    const show = R.bubT > 0 && here && R.pop > .5;
-    if (show) { rufV.set(R.x, m.root.position.y + 34 * RUF_S, R.z).project(camera);
+    const show = R.bubT > 0 && R.pop > .5 && hide < .5;
+    if (show) { rufV.set(R.x, m.root.position.y + (P.lie * w > .5 ? 8 : 34) * RUF_S, R.z).project(camera);
       if (rufV.z < 1 && Math.abs(rufV.x) < 1.1 && Math.abs(rufV.y) < 1.1) { rufBub.style.left = ((rufV.x + 1) / 2 * innerWidth).toFixed(0) + 'px'; rufBub.style.top = ((1 - rufV.y) / 2 * innerHeight).toFixed(0) + 'px'; rufBub.classList.add('on'); } else rufBub.classList.remove('on'); }
     else rufBub.classList.remove('on');
   }
@@ -3269,7 +3581,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     toast.classList.remove('on'); sc.classList.add('on'); clearTimeout(sc._t); sc._t = setTimeout(() => sc.classList.remove('on'), 6000);
     [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .22, 'square', .05), i * 90));
   }
-  const LABELS = { paper2board: 'Emotions in a language model, with Sankar Balasubramanian: read the paper', logbook: 'Rayan\u2019s logbook', lairexit: 'Back upstairs', lairboard: 'The lair scoreboard', rackinfo: 'The weapon rack', telescope: 'Look through the telescope', hatch: 'Back downstairs', ladder: 'Climb to the rooftop', lift: 'Take the lift', window: 'The sky outside', counter: 'Visitors so far', speakers: 'Play lo-fi', portal: 'Through the moon gate: Mandalink world', meddoor: 'Take the lift',  medkiosk: 'Lobby kiosk', cbstart: 'The pager: Code Black', medlift: 'Take the lift', halePlaque: 'A plaque in the lobby', sfClock: 'The Clockmaker’s clock', medexit: 'Back to the room', optable: 'Lift the sheet', whiteboard: 'The whiteboard', swim: 'Swim corner', rusumm: 'Summon my character', rufig: 'Rayan’s character', reviews: 'My album reviews', shelfvinyl: 'On the shelf', alexa: 'Alexa', scratch: 'Scratch it', map: 'AgriBridge across India', apk: 'Download AgriBridge (Android)', chat: 'A walkie-talkie', builder: 'Play: block builder', switch: 'Light switch', radicals: 'Play: find the radical', screen: 'Use my laptop', crate: 'Dig through the crate', vaultbook: 'Pull the red book', wardrobe: 'Open the wardrobe', atticdoor: 'A cord hanging from the ceiling', sparelamp: 'The lamp', sparewin: 'The round window', sparebed: 'The mattress', attichome: 'Back downstairs', atticchair: 'An old armchair', attictrunk: 'An old trunk' };
+  const LABELS = { paper2board: 'Emotions in a language model, with Sankar Balasubramanian: read the paper', logbook: 'Rayan\u2019s logbook', lairexit: 'Back upstairs', lairboard: 'The lair scoreboard', rackinfo: 'The weapon rack', telescope: 'Look through the telescope', hatch: 'Back downstairs', ladder: 'Climb to the rooftop', lift: 'Take the lift', window: 'The sky outside', counter: 'Visitors so far', speakers: 'Play lo-fi', portal: 'Through the moon gate: Mandalink world', meddoor: 'Take the lift',  medkiosk: 'Lobby kiosk', cbstart: 'The pager: Code Black', medlift: 'Take the lift', halePlaque: 'A plaque in the lobby', sfClock: 'The Clockmaker’s clock', medexit: 'Back to the room', optable: 'Lift the sheet', whiteboard: 'The whiteboard', swim: 'Swim corner', rusumm: 'Call Blocky out', rufig: 'Blocky, Rayan’s character', rufbuild: 'The build corner', reviews: 'My album reviews', shelfvinyl: 'On the shelf', alexa: 'Alexa', scratch: 'Scratch it', map: 'AgriBridge across India', apk: 'Download AgriBridge (Android)', chat: 'A walkie-talkie', builder: 'Play: block builder', switch: 'Light switch', radicals: 'Play: find the radical', screen: 'Use my laptop', crate: 'Dig through the crate', vaultbook: 'Pull the red book', wardrobe: 'Open the wardrobe', atticdoor: 'A cord hanging from the ceiling', sparelamp: 'The lamp', sparewin: 'The round window', sparebed: 'The mattress', attichome: 'Back downstairs', atticchair: 'An old armchair', attictrunk: 'An old trunk' };
   // ---------- the season's trailer: a projector on the ceiling throws the season's poster onto the south wall ----------
   // Whichever season is running (or ?season=N) decides the poster and the trailer; clicking the picture plays that season's
   // video (seasons/sNN-trailer.mp4, which only downloads when someone presses play). The room is built before the season code,
@@ -7408,7 +7720,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
           <li><b>The music corner</b><span>His vinyl, album covers on the wall and album reviews</span></li>
           <li><b>Corkboard, trophy and medals</b><span>Highlights and awards</span></li>
           <li><b>The mailbox by the door</b><span>How to contact him</span></li>
-          <li><b>His Minecraft character</b><span>Its skin was made from his photo. It follows you round the room, tells you about whatever you click, sits on the beanbag, dances to records and texts you. The little figure on the shelf calls it out or sends it back</span></li></ul>
+          <li><b>${esc(blkNm())}, his Minecraft character</b><span>Its skin was made from his photo. It follows you round the room and out into the city, tells you about whatever you click, has errands of its own, guides the tour, builds on the mat in the corner by the whiteboard, and texts you. The little figure on the shelf calls it out or sends it back. Rename it from its phone contact or in Style</span></li></ul>
         <h4>Short on time?</h4><p>The <b>dock</b> along the bottom jumps straight to each section. <b>Simple version</b> (top right) is the same content as an ordinary web page, with his résumé.</p>
         <h4>Beyond the bedroom door</h4><p>Walk out of the room and you’re in a game version of Bangalore that Rayan built alongside the site. ${si ? `It runs in seasons, a new four-week story every month, and right now it’s Season ${si.n}, ${esc(si.name)}.` : 'It can also run in seasons, a new four-week story every month; they’re off until you turn them on (Settings, or the phone’s Season app).'} Take your phone from the desk before you go: ${fine ? 'it (M)' : 'it'} tells you what to do next, and the city has jobs, shops, homes to buy and things to find. None of it is needed to see his work; it’s there if you feel like playing.</p>
         <h4>Good to know</h4><p>Your progress is saved in this browser only. If you ever get lost, <b>Go home</b> (top right) brings you back to the room, and <b>Reduce effects</b> in Settings helps on slower phones and laptops.</p></div>`
@@ -7919,9 +8231,10 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   let lookTab = 'look';
   function renderLook(){
     const O = OUTFITS[look.outfit], hasS = typeof SSKIN !== 'undefined' && typeof ARS !== 'undefined', pet = petMenu();
-    const tabs = [['look', 'Look'], ...(hasS ? [['skins', 'Skins']] : []), ...(pet ? [['pet', 'Pet']] : [])];
+    const tabs = [['look', 'Look'], ...(hasS ? [['skins', 'Skins']] : []), ...(pet ? [['pet', 'Pet']] : []), ['buddy', 'Companion']];
     let body = '';
-    if (lookTab === 'skins' && hasS) {
+    if (lookTab === 'buddy') body = `<p class="psub">Rayan’s Minecraft character follows you round the room and the city. Its skin was made from his photo, and it keeps it whatever you wear. Give it a name: it only shows on this device.</p><div class="lkrow blkrow"><input type="text" maxlength="16" value="${esc(blkNm())}" aria-label="Your companion’s name" data-bnin><button type="button" class="tbtn" data-bn="set">Rename</button><button type="button" class="tbtn" data-bn="reset">Reset to Blocky</button></div>`;
+    else if (lookTab === 'skins' && hasS) {
       const got = Object.keys(SSKIN).filter(k => ARS.skins.includes(k)).length;
       body = `<p class="psub">Earned in the seasons. A skin goes over your own look; take it off any time. ${got} of ${Object.keys(SSKIN).length} earned.</p><div class="skgrid">`
         + `<button type="button" class="skcard${!ARS.wear ? ' on' : ''}" data-lk="wear" data-v=""><i style="background:linear-gradient(135deg,${SUITC[look.c1] || '#888'} 50%,${SUITC[look.c2] || '#444'} 50%)"></i><b>Your own clothes</b><small>${!ARS.wear ? '✓ Wearing' : 'Wear'}</small></button>`
@@ -7947,22 +8260,23 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   function openLook(){ closePause(); if (document.pointerLockElement) document.exitPointerLock(); mirror = true; renderLook(); lookEl.classList.add('on'); lookEl.querySelector('.close').focus(); }
   function closeLook(){ mirror = false; lookEl.classList.remove('on'); }
   lookEl.addEventListener('click', e => {
+    const bnb = e.target.closest('[data-bn]'); if (bnb) { const inp = lookEl.querySelector('[data-bnin]'), n = blkRename(bnb.dataset.bn === 'reset' ? '' : inp.value); if (!n) return say('That name won’t work. Try another.', 2200); tone(880, .06, 'sine', .03); renderLook(); return say(`It’s called ${n} now, on this device.`, 2200); }
     const pb = e.target.closest('[data-pet]'); if (pb) { setPet(pb.dataset.pet); tone(660, .1, 'sine', .04); return renderLook(); }
     const pm = e.target.closest('[data-petmode]'); if (pm) { PETX.home = pm.dataset.petmode === 'home'; petxSave(); tone(660, .1, 'sine', .04); say(PETX.home ? `${petName()} will stay home and wait for you.` : `${petName()} comes with you now.`, 2200); return renderLook(); }
     const lt = e.target.closest('[data-lktab]'); if (lt) { lookTab = lt.dataset.lktab; lookEl.scrollTop = 0; return renderLook(); }
     const b = e.target.closest('[data-lk]'); if (!b) return; const k = b.dataset.lk, v = b.dataset.v;
     if (k === 'close') return closeLook();
     if (k === 'wear') { try { arsWear(v); } catch (er) {} renderLook(); idleShown = undefined; tone(760, .06, 'sine', .03); return say(v ? `You’re wearing ${SSKIN[v].n}.` : 'Back in your own clothes.', 1600); }
-    if (k === 'var') { varSet(b.dataset.k, v); renderLook(); tone(760, .06, 'sine', .03); return say(`${SSKIN[b.dataset.k].n}: ${v ? SVAR[v].n + ' variant' : 'the original'}.`, 1600); }
+    if (k === 'var') { varSet(b.dataset.k, v); try { rufFit(); } catch (e) {} renderLook(); tone(760, .06, 'sine', .03); return say(`${SSKIN[b.dataset.k].n}: ${v ? SVAR[v].n + ' variant' : 'the original'}.`, 1600); }
     if (k === 'wsk') { wskSet(b.dataset.w, v); renderLook(); tone(900, .06, 'triangle', .03); return say(`${SSW[b.dataset.w].n}: ${v ? WSK[v].n + ' skin' : 'standard finish'}.`, 1600); }
     if (k === 'reset') look = Object.assign({}, LOOK0);
     else if (k === 'mask') look.mask = look.mask ? 0 : 1;
     else if (k === 'cape') look.cape = lookCols(look).cape ? 0 : 1;
-    else if (k === 'hair' || k === 'outfit') { look[k] = v; if (k === 'outfit') { look.cape = OUTFITS[v].cape ? 1 : 0; const d = OUTFIT_COLS[v]; if (d) { look.c1 = d[0]; look.c2 = d[1]; } } }
+    else if (k === 'hair' || k === 'outfit') { look[k] = v; if (k === 'outfit') { try { rufFit(); } catch (e) {} look.cape = OUTFITS[v].cape ? 1 : 0; const d = OUTFIT_COLS[v]; if (d) { look.c1 = d[0]; look.c2 = d[1]; } } }
     else look[k] = +v;
     saveLook(); renderLook(); idleShown = undefined; if (A) fightView(); tone(700, .05, 'sine', .03);
   });
-  lookEl.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeLook(); } });
+  lookEl.addEventListener('keydown', e => { if (e.target.matches && e.target.matches('[data-bnin]') && e.key !== 'Escape') { e.stopPropagation(); if (e.key === 'Enter') lookEl.querySelector('[data-bn="set"]').click(); return; } if (e.key === 'Escape') { e.stopPropagation(); closeLook(); } });
 
   // ======================= events: the fight engine for street bosses and season fights =======================
   // Real visitors who join the same event fight alongside you (or against you). Bots fill the empty spots.
@@ -8817,7 +9131,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
 .phtop{display:flex;align-items:center;gap:8px;padding:12px 16px 8px}.phtop b{flex:1;text-align:center;font:800 16px/1.2 ${DISPLAY}}.phtop span{font-weight:700;font-size:12px;width:48px}.phx{background:#2A2D33;color:#fff;border:0;border-radius:999px;width:32px;height:32px;cursor:pointer}
 .phbody{flex:1;overflow:auto;padding:4px 14px 12px;position:relative}.cardprev{display:block;font-style:normal;font-size:13px;opacity:.85;margin-top:8px;max-width:520px}.phtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px;border-top:1px solid #222}.phtabs button{background:#16181D;border:0;color:#C8CDD6;border-radius:12px;padding:7px 2px;font:700 11px/1.2 system-ui,sans-serif;cursor:pointer}.phtabs button.on{background:#FFC93C;color:#16181D}
 .phone canvas{width:100%;aspect-ratio:1;border-radius:14px;background:#2A2C30;touch-action:none;display:block}.phrow{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}.phrow button,.phcard button{background:#2A2D33;color:#fff;border:0;border-radius:999px;padding:7px 12px;font:700 12px/1.2 system-ui,sans-serif;cursor:pointer}.phrow button.y,.phcard button.y{background:#FFC93C;color:#16181D}.phrow button:disabled,.phcard button:disabled{opacity:.4;cursor:default}
-.phcard{background:#16181D;border-radius:14px;padding:10px 12px;margin:8px 0}.phcard b{display:block}.phcard small{color:#9AA3AD;display:block}.phleg{font-size:11px;color:#9AA3AD;display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px}.phleg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}`; document.head.appendChild(s); }
+.phcard{background:#16181D;border-radius:14px;padding:10px 12px;margin:8px 0}.blkname .fkbox{margin:6px 0 4px}.phcard b{display:block}.phcard small{color:#9AA3AD;display:block}.phleg{font-size:11px;color:#9AA3AD;display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px}.phleg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}`; document.head.appendChild(s); }
   const PH_TABS = [['map', 'Map'], ['season', 'Season'], ['story', 'Story'], ['jobs', 'Jobs'], ['upg', 'Upgrades'], ['contacts', 'Contacts'], ['rayan', 'Rayan'], ['camera', 'Camera'], ['home', ''], ['msgs', 'Messages'], ['feed', 'Flock'], ['weather', 'Weather'], ['bank', 'Bank'], ['homes', 'Homes'], ['settings', 'Settings'], ['notes', 'Notes'], ['calendar', 'Calendar'], ['photos', 'Photos'], ['explore', 'Explore'], ['lock', '']];
   phEl.querySelector('#phTabs').innerHTML = PH_TABS.map(([k, n]) => `<button type="button" data-t="${k}">${n}</button>`).join('');
   phEl.querySelector('#phTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) phShow(b.dataset.t); });
@@ -8842,7 +9156,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   try { Object.assign(PHX, JSON.parse(localStorage.getItem('ru-phone') || '{}')); } catch (e) {}
   ['th', 'rd', 'fl'].forEach(k => { if (!PHX[k] || typeof PHX[k] !== 'object' || Array.isArray(PHX[k])) PHX[k] = {}; }); ['lk', 'pp'].forEach(k => { if (!Array.isArray(PHX[k])) PHX[k] = []; });
   const phxSave = () => { try { const my = (PHX.my || []).slice(-30), pics = my.filter(q => q.img && String(q.img).startsWith('data:')); pics.slice(0, -6).forEach(q => q.img = null); localStorage.setItem('ru-phone', JSON.stringify({ th: PHX.th, rd: PHX.rd, lk: PHX.lk.slice(-200), pp: PHX.pp.slice(-60), fl: PHX.fl, bat: Math.round(PHX.bat), fo: PHX.fo, rp: (PHX.rp || []).slice(-100), my, ur: PHX.ur, ns: PHX.ns, calls: (PHX.calls || []).slice(-20), notes: (PHX.notes || []).slice(-30), roll: (PHX.roll || []).slice(-12), st: PHX.st, set: PHX.set, gear: PHX.gear, lastOpen: PHX.lastOpen })); } catch (e) {} };
-  const THREADS = { amma: ['Mum', '#C8462E'], unknown: ['+91 80 4417 1811', '#5A5E68'], sam: ['Sam', '#E8701A'], leo: ['Leo', '#3CB0A8'], devi: ['Inspector Reyes', '#3A5A7A'], bhaskar: ['Frank', '#2E7A6A'], lata: ['Rosa', '#B8862E'], velvet: ['V', '#5A1E4A'], blk: ['Blocky (my character)', '#4F7A3A'] };
+  const THREADS = { amma: ['Mum', '#C8462E'], unknown: ['+91 80 4417 1811', '#5A5E68'], sam: ['Sam', '#E8701A'], leo: ['Leo', '#3CB0A8'], devi: ['Inspector Reyes', '#3A5A7A'], bhaskar: ['Frank', '#2E7A6A'], lata: ['Rosa', '#B8862E'], velvet: ['V', '#5A1E4A'], blk: [blkNm(), '#4F7A3A'] };
   const nowS = () => Date.now();
   // a message arrives: stored, a banner shows if the phone isn't on that thread
   function phMsg(th, text, from){ if (!THREADS[th]) THREADS[th] = [from || th, '#5A5E68']; (PHX.th[th] = PHX.th[th] || []).push([from || THREADS[th][0], text, nowS(), 0]); phxSave(); if (!(phOpen() && PH.tab === 'msgs' && PHX.open === th)) phBanner('msgs', THREADS[th][0], text, th); else phShow('msgs'); }
@@ -8874,19 +9188,19 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // (five at most a visit), and a text when you find a secret away from the room. None of it is about seasons.
   const BLK_TX = ['Tip: press H (or open the menu) for a map of what everything in this room opens.', 'Why don’t I ever get lost? I always know which block I’m on.',
     'Tip: the laptop on the desk is RayanOS. There’s a terminal in it. Poke around.', 'Tip: put a record on. I dance. You’ve been warned.',
-    'Tip: in a hurry? The dock along the bottom jumps straight to each section.', 'Rayan made my skin from a photo of himself. I’m choosing to take that as a compliment.',
-    'Tip: Simple version, top right, is the whole site as a normal page, with the résumé.', 'Tip: the door leads out into a whole city. Take your phone.'];
+    'Tip: in a hurry? The dock along the bottom jumps straight to each section.', 'My skin was made from a photo of Rayan. I’m choosing to take that as a compliment.',
+    'Tip: Simple version, top right, is the whole site as a normal page, with the résumé.', 'Tip: the door leads out into a whole city. Take your phone. I’ll come.', 'Tip: click the mat in the corner by the whiteboard. I build.'];
   const BLK = { t: 0, n: 0, last: 0 };
   function blkTick(){
     if (!entered) return; const now = performance.now(); BLK.t += BLK.last ? Math.min(1, (now - BLK.last) / 1000) : 0; BLK.last = now; const F = PHX.fl; // on the real clock
-    if (!F.blk && BLK.t > 20) { F.blk = 1; phxSave(); phMsg('blk', 'Hi! It’s Rayan’s Minecraft character, the blocky one in your room. He made my skin from a photo of himself. Text me if you get stuck.'); BLK.t = 0; return; }
+    if (!F.blk && BLK.t > 20) { F.blk = 1; phxSave(); phMsg('blk', `Hi! ${rufIntro()}. I’m the blocky one in your room. Text me if you get stuck. You can rename me here too.`); BLK.t = 0; return; }
     if (F.blk && BLK.t > 240 && BLK.n < 5) { BLK.t = 0; BLK.n++; const i = (F.blkI || 0) % BLK_TX.length; F.blkI = i + 1; phxSave(); phMsg('blk', BLK_TX[i]); }
   }
   function blkSecret(t){ if (!entered) return; setTimeout(() => phMsg('blk', `Saw that. ${t}. ${found.size} of ${TOTAL}. Nice!`), 2500); }
   // Messages: type anything. Each contact answers in their own voice from what's actually going on (the season, the time,
   // where you are, the police, the flood), gives a hint if you ask what to do, and some of them tease what's coming.
   // Quick replies stay as suggestions above the box. txReply(th, text) is the whole brain; it's offline and canned, but big.
-  const REPLIES = { amma: ['On my way', 'I ate', 'Love you'], unknown: ['Who is this?', 'What’s coming?', 'What do I do?'], sam: ['wyd', 'any news?', 'what should I do'], devi: ['On it', 'Who else knows?'], bhaskar: ['How is everyone?', 'Thank you'], lata: ['Coming', 'Is Leo okay?'], velvet: ['Why are you helping me?', 'Thanks'], leo: ['You okay?', 'Thanks for the boat'], blk: ['Any tips?', 'Tell me a joke', 'Where are you?'] };
+  const REPLIES = { amma: ['On my way', 'I ate', 'Love you'], unknown: ['Who is this?', 'What’s coming?', 'What do I do?'], sam: ['wyd', 'any news?', 'what should I do'], devi: ['On it', 'Who else knows?'], bhaskar: ['How is everyone?', 'Thank you'], lata: ['Coming', 'Is Leo okay?'], velvet: ['Why are you helping me?', 'Thanks'], leo: ['You okay?', 'Thanks for the boat'], blk: ['Any tips?', 'Tell me a joke', 'Where are you?', 'What’s your name?'] };
   const ago = ts => { const m = Math.max(0, Math.round((nowS() - ts) / 6e4)); return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
   const txPick = (a, k) => a[Math.abs(k) % a.length];
   // what to do next, from the season's saved state (a hint, not a walkthrough)
@@ -8944,15 +9258,17 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       // Rayan's Minecraft character: friendly, a bit silly, and useful. Hints point at hidden extras in the room you haven't found;
       // it never talks about seasons unless they're on (n is 0 then, and tease/lore already fell through to '?')
       const hint = (() => { const h = RUF_HINTS.find(([q]) => !found.has(q)); return h ? h[2] + '.' : inWorld && n ? txHint().replace(/^./, c => c.toUpperCase()) + '.' : 'Press H for a map of what everything in the room opens.'; })();
-      const there = RUF.on ? (inWorld ? 'In the room, guarding the beanbag. Come back soon' : 'Right next to you. Look down') : 'On the shelf, pretending to be a figure. Click me and I’ll come out';
+      const there = RUF.away ? 'On the shelf. Sitting this season out. Water and blocks don’t mix' : RUF.on ? (RUF.place ? 'Right next to you. Look down' : 'Waiting for you. I’ll catch up') : 'On the shelf, pretending to be a figure. Click me and I’ll come out';
+      if (has(' name', 'rename', 'called')) return [`It’s ${blkNm()}. Tap Rename at the top of this chat to change it, or Reset to Blocky.`];
+      if (has('are you rayan', 'r u rayan', 'you rayan')) return ['No, I’m his Minecraft character. My skin was made from his photo, that’s all.'];
       return ({
         hi: ['Hi! 👋', 'Hey hey. Still blocky.'], how: ['Square. Same as always.', 'Great. I had a nap on the beanbag.'],
-        who: ['Rayan’s Minecraft character. He made my skin from a photo of himself, so technically I’m the better-looking one.'],
+        who: [`${rufIntro()}. I’m not Rayan, just his character. Technically the better-looking one.`],
         hint: [hint], tease: ['No spoilers. I don’t even know what’s in the next room.'], wyd: [RUF.on ? 'Following you. It’s my whole thing.' : 'Standing very still on the shelf. It’s harder than it looks.'],
         where: [there + '.'], food: ['I don’t eat. I do stare at the fridge in the city sometimes.'], love: ['❤️ Blocky love.'], thanks: ['Any time. I don’t go anywhere anyway.'],
         sorry: ['All good.'], bye: ['Bye! I’ll be on the shelf. Or behind you.'], cops: ['I’m a cube. I can’t bail you out. Pay at the green button.'],
         lore: [n ? 'Ask the unknown number. They know more than me. They know more than everyone.' : '?'],
-        fun: ['Why don’t I ever get lost? I always know which block I’m on.', 'Knock knock. Who’s there? A cube. A cube who? A cube-ious visitor. Sorry.', 'I tried to sit on the beanbag. It’s round. I am not. It went fine actually.', 'Rayan made my skin from his photo. If I look tired, blame him.'],
+        fun: ['Why don’t I ever get lost? I always know which block I’m on.', 'Knock knock. Who’s there? A cube. A cube who? A cube-ious visitor. Sorry.', 'I tried to sit on the beanbag. It’s round. I am not. It went fine actually.', 'My skin was made from Rayan’s photo. If I look tired, blame the photo.'],
         rude: ['Rude. I’m telling Rayan.'], home: ['I’ll be by the door. Well, near it.'], weather: ['It’s always the same weather on the shelf.'],
         q: ['Good question. Try clicking things in the room. I’ll tell you about them.', 'No idea. I’m mostly cape.'], any: ['Nice.', 'Same.', '🟫', 'Ok!']
       }[I] || ['Ok!']);
@@ -8972,7 +9288,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (th === 'amma') return [night ? 'Do you know what time it is? Where are you?' : `Hello? ${nm}? Finally, he picks up.`, heat ? 'Mrs Novak says there were police cars on our road. Tell me that wasn’t about you.' : 'I made your favourite. It’s getting cold while you run around.', inWorld ? 'Come home before dark, okay? And eat something that isn’t chips.' : 'You’re home? Then why are you calling me from the next room?', 'Okay. Love you. Bye bye bye.'];
     if (th === 'sam') return ['yooo you actually called. who calls anymore', 'ok listen. ' + (TEASE_SAM[n + 1] || 'nothing’s happening and it’s suspicious'), 'also if you’re stuck: ' + txHint(), 'anyway my mum’s yelling, gotta go. text me'];
     if (th === 'unknown') return ['…', 'You shouldn’t call this number.', TEASE_K[n + 1] || 'Not yet.', n ? 'Keep the scanner charged.' : 'Wrong number.'];
-    if (th === 'blk') return ['Hi! You actually called.', RUF.on ? 'I can hear you. You’re right there.' : 'I’m on the shelf. It’s very quiet up here.', 'Rayan says hi. Well, he would.', 'Ok, I’ll text you instead. Bye!'];
+    if (th === 'blk') return [`Hi! It’s ${blkNm()}. You actually called.`, RUF.away ? 'I’m on the shelf till the water’s gone. It’s very dry up here.' : RUF.on ? 'I can hear you. You’re right there.' : 'I’m on the shelf. It’s very quiet up here.', 'I’d pass you to Rayan, but I’m only his character.', 'Ok, I’ll text you instead. Bye!'];
     if (th === 'leo') return ['Hey. Dad said you might call.', 'I’m okay. Mostly sleeping. Still smell like seawater.', 'Thanks. For the ship. Seriously.'];
     if (th === 'bhaskar') return ['Frank.', 'Roof’s dry. Generators are holding.', 'Come by when you can. There’s tea.'];
     if (th === 'lata') return ['Rosa’s stall, who is it? Oh, it’s you!', 'Chai’s on. The good one, not the tourist one.', 'Come before the evening rush.'];
@@ -9008,9 +9324,10 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       B.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { PHX.open = b.dataset.th; phShow('msgs'); }); return; }
     PHX.th[th] = PHX.th[th] || []; PHX.rd[th] = PHX.th[th].length; phxSave(); phEl.querySelector('#phTitle').textContent = THREADS[th] ? THREADS[th][0] : th;
     const sug = REPLIES[th] || ['ok'];
-    B.innerHTML = `<div class="phchat">${PHX.th[th].map(m => `<p class="${m[3] ? 'me' : ''}">${esc(m[1])}<small>${ago(m[2])}</small></p>`).join('')}${PHX.typing === th ? '<p class="typing"><i></i><i></i><i></i></p>' : ''}</div>`
+    B.innerHTML = (th === 'blk' ? `<div class="phcard blkname"><small>Its name on this phone</small><div class="fkbox txbox"><input type="text" maxlength="16" value="${esc(blkNm())}" aria-label="Rename your blocky companion" data-blkname><button type="button" class="fkpost" data-blkset>Rename</button></div><button type="button" class="blkreset" data-blkreset>Reset to Blocky</button></div>` : '') + `<div class="phchat">${PHX.th[th].map(m => `<p class="${m[3] ? 'me' : ''}">${esc(m[1])}<small>${ago(m[2])}</small></p>`).join('')}${PHX.typing === th ? '<p class="typing"><i></i><i></i><i></i></p>' : ''}</div>`
       + `<div class="phrow phreply">${sug.map((q, i) => `<button type="button" data-rp="${i}">${esc(q)}</button>`).join('')}</div><div class="fkbox txbox"><input type="text" maxlength="200" placeholder="Message" aria-label="Message" data-txin><button type="button" class="fkpost" data-txsend>Send</button></div>`;
     B.scrollTop = B.scrollHeight;
+    if (th === 'blk') { const nIn = B.querySelector('[data-blkname]'), doN = v => { const n = blkRename(v); if (!n) { say('That name won’t work. Try another.', 2200); return; } tone(880, .06, 'sine', .03); phEl.querySelector('#phTitle').textContent = THREADS.blk[0]; say(`It’s called ${n} now, on this device.`, 2200); }; B.querySelector('[data-blkset]').onclick = () => doN(nIn.value); nIn.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') doN(nIn.value); }; B.querySelector('[data-blkreset]').onclick = () => { doN(''); nIn.value = BLK_NAME0; }; }
     const send = q => { q = String(q || '').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 200); if (!q) return; PHX.th[th].push(['You', q, nowS(), 1]); PHX.rd[th] = PHX.th[th].length; phxSave(); tone(988, .05, 'sine', .03);
       const opts = txReply(th, q), ans = String(opts[Math.floor(Math.random() * opts.length)] || '…').split('\n'); let d = 900 + Math.random() * 900; PHX.typing = th; phShow('msgs');
       ans.slice(0, 3).forEach((a, i) => { d += 600 + Math.min(2600, a.length * 35); setTimeout(() => { PHX.th[th].push([THREADS[th] ? THREADS[th][0] : th, a, nowS(), 0]); if (i === Math.min(ans.length, 3) - 1) PHX.typing = null; phxSave(); if (phOpen() && PH.tab === 'msgs' && PHX.open === th) { PHX.rd[th] = PHX.th[th].length; const v = B.querySelector('[data-txin]'), keep = v ? v.value : ''; phShow('msgs'); const v2 = B.querySelector('[data-txin]'); if (v2 && keep) v2.value = keep; } else phBanner('msgs', THREADS[th] ? THREADS[th][0] : th, a, th); }, d); }); };
@@ -10181,7 +10498,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   function arsGive(id){ if (!SSW[id] || ARS.own.includes(id)) return false; ARS.own.push(id); if (SSW[id].gun) { if (!ARS.gun) ARS.gun = id; } else if (!ARS.mel) ARS.mel = id; arsSave(); return true; }
   function arsSkin(id){ if (!SSKIN[id] || ARS.skins.includes(id)) return false; ARS.skins.push(id); arsSave(); return true; }
   function arsEquip(id){ if (!ARS.own.includes(id)) return; if (SSW[id].gun) ARS.gun = id; else ARS.mel = id; arsSave(); }
-  function arsWear(id){ ARS.wear = id && ARS.skins.includes(id) ? id : ''; arsSave(); }
+  function arsWear(id){ const was = ARS.wear; ARS.wear = id && ARS.skins.includes(id) ? id : ''; arsSave(); if (was !== ARS.wear) try { rufFit(); } catch (e) {} }
   // ---------- weapon skins: four colourways for every season weapon, as material changes on the same models ----------
   const WSK = {
     meteor: { n: 'Meteor', how: 'Beat the Salvager’s recovery drone to 10 Fallout fragments (Season 1).', col: '#FF7A2A', body: 0x18120F, glow: 0xFF8A2E, metal: .25, rough: .8, emi: 0xFF4A0A, emiI: .1 },
@@ -10452,6 +10769,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (gun) { const G = ssAmmo(ARS.gun), ft = EV.reload > 0 && EV.reloadW === ARS.gun ? '…' : `${SSW[ARS.gun].s}\n${G.mag}/${G.res}`; if (fb.textContent !== ft) fb.textContent = ft; fb.style.whiteSpace = 'pre-line'; }
     return `${KITW[w] ? KITW[w].n : 'Fists'}${A2 ? ` · ${EV.reload > 0 ? 'reloading…' : `${A2.mag}/${W.mag}`} · ${A2.res} spare` : ''}${fine ? ` · Q switch${A2 ? ' · R reload' : ''} · X or right-click to block` : ''}`; }
   function ssFightEnd(won){
+    try { rufFightEnd(won); } catch (e) {}
     const F = EV.st.ss, o = F.o; document.body.classList.remove('ssf'); EV.holdAtk = false; BL.lastWon = won;
     if (won) try { cashAdd(o.id === 'brawl' ? 150 : 1500, o.id === 'brawl' ? 'Someone in the crowd had money on you' : 'Fight won'); } catch (e) {}
     if (won && ARS.wear && SSKIN[ARS.wear]) try { const h = hourNow(); if (h >= 19 || h < 6) arsVar(ARS.wear, 'night'); if (!EV.tookDmg) setTimeout(() => arsVar(ARS.wear, 'ember'), 1800); } catch (e) {}
@@ -11999,7 +12317,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const qState = id => EXP.q[id] || 0;  // 0 not started, 1..n the step you're on (n+1 = go back to the giver), -1 done
   function expRefresh(){ EXP.quests.forEach(E => { const s = qState(E.Q.id); E.mk.forEach((m, i) => m.visible = s === i + 1); }); }
   function curioDone(E, quiet){ E.gl.visible = false; if (E.cu.id === 'birds' && EXP.birds) EXP.birds.forEach(b => b.visible = false); if (quiet) return;
-    EXP.found.push(E.cu.id); expSave(); const n = EXP.found.length; tone(988, .12, 'triangle', .04); setTimeout(() => tone(1319, .2, 'triangle', .04), 130);
+    EXP.found.push(E.cu.id); expSave(); try { rufMem(E.cu.n.replace(/^A /, 'a ').replace(/^The /, 'the ')); } catch (e) {} const n = EXP.found.length; tone(988, .12, 'triangle', .04); setTimeout(() => tone(1319, .2, 'triangle', .04), 130);
     try { cashAdd(250, `Curiosity: ${E.cu.n}`, true); } catch (e) {} say(`${E.cu.t}`, 6500); setTimeout(() => showCard(`CURIOSITY ${n} / ${CURIO.length}`, E.cu.n, n === CURIO.length ? 'You’ve found every one. Something about this city is listening.' : '+₹250. The Explore app on your phone keeps your notes.', 4200), 6800);
     try { PHX.notes = PHX.notes || []; PHX.notes.push({ t: `${E.cu.n}: ${E.cu.t}`, at: Date.now() }); phxSave(); } catch (e) {}
     if (n === CURIO.length) setTimeout(() => { try { cashAdd(3000, 'Every curiosity found'); phPost('bulletin', 'Bangalore Bulletin', 'Residents report odd things all over the city since the meteor: frost, a ringing payphone, a puddle full of stars. Experts say there’s nothing to worry about.'); } catch (e) {} }, 11000); }
@@ -13628,7 +13946,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const achEl = document.createElement('div'); achEl.className = 'achtoast'; achEl.setAttribute('aria-live', 'polite'); document.body.appendChild(achEl);
   function ach(id){
     if (achGot.includes(id)) return; const a = ACH.find(x => x[0] === id); if (!a) return; achGot.push(id); try { localStorage.setItem('ru-ach', JSON.stringify(achGot)); } catch (e) {}
-    if (achFirst) return; // things you'd already done before achievements existed don't all pop up at once
+    if (achFirst) return; try { rufMem(a[1]); } catch (e) {} // things you'd already done before achievements existed don't all pop up at once
     achEl.innerHTML = `<small>Achievement unlocked · ${achGot.length}/${ACH.length}</small><b>${esc(a[1])}</b><span>${esc(a[2])}</span>`; achEl.classList.remove('on'); void achEl.offsetWidth; achEl.classList.add('on');
     [659, 880, 1175].forEach((f, i) => setTimeout(() => tone(f, .18, 'triangle', .045), i * 90)); clearTimeout(ach.t); ach.t = setTimeout(() => achEl.classList.remove('on'), 4200);
   }
@@ -13676,6 +13994,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     // trot after you, keeping a polite distance
     let tx = pos.x + Math.sin(yaw) * 1.1 + Math.cos(yaw) * .6, tz = pos.z + Math.cos(yaw) * 1.1 - Math.sin(yaw) * .6;
     const sad = petSad(), wait = petDue() && petAtHome() && !A && !EV; if (wait) { const dp = inWorld && HOME.cur && HRM[HOME.cur] ? toLocal(HRM[HOME.cur].R.x + .8, HRM[HOME.cur].R.z + HRM[HOME.cur].R.d / 2 - .7) : !inWorld ? [doorPivot.position.x + .9, doorPivot.position.z - .7] : null; if (dp) { tx = dp[0]; tz = dp[1]; } }
+    if (!wait) { const fg = rufPetGoal(); if (fg) { tx = fg[0]; tz = fg[1]; } }
     const dx = tx - pet.x, dz = tz - pet.z, d = Math.hypot(dx, dz), aloft = inWorld && zone === 'blr' && (SW.on || SW.roof > 0) && !BL.lvl;
     if (d > (aloft ? 60 : 8)) { pet.x = tx; pet.z = tz; } else if (d > .3) { const sp = Math.min(d * 2.5, aloft ? 11 : sad ? 3.5 : 6) * dt; pet.x += dx / d * sp; pet.z += dz / d * sp; pet.g.rotation.y = Math.atan2(-dx, -dz); }
     const mv = d > .3 ? 1 : 0, t = now / 1000; pet.legs.forEach((l, i) => l.rotation.x = mv * Math.sin(t * 12 + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * .6); pet.tail.rotation.y = sad ? 0 : Math.sin(t * (mv ? 14 : wait ? 18 : 6)) * .5; pet.tail.rotation.x = sad ? .4 : -.6; pet.head.rotation.x = sad ? .35 : Math.sin(t * 2) * .05;
@@ -18937,7 +19256,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       if (u.mldoor) return { mldoor: true };
       if (u.questboard) return { questboard: true };
       if (u.hof) return { hof: true };
-      if (u.egg) return { egg: u.egg, o };
+      if (u.egg) return { egg: u.egg, o, pt: hit.point };
       if (u.section) return { section: u.section, o };
       if (u.door) return { door: true };
       o = o.parent;
@@ -18972,7 +19291,9 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (typeof p.egg === 'string' && p.egg.startsWith('lx:')) return lairLabel(p.egg.slice(3));
     if (p.egg === 'repair') return `Repair bench (${parts} part${parts === 1 ? '' : 's'}, ${junk ? junk.filter(q => q.broken).length : 0} broken)`;
     if (p.egg === 'loose') { const l = breach && breach.loose[p.o.userData.li]; return l ? `Fight ${l.def.name} to lock it back up` : null; }
-    if (p.egg === 'rusumm') return RUF.on ? 'Send my character back to the shelf' : 'Call my character out';
+    if (p.egg === 'rusumm') return RUF.away ? `${blkNm()} is sitting this season out` : RUF.on ? `Send ${blkNm()} back to the shelf` : `Call ${blkNm()} out`;
+    if (p.egg === 'rufig') return `${blkNm()}, Rayan’s Minecraft character`;
+    if (p.egg === 'rufbuild') return `Place a block in ${blkNm()}’s build corner`;
     if (p.egg === 'pod') { const d = BOSSES[p.o.userData.bi]; return escaped(d.id) ? `Broken pod: ${d.name} escaped` : `Open the pod: ${d.name}${beaten.has(d.id) ? ' (beaten)' : ''}`; }
     if (p.egg === 'rack') { const w = WEAPONS.find(x => x.id === p.o.userData.wid); const c = condition(w.id), pc = Math.round(c.d * 100) + '%' + (c.broken ? ', broken' : ''); return dustedWeapon(w.id) ? `${w.name}: dust` : inv.includes(w.id) ? `Hang ${w.name} back up` : `Take ${w.name} (${w.from}), ${pc}`; }
     if (p.egg) return LABELS[p.egg] || null;
@@ -19115,6 +19436,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (p.egg === 'swim') return flyTo(views.swim.pos.clone(), views.swim.look, () => { splash(); openPanel('swim'); });
     if (p.egg === 'rusumm') return rufSummon();
     if (p.egg === 'rufig') return rufPoke();
+    if (p.egg === 'rufbuild') { if (!RUF.on || RUF.away) rufBuild(p.pt); return; }
     if (p.egg === 'reviews') return rvFlipOpen();
     if (p.egg === 'shelfvinyl') return rvFlipOpen(VINYLS[p.o.userData.vi][0]);
     if (p.egg === 'spark') { [392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .25, 'sine', .04), i * 110)); return say('The First Spark: a whole universe, grown from seven memories you carried out of the Void.', 4600); }
@@ -19854,18 +20176,18 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   // each action is a pose (blended over the walk), sometimes a prop, and a line the first time you reach that part
   const lerp = (a, b, w) => a + (b - a) * w, sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
   const ACTS = {
-    paper:  { d: 4.2, line: 'My paper, with Sankar Balasubramanian 📖', p: (u, t) => ({ aRx: -1.25, aLx: -1.25, aRz: .32, aLz: -.32, hx: .38, book: 1 }) },
+    paper:  { d: 4.2, line: 'Rayan’s paper, with Sankar Balasubramanian 📖', p: (u, t) => ({ aRx: -1.25, aLx: -1.25, aRz: .32, aLz: -.32, hx: .38, book: 1 }) },
     agri:   { d: 4.2, line: 'AgriBridge, for farmers. Live in every Indian state 🌱', p: (u, t) => ({ brx: .32, aRx: -1.1 + Math.sin(t * 9) * .7, aLx: -.5, hx: .45, sprout: sm((u - .9) / 1.6) }) },
     mand:   { d: 4.2, line: '学 means “learn”. Mandalink’s on Android now', p: (u, t) => ({ aLx: -1.45 + Math.sin(t * 7) * .12, aLz: .25 + Math.cos(t * 7) * .12, hx: .1, zi: sm((u - .5) / 1.2) }) },
-    about:  { d: 3,   line: 'That’s me, in short 👋', p: (u, t) => ({ wave: 1 }) },
-    highlights: { d: 3.4, line: 'A few things I’m proud of', p: (u, t) => ({ jump: 1, aRz: -2.5, aLz: 2.5 }) },
+    about:  { d: 3,   line: 'That’s Rayan, in short 👋', p: (u, t) => ({ wave: 1 }) },
+    highlights: { d: 3.4, line: 'A few things he’s proud of', p: (u, t) => ({ jump: 1, aRz: -2.5, aLz: 2.5 }) },
     research: { d: 3.6, line: 'Two papers, both published 🤔', p: (u, t) => ({ aRx: -2.1, aRz: .55, hz: .22, hx: -.12 }) },
-    projects: { d: 4.4, line: 'I like building things', p: (u, t) => ({ aLx: -1.7 + Math.cos(t * 10) * .75, hx: .3, blocks: u }) },
-    medcon: { d: 3.4, line: 'I built the MedCon 2026 website 🎉', p: (u, t) => ({ jump: 1, aRz: -2.7 + Math.sin(t * 12) * .25, aLz: 2.7 - Math.sin(t * 12) * .25 }) },
+    projects: { d: 4.4, line: 'He likes building things. So do I', p: (u, t) => ({ aLx: -1.7 + Math.cos(t * 10) * .75, hx: .3, blocks: u }) },
+    medcon: { d: 3.4, line: 'He built the MedCon 2026 website 🎉', p: (u, t) => ({ jump: 1, aRz: -2.7 + Math.sin(t * 12) * .25, aLz: 2.7 - Math.sin(t * 12) * .25 }) },
     vault:  { d: 3.4, line: 'Ooh, what’s new?', p: (u, t) => ({ brx: .22, aRx: -2.55, aRz: .35, hx: -.15, hz: Math.sin(t * 3) * .15 }) },
-    sites:  { d: 3.2, line: 'My little sites live here', p: (u, t) => ({ aLz: 1.7, aLx: -.5, hz: -.15 }) },
-    room:   { d: 3.6, line: 'My room’s in there. Step in?', p: (u, t) => ({ aLz: 1.5 + Math.sin(t * 8) * .35, aLx: -.6, bounce: 1 }) },
-    contact: { d: 3.6, line: 'Say hi! You can write to me right here', p: (u, t) => ({ aRz: -2.6 + Math.sin(t * 10) * .4, aLz: 2.6 - Math.sin(t * 10 + 1) * .4 }) },
+    sites:  { d: 3.2, line: 'His little sites live here', p: (u, t) => ({ aLz: 1.7, aLx: -.5, hz: -.15 }) },
+    room:   { d: 3.6, line: 'His room’s in there. I live there too. Step in?', p: (u, t) => ({ aLz: 1.5 + Math.sin(t * 8) * .35, aLx: -.6, bounce: 1 }) },
+    contact: { d: 3.6, line: 'Say hi! You can write to him right here', p: (u, t) => ({ aRz: -2.6 + Math.sin(t * 10) * .4, aLz: 2.6 - Math.sin(t * 10 + 1) * .4 }) },
     end:    { d: 1e9, line: 'That’s everything. I’ll sit here a bit', p: (u, t) => ({ sit: 1, aRx: -.9, aLx: -.9 }) },
   };
   function pose(c, t){
@@ -19968,7 +20290,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) S.addEventListener('pointermove', e => { if (!R || follow) return; const q = cv.getBoundingClientRect(); R.tx = Math.max(-1, Math.min(1, (e.clientX - q.left - q.width / 2) / 500)); R.ty = Math.max(-1, Math.min(1, (e.clientY - q.top - q.height / 3) / 500)); }, { passive: true });
 
   // ---------- drag to turn; a click or tap gets a wave and a line ----------
-  const POKE = ['Hey! 👋', 'Wheee', 'Rayan loves Minecraft so much, I roam his whole site', 'My skin was made from Rayan’s photo', 'Drag me to spin me round'];
+  const POKE = ['Hey! 👋', 'Wheee', 'I’m Blocky. Rayan’s character, not Rayan', 'Rayan loves Minecraft so much, I roam his whole site', 'My skin was made from his photo', 'Drag me to spin me round'];
   let pk = 0;
   function poke(txt){
     if (!low()) C1.wave = C1.wv0 = 1.6;
@@ -19990,7 +20312,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   grab(el1, C1);
 
   // ---------- the speech bubble: typed lines, one after another ----------
-  const LINES = ['Hi, I’m Rayan 👋', 'I love Minecraft so much that my Minecraft character roams my whole site', 'I made this skin from a photo of me', 'I build AI tools and a Mandarin app', 'Drag me to spin me round'];
+  const LINES = ['I’m Blocky, Rayan’s Minecraft character. My skin was made from his photo', 'Rayan loves Minecraft so much that I roam his whole site', 'He builds AI tools and a Mandarin app. I mostly walk about', 'Drag me to spin me round'];
   let li = 0, timer = 0, typing = false, held = 0;
   const say = txt => { bub.textContent = txt; bub.classList.add('on'); };
   function sayFor(txt, ms){ clearTimeout(timer); clearTimeout(held); typing = false; say(txt);

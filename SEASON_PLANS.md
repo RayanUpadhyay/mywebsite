@@ -108,6 +108,11 @@ One idea runs through every season and every villain: **a debt**. Somebody alway
 | The unknown number: “Some cities are built. Some are placed.” | S11, the next-season riddle (`TEASE_K[12]`) | S12: the Architect places a city |
 | The Architect's planning-office notices: “Damaged? Register your home for rebuilding” | S9 to S11, on New Bangalore walls after each season's damage | S12: the register is the list he hands Prime |
 | The character's private joke in Part 1 (it calls the beanbag “the throne”) | S12 Part 1 | S12 Part 3: the one texting you calls it “the beanbag”. It's the copy |
+| You can rename the character on your phone or in Style (`ru-buddyname`), and the real one always uses your name for it | Built, for every visitor (outside the seasons) | S12 Part 3: the copy signs off as “Blocky” even if you renamed it. The Architect copied the figure, not what you call it. The second clue, next to the beanbag |
+| The shelf rule: in dangerous seasons the character goes back to the shelf before the danger and texts “I'll sit this one out. I'm on the shelf.” | S2 (built, seasons on only), then every dangerous season | S12 finale: its last text through the closing tear is the same line, “I’m on the shelf”, and this time it means it held the tear for you |
+| A Blackout text from the character that arrives twice, the second copy a few seconds late and word for word | S4, during the blackout (seasons on only) | S12: something was already listening on its line |
+| A Skyline photo on Flock: a blocky figure on a sky-district ledge. The character: “Not me. I was on the shelf all day.” | S10, a Flock post and its text reply (seasons on only) | S12: the copy had been made before the tear opened |
+| Its tip texts skip a week in S11, then resume as if nothing happened; asked, it says “What gap?” | S11 (seasons on only) | S12 Part 4: the week the Architect took its pattern |
 | The real character, sealed in the tower's foundation block | S12 Part 3 (a block that won't break, and taps back) | S12 Part 4: the twist |
 | Ssera's mothership in the Far Range | S7 trace | S13: the Splinter is still on board |
 | A half-built suit under a dust sheet on the garage ramp, wings folded, with "needs a power cell" on a note | S6 to S8 (add it to the garage once the boost pack and the Kite exist) | S13: the Kestrel, finished with a Vashk power cell, and your first flight |
@@ -870,7 +875,7 @@ Three seasons in a row, New Bangalore has been broken and nobody has fixed it: V
 **The cast**
 - **The Architect (villain, original):** New Bangalore's chief planner, in a grey site coat with a pencil behind his ear and a tablet full of half-approved permits. He watched the city get wrecked season after season and decided the problem was the material. Blocks don't rot, don't sag and don't need a network; when one breaks, you put another in. So he opened a tear onto a world made of them, and he's rebuilding New Bangalore in its image, a home at a time, for free. Every rebuilt home goes on his register. The register goes to Prime, because a city of blocks is the easiest kind to count, and to collect. He is Prime's governor of homes, and he thinks that's a fair price for a roof that never leaks.
   - He never explains this in a speech. The register is shown (Part 3), and his one line about it comes in the finale, when you ask why: *“You can count blocks. Nobody ever counted us.”*
-- **Rayan's Minecraft character (ally, then the twist):** the blocky figure from your shelf, its skin made from a photo of Rayan. It comes through the tear first, before any patch of blocks reaches the street, and it's on your side from the first scene. It knows the blocky world, texts you all season, and fights beside you. It doesn't explain where it's from; it says “Rayan sent me”, and won't say more. It's never called a Keeper, and isn't one.
+- **Blocky, Rayan's Minecraft character (ally, then the twist):** the blocky figure from your shelf, its skin made from a photo of Rayan. It's called Blocky unless you've renamed it, and it isn't Rayan: it talks in its own voice. It comes through the tear first, before any patch of blocks reaches the street, and it's on your side from the first scene. It knows the blocky world, texts you all season, and fights beside you. It doesn't explain where it's from; it says “Rayan sent me”, and won't say more. It's never called a Keeper, and isn't one.
 - **The Surveyor (lieutenant, original):** the Architect's site manager, with a measuring staff and a crew of creatures that pull up whatever you've built.
 - **The Keeper of New Bangalore (S10):** she's the one who hears the beacon at the end.
 
@@ -894,7 +899,13 @@ Three seasons in a row, New Bangalore has been broken and nobody has fixed it: V
 ### How it plays
 - **The block placer (kept):** place a block where you're looking (stairs, bridges, walls, cover) and break one with a few hits. You carry a limited stack, refilled from patches and broken creatures. It works on any surface in New Bangalore, and the blocks you place fade after a while outside the season.
 - **Block patches:** areas of the map that have turned to blocks. They grow over the season, and anything in them (cars, stalls, lamp posts) becomes a block version of itself.
-- **Your character as an ally:** it follows you in the city and fights beside you in Part 2 (it can be knocked down, and gets back up after a moment). In Part 3 the copy fights beside you instead, a little worse, which is the only clue in a fight.
+- **Your character as an ally:** it follows you in the city and fights beside you in Part 2: it places cover, throws blocks and holds swarmers back. It's never shown hurt and never dies; when a hit would land, it's pulled back through the tear for a moment and steps out again a few seconds later, a little dusty. In Part 3 the copy fights beside you instead, a little worse, which is the only clue in a fight.
+- **Its role, Part by Part:**
+  - Part 1: it finds you on the roof, shows you how to break and pick up blocks, and calls the beanbag “the throne” when you're back in the apartment.
+  - Part 2: it fights beside you, reads the patches for you (it can feel where a source is), and texts the way to each one.
+  - Part 3: halfway up the tower the texts change hands. The copy writes the same way, with two slips: it calls the throne “the beanbag”, and it signs off as “Blocky” even if you renamed it. In fights it hides a beat too long.
+  - Part 4: the copy is the first phase of the finale. The real one, freed from the foundation block, holds the tear from the far side and is the last thing you hear from.
+- **What it never does:** explain where it's from beyond “Rayan sent me”, give a speech, or speak as Rayan.
 - **Creatures:** stone golems and cube swarmers are original, made only of plain blocks in the season's palette.
 - **Not Minecraft's:** naming Minecraft and using a blocky look is fine, but there are no copied Minecraft mobs, characters, textures, sounds or music. The blocks are plain colours with a simple bevel, the creatures are the season's own, and the sound is the season's own.
 
@@ -902,7 +913,7 @@ Three seasons in a row, New Bangalore has been broken and nobody has fixed it: V
 - **Tool:** the block placer.
 - **Skins** (each with Night and Ember variants, like every season skin):
   - Blocky You: finish the story;
-  - Tear Walker: the challenge, clear a Part without Rayan's character being knocked down;
+  - Tear Walker: the challenge, clear a Part without your character being pulled back through the tear;
   - Architect's Coat: beat the Architect in the finale.
 - **Left on the map:** a frozen block district in the Mids, rebuilt halfway and stopped, which you can climb and place blocks in for good.
 
@@ -1067,12 +1078,17 @@ Rayan's Minecraft character (its skin made from his photo, `downloads/avatar/`) 
 **Built:**
 - In the simple view's hero: it walks about, turns when you drag it, and follows you down the page.
 - In the room: a figure on the shelf calls it out or sends it back. It follows you round the bedroom, sits on the beanbag when you stand still, dances while a record plays, walks over to whatever you click and says a line about it, nudges you towards hidden extras you haven't found, and cheers when you find one.
-- On the phone: it's a contact (Blocky), texts tips and jokes, and answers when you text it.
+- On the phone: it's a contact (Blocky), texts tips and jokes, and answers when you text it. You can rename it from its thread or from Style › Companion (`ru-buddyname`, 16 characters, “Reset to Blocky”); the simple view always says Blocky.
+- In the room, with a life of its own: errands to the shelf, the desk, the window and the build corner (it may ignore you until you click it or something else). It types at the desk while RayanOS is open, flops into the beanbag when a record starts and then dances, flips through the reviews notebook, looks out of the window at night and naps on the bed or beanbag late. It walks ahead on the Tour and the Start here flight and points at each stop, reacts to what you click (excited at the AgriBridge map, a bow at the moon gate, trying on the swim medals), turns its head with yours when you stand facing it, and holds up a “Nice fit!” sign when you change your outfit or skin. It places blocks in the build corner where you click (they stay for the visit), and it remembers returning visitors and the last thing they found (`ru-buddy-mem`).
+- In the city: it comes out with you and walks beside you, waves at passers-by, waits at crossings, rides in the passenger seat, runs along the street under you while you swing or stand on a roof, stops at shop windows and jogs to catch up, leads you to your pin and waits there, nudges you towards curiosities you haven't found, poses in photo mode, splashes in the tower pool and naps on your home's bed at night. In fights it's an ally: it throws blocks from behind cover and cheers, and ducks out of sight when things get rough. It never dies and is never shown hurt.
+- With the pet: it plays fetch and helps with walks when one is due.
+
+**The shelf rule (seasons on only):** in a dangerous season it goes back to the shelf before the danger arrives and texts “I'll sit this one out. I'm on the shelf.” The figure stays there until the season ends. Built for Season 2 (the flood). Where it goes in later seasons (plan only, until those seasons have files):
+- Season 1 and 3: it comes along; nothing there is a flood or a collapse.
+- Season 4 (Blackout) and Season 5 (The Eruption): back to your bedroom shelf.
+- Season 6 to 8: the shelf in your room; in any season set in Prime's world (S8), the shelf it's sent back to is in your room in Bangalore, and it texts from there.
+- The New Bangalore seasons (S9 to S15): the shelf in the Mids apartment. In S12 it's the other way round: it leaves the shelf first.
 
 **Later (not built yet):**
-- **City sidekick:** it follows you into Bangalore, like the pets (`petStep`): running along the street while you swing, waiting outside shops.
 - **Hidden RayanOS terminal commands:** `summon`, `dance` and `wave` on the room's laptop, unlisted in `help` and documented in README's Secrets section.
-- **Photo mode:** pose with it (a wave, a dance, a sit); the photos land in the phone's Photos app (`PHX.roll`).
-- **First-visit guide:** it narrates the first-visit flight (`START`), or stands by the Help menu and points at it.
 - **The lair:** a Blocky You case in the suit gallery (`lxSuits`) once the skin is earned in Season 12.
-- **Optional ally in fights:** in street brawls and scrapper camps, a toggle to have it fight beside you (it gets knocked down and back up, like Season 12's Part 2).
