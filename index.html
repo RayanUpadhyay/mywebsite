@@ -2725,6 +2725,15 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // the pet: fetch now and then, and keeping it company when a walk is due
   const RUF_FETCH = { on: false, ph: 0, t: 0, b: null, from: null, to: null };
   function rufPetGoal(){ const F = RUF_FETCH; if (!F.on || !pet) return null; if (F.ph === 1 || F.ph === 2) return F.to; if (F.ph === 3) return [RUF.x, RUF.z]; return null; }
+  // playing with the pet: fetch, or it goes over and pets it (R.pat)
+  function rufPlayPet(R, sc){ if (!pet || !pet.g || pet.g.parent !== sc) return; if (Math.random() < .5) return rufFetchStart(R, sc); if (Math.hypot(pet.x - R.x, pet.z - R.z) < 9) R.pat = { t: 9, done: 0 }; }
+  // its side of the pat: walk up beside the pet, crouch and pet it
+  function rufPatGoal(R, dt, room){
+    const p = pet; if (!p || !p.g.parent) { R.pat = null; return null; } R.pat.t -= dt; if (R.pat.t <= 0) { R.pat = null; return null; }
+    const a = Math.atan2(R.x - p.x, R.z - p.z); let gx = p.x + Math.sin(a) * .55, gz = p.z + Math.cos(a) * .55; if (room) [gx, gz] = rufClamp(gx, gz);
+    if (!R.pat.done) { if (Math.hypot(gx - R.x, gz - R.z) < .2 || R.stuck > .5) { R.pat.done = 2.6; if (petPat('blocky')) setTimeout(() => rufSay([`Good ${petName()}`, `Who’s soft? ${petName()} is`, 'Best pet. Don’t tell the other pets'][Math.random() * 3 | 0], 2200), 300); } return { goal: [gx, gz] }; }
+    R.pat.done -= dt; if (R.pat.done <= 0) R.pat = null; return { face: Math.atan2(p.x - R.x, p.z - R.z), act: 'pat' };
+  }
   function rufFetchStart(R, sc){
     if (!pet || !pet.g || pet.g.parent !== sc || !RP.ball) return; const F = RUF_FETCH, fx = Math.sin(R.yaw), fz = Math.cos(R.yaw);
     let to = [R.x + fx * 3.2, R.z + fz * 3.2]; if (R.place === 'room') to = rufClamp(to[0], to[1]); else if (!rufOk(to[0], to[1])) return;
@@ -2790,6 +2799,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       case 'cross': return Object.assign(P, { hy: s(u / 1.6 * Math.PI * 2) * .8 });
       case 'photo': return Object.assign(P, { rRz: -2.4, rRx: -.2, lLz: .45, lRx: .35, hz: .16, lean: -.05 });
       case 'look': return Object.assign(P, { rRx: .3, lRx: .3, hx: .05, hy: s(t * .6) * .2 });
+      case 'pat': return Object.assign(P, { crouch: 1, lean: .35, rRx: -1.15 + s(t * 6) * .3, lRx: -.3, hx: .4 });
     }
     return P;
   }
@@ -2855,6 +2865,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
           goal = rufClamp(doorPivot.position.x - .6, doorPivot.position.z - 1.1); speed = 1.6; if (Math.hypot(goal[0] - R.x, goal[1] - R.z) < .1) goal = null;
           if (!R.petSaid) { R.petSaid = true; setTimeout(() => rufSay(`${petName()} needs a walk. I’ll come too`, 3200), 1200); }
         } else if (RUF_FETCH.on) { face = Math.atan2(RUF_FETCH.to[0] - R.x, RUF_FETCH.to[1] - R.z); }
+        else if (R.pat) { const q = rufPatGoal(R, dt, true); if (q) { if (q.goal) { goal = q.goal; speed = 1.8; } else { face = q.face; act = q.act; } } }
         else if (err) {
           // an errand of its own: it ignores you for a bit (until you click it or something)
           goal = err[0]; speed = 1.4; if (Math.hypot(goal[0] - R.x, goal[1] - R.z) < .08) { goal = null; face = Math.atan2(err[1][0] - R.x, err[1][1] - R.z); act = err[2]; if ((R.err.t -= dt) <= 0) { R.err = null; R.errT = 35 + Math.random() * 35; } }
@@ -2869,7 +2880,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
           if (R.still < .2 && dYou > 2.2) R.sit = 0;
         } else if (dYou > 1.7) { const k = 1.15 / dYou; goal = [px + (R.x - px) * k, pz + (R.z - pz) * k]; speed = Math.min(2.6, .9 + dYou * .45); }
         // the hints, the errands and fetch start from following
-        const free = R.mode === 'follow' && R.sit === 0 && !playing && !tv && !R.err && !rufRos() && !rufFlip() && !photoOn && R.fitT <= 0 && !RUF_FETCH.on;
+        const free = R.mode === 'follow' && R.sit === 0 && !playing && !tv && !R.err && !rufRos() && !rufFlip() && !photoOn && R.fitT <= 0 && !RUF_FETCH.on && !R.pat;
         if (free && (R.hintT -= dt) <= 0) {
           R.hintT = 75;
           const h = RUF_HINTS.find(([k2, e]) => !found.has(k2) && (R.hintN[k2] || 0) < 2 && rufEgg(e));
@@ -2877,7 +2888,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
         } else if (free && (R.errT -= dt) <= 0) {
           const ks = R.night ? ['window', 'window', 'shelf', 'build'] : ['shelf', 'desk', 'window', 'build']; R.err = { k: ks[Math.random() * ks.length | 0], t: RUF_ERR.shelf[3] };
           R.err.t = RUF_ERR[R.err.k][3];
-        } else if (free && R.still > 5 && (R.petT -= dt) <= 0) { R.petT = 55; rufFetchStart(R, sc); }
+        } else if (free && R.still > 5 && (R.petT -= dt) <= 0) { R.petT = 55; rufPlayPet(R, sc); }
         if (!playing) R.dance = 0;
         if (!keepSit && R.sit > 0 && R.sit < 1.5) R.sit = 0;
       } else {
@@ -2906,6 +2917,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
           const e = R.err; e.t -= dt; goal = e.at; speed = 3; if (Math.hypot(e.at[0] - R.x, e.at[1] - R.z) < .3) { goal = null; face = Math.atan2(e.face[0] - R.x, e.face[1] - R.z); act = e.act; if (!e.said && e.line) { e.said = 1; rufSay(e.line, 3200); } }
           if (e.t <= 0 || dYou > 26) R.err = null;
         } else if (RUF_FETCH.on) face = Math.atan2(RUF_FETCH.to[0] - R.x, RUF_FETCH.to[1] - R.z);
+        else if (R.pat) { const q = rufPatGoal(R, dt, false); if (q) { if (q.goal) { goal = q.goal; speed = 2.4; } else { face = q.face; act = q.act; } } }
         else if (R.night && R.still > 14 && BL.lvl) {
           // night in one of your homes: a nap on the bed
           let bed = null; try { Object.keys(HRM).forEach(id => { const H = HRM[id]; if (H.L === BL.lvl && !H.R.mansion) { const RR = H.R, bw = RR.villa || RR.lake ? 1.8 : 1.1; bed = toLocal(RR.x - RR.w / 2 + .3 + bw / 2, RR.z - RR.d / 2 + 1.15); } }); } catch (e) {}
@@ -2920,12 +2932,12 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
         if (!(R.still > 14 && R.night && BL.lvl)) R.napOn = false;
         if (!wp) { R.wpSaid = null; R.wpWait = false; }
         // errands start from following on foot: a curiosity you haven't found, a shop window, or fetch with the pet
-        const free = !DRV.on && !ev && !aloft && !wp && !photoOn && !R.err && R.fitT <= 0 && zone === 'blr' && !BL.lvl && !RUF_FETCH.on;
+        const free = !DRV.on && !ev && !aloft && !wp && !photoOn && !R.err && R.fitT <= 0 && zone === 'blr' && !BL.lvl && !RUF_FETCH.on && !R.pat;
         if (free && (R.curT -= dt) <= 0) { R.curT = 90; try { const C = EXP.curios.filter(E => E.gl.visible).map(E => { const [lx, lz] = toLocal(E.at[0], E.at[1]); return [lx, lz, Math.hypot(lx - pos.x, lz - pos.z)]; }).filter(q => q[2] < 60).sort((p1, p2) => p1[2] - p2[2])[0];
           if (C) { const dx = C[0] - pos.x, dz = C[1] - pos.z, d = Math.hypot(dx, dz) || 1, at = [C[0] - dx / d * 3, C[1] - dz / d * 3]; if (rufOk(at[0], at[1])) R.err = { at, face: [C[0], C[1]], act: 'point', t: 9, line: 'Something odd over here. Come and see' }; } } catch (e) {} }
         else if (free && (R.shopT -= dt) <= 0) { R.shopT = 70; try { const S = PL.list.filter(q => q.id && q.id.startsWith('shop-') && q.view).map(q => { const [lx, lz] = toLocal(q.view.x, q.view.z); return [lx, lz, q.view.yaw, Math.hypot(lx - R.x, lz - R.z), q.name]; }).filter(q => q[3] < 22).sort((p1, p2) => p1[3] - p2[3])[0];
           if (S) { const ix = -Math.sin(S[2]), iz = -Math.cos(S[2]), at = [S[0] - ix * 3.4, S[1] - iz * 3.4]; if (rufOk(at[0], at[1])) R.err = { at, face: [S[0], S[1]], act: 'look', t: 7, line: Math.random() < .5 ? `Ooh, ${S[4]}` : '' }; } } catch (e) {} }
-        else if (free && R.still > 5 && (R.petT -= dt) <= 0) { R.petT = 55; rufFetchStart(R, sc); }
+        else if (free && R.still > 5 && (R.petT -= dt) <= 0) { R.petT = 55; rufPlayPet(R, sc); }
         // the pet's walk: it notices when one's due, and when it's done
         try { if (pet && petK !== 'none') { const due = petDue(); if (due && !R.walkSaid) { R.walkSaid = true; setTimeout(() => rufSay(`Walk time for ${petName()}. I’ll keep it company`, 3000), 1500); } if (!due && R.walkSaid) { R.walkSaid = false; rufSay(`Walk done. ${petName()} looks happier`, 2800); } } } catch (e) {}
       }
@@ -7774,8 +7786,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
         <h4>Short on time?</h4><p>The <b>dock</b> along the bottom jumps straight to each section. <b>Simple version</b> (top right) is the same content as an ordinary web page, with his résumé.</p>
         <h4>Beyond the bedroom door</h4><p>Walk out of the room and you’re in a game version of Bangalore that Rayan built alongside the site. ${si ? `It runs in seasons, a new four-week story every month, and right now it’s Season ${si.n}, ${esc(si.name)}.` : 'It can also run in seasons, a new four-week story every month; they’re off until you turn them on (Settings, or the phone’s Season app).'} Take your phone from the desk before you go: ${fine ? 'it (M)' : 'it'} tells you what to do next, and the city has jobs, shops, homes to buy and things to find. None of it is needed to see his work; it’s there if you feel like playing.</p>
         <h4>Good to know</h4><p>Your progress is saved in this browser only. If you ever get lost, <b>Go home</b> (top right) brings you back to the room, and <b>Reduce effects</b> in Settings helps on slower phones and laptops.</p></div>`
-      + `<h3>Controls</h3><p class="psub">${fine ? 'Keyboard and mouse.' : 'On a touch screen.'} ${fine ? 'Press H any time to come back here.' : 'Menu, then Help, brings you back here.'}</p>${(fine ? [['W A S D', 'Walk (arrow keys work too)'], ['Drag', 'Look around (click to lock the mouse)'], ['Shift', 'Run · nitro in a fast car'], ['Space', 'Jump'], ['C', 'Crouch · dive under water'], ['E', 'Talk, use a counter, get in a car, climb a ladder'], ['Click', 'Use whatever you point at: doors, dots, the laptop'], ['F', 'Punch · the season’s tool'], ['Click / right-click', 'In a fight: attack · block'], ['Q · R', 'Swap gun and melee · reload'], ['Tab', 'Weapon wheel: hold, point at a weapon, let go'], ['0–9 · mouse wheel', 'Pick a weapon from your bar (0 puts it away)'], ['V', 'First or third person · chase camera when driving'], ['M', 'Phone'], ['N', 'Scanner (Season 1)'], ['B', 'Pay bail, in a cell'], ['H', 'This help: the controls and a guide'], ['Esc', 'Menu, or close what’s open']]
-          : [['Left stick', 'Walk'], ['Drag', 'Look around'], ['Tap', 'Use whatever you tap: doors, dots, the laptop'], ['Buttons', 'Jump, Phone, Style and the menu stay on screen; Punch, Fire, Swing, Scan and Nitro appear when they’re useful'], ['⚔', 'Weapon wheel: tap a weapon, or Hands to put it away'], ['Two fingers', 'Never needed: everything has a button']]).map(([k, t]) => `<div class="pctl"><kbd>${k}</kbd><span>${t}</span></div>`).join('')}`;
+      + `<h3>Controls</h3><p class="psub">${fine ? 'Keyboard and mouse.' : 'On a touch screen.'} ${fine ? 'Press H any time to come back here.' : 'Menu, then Help, brings you back here.'}</p>${(fine ? [['W A S D', 'Walk (arrow keys work too)'], ['Drag', 'Look around (click to lock the mouse)'], ['Shift', 'Run · nitro in a fast car'], ['Space', 'Jump'], ['C', 'Crouch · dive under water'], ['E', 'Talk, use a counter, get in a car, climb a ladder'], ['G', 'Pet your pet when it’s close (or click it; from further away it comes over)'], ['Click', 'Use whatever you point at: doors, dots, the laptop'], ['F', 'Punch · the season’s tool'], ['Click / right-click', 'In a fight: attack · block'], ['Q · R', 'Swap gun and melee · reload'], ['Tab', 'Weapon wheel: hold, point at a weapon, let go'], ['0–9 · mouse wheel', 'Pick a weapon from your bar (0 puts it away)'], ['V', 'First or third person · chase camera when driving'], ['M', 'Phone'], ['N', 'Scanner (Season 1)'], ['B', 'Pay bail, in a cell'], ['H', 'This help: the controls and a guide'], ['Esc', 'Menu, or close what’s open']]
+          : [['Left stick', 'Walk'], ['Drag', 'Look around'], ['Tap', 'Use whatever you tap: doors, dots, the laptop'], ['Buttons', 'Jump, Phone, Style and the menu stay on screen; Punch, Fire, Swing, Scan, Nitro and Pet appear when they’re useful'], ['Tap your pet', 'Pet it (from further away it comes over first)'], ['⚔', 'Weapon wheel: tap a weapon, or Hands to put it away'], ['Two fingers', 'Never needed: everything has a button']]).map(([k, t]) => `<div class="pctl"><kbd>${k}</kbd><span>${t}</span></div>`).join('')}`;
     else body = pRow('Seasons', seasonsOn() ? 'On: a new four-week story every month changes the city, the room and the site. Turning them off puts everything back (the page reloads); your progress is kept.' : 'Off. Turn them on for a new four-week story every month. Until you do, nothing about the site changes.', 'seasons', seasonsOn() ? 'On' : 'Off')
       + pRow('Reduce effects', 'No dust or screen shake, no shadows, lower resolution. For slower laptops and phones.', 'fx', lowFx ? 'On' : 'Off')
       + pRow('Fancy city graphics', 'Bloom, colour grading, haze and sun shadows in Bangalore. Prettier, much heavier.', 'fancy', fancyFx ? 'On' : 'Off')
@@ -14029,31 +14041,132 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (PETX.walkT >= 60) { PETX.walkT = 0; PETX.last = Date.now(); petxSave(); say(`${petName()} had a proper walk. ${petK === 'goose' ? 'She' : 'He'} looks very pleased with ${petK === 'goose' ? 'herself' : 'himself'}.`, 3200); tone(784, .12, 'triangle', .04); }
   }
   function makePet(k){
-    const g = new THREE.Group(), legs = [], s = k === 'lockjaw' ? 1.5 : k === 'goose' ? .75 : 1;
+    // the body lives in an inner group (inn), so it can sit, lie down or roll over without moving the pet itself
+    const g = new THREE.Group(), inn = new THREE.Group(), legs = [], s = k === 'lockjaw' ? 1.5 : k === 'goose' ? .75 : 1; g.add(inn); g.userData.egg = 'petpat';
     const fur = mat(k === 'krypto' ? 0xF4F2EE : k === 'goose' ? 0xE89A3C : 0x7A6A55, { roughness: .9 }), dark = mat(0x16181D);
-    const body = box(.28 * s, .22 * s, .5 * s, fur, 0, .32 * s, 0, g); const head = new THREE.Group(); head.position.set(0, .48 * s, -.3 * s); g.add(head);
+    box(.28 * s, .22 * s, .5 * s, fur, 0, .32 * s, 0, inn); const head = new THREE.Group(); head.position.set(0, .48 * s, -.3 * s); inn.add(head);
     box(.24 * s, .2 * s, .22 * s, fur, 0, 0, 0, head); box(.12 * s, .1 * s, .12 * s, fur, 0, -.04 * s, -.14 * s, head); box(.05 * s, .04 * s, .03 * s, dark, 0, -.01 * s, -.2 * s, head);
     [-1, 1].forEach(x => { sph(.025 * s, dark, x * .06 * s, .04 * s, -.11 * s, head); const ear = k === 'goose' ? new THREE.Mesh(new THREE.ConeGeometry(.05 * s, .1 * s, 4), fur) : new THREE.Mesh(new THREE.BoxGeometry(.06 * s, .1 * s, .03 * s), fur); ear.position.set(x * .08 * s, .13 * s, 0); head.add(ear); });
-    [[-.09, -.17], [.09, -.17], [-.09, .17], [.09, .17]].forEach(([x, z]) => { const l = box(.07 * s, .22 * s, .07 * s, fur, x * s, .11 * s, z * s, g); legs.push(l); });
-    const tail = box(.04 * s, .04 * s, .22 * s, fur, 0, .4 * s, .32 * s, g); tail.rotation.x = -.6;
-    if (k === 'krypto') { const collar = box(.26, .04, .05, mat(0x1E8A5A), 0, .44, -.22, g); collar.rotation.x = .3; }
+    [[-.09, -.17], [.09, -.17], [-.09, .17], [.09, .17]].forEach(([x, z]) => { const l = box(.07 * s, .22 * s, .07 * s, fur, x * s, .11 * s, z * s, inn); legs.push(l); });
+    const tail = box(.04 * s, .04 * s, .22 * s, fur, 0, .4 * s, .32 * s, inn); tail.rotation.x = -.6;
+    if (k === 'krypto') { const collar = box(.26, .04, .05, mat(0x1E8A5A), 0, .44, -.22, inn); collar.rotation.x = .3; }
     if (k === 'lockjaw') box(.22 * s, .05 * s, .05 * s, mat(0x8A2A2A), 0, -.12 * s, -.05 * s, head);
-    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.noPick = true; } });
-    return { g, legs, head, tail, s, x: pos.x + 1, z: pos.z + 1 };
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    // a bigger invisible box round it, so it's easy to click or tap
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(.7 * s, .8 * s, 1 * s), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = .35 * s; hit.castShadow = false; g.add(hit);
+    return { g, inn, legs, head, tail, s, x: pos.x + 1, z: pos.z + 1, ry: 0, mv: false, st: 'look', stT: 2, side: Math.random() < .5 ? -1 : 1, anc: null, wander: null, youSp: 0, patT: 0, come: 0, hearts: [], q: { rx: 0, rz: 0, py: 0, lf: 0, lb: 0, hx: 0, hy: 0, hz: 0, tx: -.6 } };
   }
-  function setPet(k){ petK = k; try { localStorage.setItem('ru-pet', k); } catch (e) {} if (pet) { if (pet.g.parent) pet.g.parent.remove(pet.g); disposeDeep(pet.g); pet = null; } if (k !== 'none') pet = makePet(k); }
+  function setPet(k){ petK = k; try { localStorage.setItem('ru-pet', k); } catch (e) {} if (pet) { if (pet.g.parent) pet.g.parent.remove(pet.g); disposeDeep(pet.g); pet.hearts.forEach(h => h.parent && h.parent.remove(h)); pet = null; } if (k !== 'none') pet = makePet(k); }
+  // petting: you (click it, the Pet button or G) or Blocky. A dog rolls over for a belly rub, Mango leans in and purrs, Bruno leans on you
+  let petHeartTex = null;
+  function petHearts(){
+    if (!pet || !pet.g.parent) return;
+    if (!petHeartTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#FF5C7A'; x.font = '52px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('♥', 32, 36); petHeartTex = new THREE.CanvasTexture(c); }
+    for (let i = 0; i < 3; i++) { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: petHeartTex, transparent: true, depthWrite: false })); h.scale.setScalar(.22); h.userData = { t: -i * .25, x: pet.x + (Math.random() - .5) * .4, z: pet.z + (Math.random() - .5) * .4, y: pet.g.position.y + .55 * pet.s, noPick: true }; h.visible = false; pet.g.parent.add(h); pet.hearts.push(h); }
+  }
+  function petPat(by){
+    if (!pet || !pet.g.parent || pet.patT > .6 || !entered) return false;
+    const n = petName(), she = petK === 'goose', d = Math.hypot(pet.x - pos.x, pet.z - pos.z);
+    // too far away for you to reach: it's called over first, and the petting happens when it gets to you
+    if (by === 'you' && d > 2.2 && !A && !EV && !DRV.on) { pet.come = 5; pet.st = 'walk'; tone(660, .07, 'sine', .03); setTimeout(() => tone(880, .09, 'sine', .03), 110); say(`You call ${n} over.`, 1600); return true; }
+    pet.patT = 2.6; pet.mv = false; pet.come = 0; pet.st = 'pat'; pet.stT = 2.6; petHearts();
+    if (petK === 'goose') [0, 260, 520].forEach(t => setTimeout(() => tone(62, .32, 'triangle', .035), t)); else { tone(520, .06, 'triangle', .03); setTimeout(() => tone(620, .08, 'triangle', .03), 120); }
+    if (by === 'you') {
+      const line = petK === 'krypto' ? `${n} flops onto his back for a belly rub.` : she ? `${n} leans into your hand and purrs.` : `${n} leans his whole weight against your legs.`;
+      say(petSad() ? `${line} Then looks at the door. A walk would help more.` : line, 2600);
+      try { if (RUF.on && RUF.place && !RUF.pat && Math.hypot(RUF.x - pet.x, RUF.z - pet.z) < 5 && Math.random() < .4) setTimeout(() => rufSay(['My turn next', `${n} likes you best. Don’t tell me`, 'Can I have a go?'][Math.random() * 3 | 0], 2200), 900); } catch (e) {}
+    }
+    return true;
+  }
+  const petBtn = document.createElement('button'); petBtn.type = 'button'; petBtn.className = 'btn alt petbtn'; petBtn.hidden = true; document.body.appendChild(petBtn);
+  { const st = document.createElement('style'); st.textContent = '.petbtn{position:fixed;left:50%;bottom:calc(196px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;max-width:calc(100% - 32px)}@media (pointer:coarse){.petbtn{bottom:calc(248px + env(safe-area-inset-bottom,0px))!important}}'; document.head.appendChild(st); }
+  petBtn.addEventListener('click', e => { e.stopPropagation(); petPat('you'); });
+  addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.key.toLowerCase() !== 'g' || petBtn.hidden) return; if (inWorld && (zone === 'mc' || zone === 'sp')) return; petPat('you'); });
+  // poses: each a set of targets the pet eases towards (inn tilt, legs, head, tail)
+  function petPose(st, P, t, mvAmt){
+    const s = Math.sin, dog = petK === 'krypto', Q = { rx: 0, rz: 0, py: 0, lf: 0, lb: 0, hx: 0, hy: 0, hz: 0, tx: -.6, wag: .5, ws: 6, kick: 0 };
+    if (mvAmt) Object.assign(Q, { wag: .45, ws: 12 });
+    switch (st) {
+      case 'sit': Object.assign(Q, { rx: .45, py: -.05, lf: -.45, lb: -1.2, hx: -.35, tx: -.1, wag: .35, ws: 5 }); break;
+      case 'lie': Object.assign(Q, { py: -.14, lf: -1.45, lb: 1.45, hx: .12, tx: .25, wag: .2, ws: 3 }); break;
+      case 'sleep': Object.assign(Q, { py: -.15, lf: -1.45, lb: 1.45, hx: .5, hz: .2, tx: .3, wag: 0 }); break;
+      case 'loaf': Object.assign(Q, { py: -.17, lf: 0, lb: 0, hx: .05, tx: .3, wag: .15, ws: 2 }); break;
+      case 'scratch': Object.assign(Q, { rx: .45, py: -.05, lf: -.45, lb: -1.2, hx: -.2, hz: .35, kick: s(t * 32) * .7, wag: .1 }); break;
+      case 'groom': Object.assign(Q, { rx: .45, py: -.05, lf: -.45, lb: -1.2, hx: .75 + s(t * 9) * .12, hy: .55, wag: .15, ws: 2 }); break;
+      case 'bow': Object.assign(Q, { rx: -.35, lf: -.9, hx: -.25, tx: -1.1, wag: .7, ws: 18 }); break;
+      case 'stretch': Object.assign(Q, { rx: -.3, lf: -1, lb: .4, hx: -.3, tx: -1, wag: .15, ws: 2 }); break;
+      case 'roll': Object.assign(Q, { rz: 2.9, py: .06, lf: s(t * 10) * .5, lb: s(t * 10 + 1) * .5, hx: -.2, wag: .8, ws: 16 }); break;
+      case 'look': Object.assign(Q, { hx: -.35, hz: s(t * 1.2) * .25, tx: -.9, wag: .65, ws: 15 }); break;
+      case 'sniff': Object.assign(Q, { hx: .55, hy: s(t * 3) * .35, wag: .5, ws: 9 }); break;
+      case 'pat': if (dog && !reduce) Object.assign(Q, { rz: 2.9, py: .06, lf: s(t * 10) * .5, lb: s(t * 10 + 1) * .5, hx: -.2, wag: .9, ws: 18 });
+        else if (petK === 'goose') Object.assign(Q, { rx: .45, py: -.05, lf: -.45, lb: -1.2, hx: -.45, hz: .35, tx: -1.2, wag: .25, ws: 3 });
+        else Object.assign(Q, { rx: .45, py: -.05, lf: -.45, lb: -1.2, rz: .22, hx: -.4, wag: .8, ws: 14 }); break;
+    }
+    return Q;
+  }
+  const PET_IDLE = { krypto: ['sit', 'sit', 'lie', 'sniff', 'sniff', 'scratch', 'look', 'chase', 'bow', 'roll'], goose: ['sit', 'loaf', 'loaf', 'lie', 'groom', 'groom', 'look', 'stretch', 'sniff'], lockjaw: ['sit', 'lie', 'lie', 'look', 'sniff', 'scratch', 'sleep'] };
   function petStep(dt, now){
-    if (!pet) return; try { petWalkStep(dt); } catch (e) {} const sc = inWorld ? sceneOf() : scene; if (!sc || zone === 'void' || zone === 'collapse' || (PETX.home && !petAtHome())) { if (pet.g.parent) pet.g.parent.remove(pet.g); return; }
-    if (pet.g.parent !== sc) { if (pet.g.parent) pet.g.parent.remove(pet.g); sc.add(pet.g); pet.x = pos.x + 1; pet.z = pos.z + 1; }
-    // trot after you, keeping a polite distance
-    let tx = pos.x + Math.sin(yaw) * 1.1 + Math.cos(yaw) * .6, tz = pos.z + Math.cos(yaw) * 1.1 - Math.sin(yaw) * .6;
-    const sad = petSad(), wait = petDue() && petAtHome() && !A && !EV; if (wait) { const dp = inWorld && HOME.cur && HRM[HOME.cur] ? toLocal(HRM[HOME.cur].R.x + .8, HRM[HOME.cur].R.z + HRM[HOME.cur].R.d / 2 - .7) : !inWorld ? [doorPivot.position.x + .9, doorPivot.position.z - .7] : null; if (dp) { tx = dp[0]; tz = dp[1]; } }
-    if (!wait) { const fg = rufPetGoal(); if (fg) { tx = fg[0]; tz = fg[1]; } }
-    const dx = tx - pet.x, dz = tz - pet.z, d = Math.hypot(dx, dz), aloft = inWorld && zone === 'blr' && (SW.on || SW.roof > 0) && !BL.lvl;
-    if (d > (aloft ? 60 : 8)) { pet.x = tx; pet.z = tz; } else if (d > .3) { const sp = Math.min(d * 2.5, aloft ? 11 : sad ? 3.5 : 6) * dt; pet.x += dx / d * sp; pet.z += dz / d * sp; pet.g.rotation.y = Math.atan2(-dx, -dz); }
-    const mv = d > .3 ? 1 : 0, t = now / 1000; pet.legs.forEach((l, i) => l.rotation.x = mv * Math.sin(t * 12 + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * .6); pet.tail.rotation.y = sad ? 0 : Math.sin(t * (mv ? 14 : wait ? 18 : 6)) * .5; pet.tail.rotation.x = sad ? .4 : -.6; pet.head.rotation.x = sad ? .35 : Math.sin(t * 2) * .05;
-    if (!mv) pet.g.rotation.y = wait ? Math.atan2(-(pos.x - pet.x), -(pos.z - pet.z)) : pet.g.rotation.y;
-    pet.g.position.set(pet.x, (inWorld && !aloft ? pos.y - 1.6 : 0) + (petK === 'krypto' && mv && !aloft ? .3 + Math.sin(t * 3) * .1 : 0), pet.z); pet.g.visible = !(inWorld && !tpv && Math.hypot(pet.x - pos.x, pet.z - pos.z) < .4);
+    if (!pet) return; try { petWalkStep(dt); } catch (e) {} const sc = inWorld ? sceneOf() : scene; if (!sc || zone === 'void' || zone === 'collapse' || (PETX.home && !petAtHome())) { if (pet.g.parent) pet.g.parent.remove(pet.g); petBtn.hidden = true; return; }
+    const P = pet, t = now / 1000, ang = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+    if (P.g.parent !== sc) { if (P.g.parent) P.g.parent.remove(P.g); sc.add(P.g); P.x = pos.x + 1; P.z = pos.z + 1; P.anc = null; P.st = 'look'; P.stT = 2; P.mv = false; }
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    // how fast you're moving (smoothed): it walks with you, and settles when you stop
+    const sp0 = P.lx == null ? 0 : Math.hypot(pos.x - P.lx, pos.z - P.lz) / Math.max(dt, 1e-3); P.lx = pos.x; P.lz = pos.z; P.youSp += (Math.min(sp0, 20) - P.youSp) * Math.min(1, dt * 4);
+    const sad = petSad(), wait = petDue() && petAtHome() && !A && !EV, aloft = inWorld && zone === 'blr' && (SW.on || SW.roof > 0) && !BL.lvl, fg = wait ? null : rufPetGoal();
+    const okAt = (x, z) => { try { return !inWorld ? true : zone === 'blr' ? blrValid(x, z) : valid(x, z); } catch (e) { return true; } };
+    const clampR = (x, z) => !inWorld ? rufClamp(x, z) : [x, z];
+    let tx = P.x, tz = P.z, busy = true;
+    if (P.patT > 0) { P.patT -= dt; if (P.patT <= 0) { P.st = 'look'; P.stT = 1.5; } }
+    else if (wait) { const dp = inWorld && HOME.cur && HRM[HOME.cur] ? toLocal(HRM[HOME.cur].R.x + .8, HRM[HOME.cur].R.z + HRM[HOME.cur].R.d / 2 - .7) : !inWorld ? [doorPivot.position.x + .9, doorPivot.position.z - .7] : null; if (dp) { tx = dp[0]; tz = dp[1]; } P.st = 'sit'; }
+    else if (fg) { tx = fg[0]; tz = fg[1]; P.st = 'walk'; }
+    else if (aloft) { tx = pos.x + fx * .8; tz = pos.z + fz * .8; P.st = 'walk'; }
+    else if (P.come > 0) { P.come -= dt; [tx, tz] = clampR(pos.x + fx * .95, pos.z + fz * .95); if (Math.hypot(tx - P.x, tz - P.z) < .3) { P.come = 0; petPat('you'); } }
+    else {
+      busy = false;
+      // ahead of you and a little to one side, so you can see it in first person; the spot only moves once you've walked or turned a fair bit
+      const ahead = 2.9, moving = P.youSp > .7, so = innerWidth > innerHeight ? .75 : .25; // a tall phone screen sees less to the sides
+      if (moving || !P.anc || Math.hypot(P.anc[2] - pos.x, P.anc[3] - pos.z) > 1.4 || Math.abs(ang(yaw - P.anc[4])) > .9) {
+        let [ax, az] = clampR(pos.x + fx * ahead + rx * P.side * so, pos.z + fz * ahead + rz * P.side * so);
+        if (!okAt(ax, az)) { [ax, az] = clampR(pos.x + rx * P.side * 1.1, pos.z + rz * P.side * 1.1); if (!okAt(ax, az)) { ax = pos.x - fx * 1.1; az = pos.z - fz * 1.1; } }
+        P.anc = [ax, az, pos.x, pos.z, yaw]; if (moving) { P.wander = null; if (P.st !== 'walk') { P.st = 'walk'; P.stT = 1.5; } }
+      }
+      tx = P.anc[0]; tz = P.anc[1];
+      // standing about: it picks something to do every few seconds
+      if (!moving && !P.mv && (P.stT -= dt) <= 0) {
+        const night = (() => { try { const h = hourNow(); return h >= 22 || h < 6; } catch (e) { return false; } })();
+        let L = PET_IDLE[petK] || PET_IDLE.krypto; if (night) L = L.concat(['sleep', 'sleep', 'lie']); if (sad) L = ['lie', 'lie', 'sit', 'sleep'];
+        let nx = L[Math.random() * L.length | 0]; if (reduce && (nx === 'chase' || nx === 'roll')) nx = 'sit'; if (nx === P.st && nx !== 'sniff') nx = 'look';
+        P.st = nx; P.stT = nx === 'sleep' ? 12 + Math.random() * 8 : nx === 'chase' ? 2.2 : nx === 'scratch' ? 1.8 : 3.5 + Math.random() * 4;
+        if (nx === 'sniff') { const a = Math.random() * Math.PI * 2, r = .5 + Math.random() * 1; const w = clampR(P.anc[0] + Math.cos(a) * r, P.anc[1] + Math.sin(a) * r); P.wander = okAt(w[0], w[1]) ? w : null; } else P.wander = null;
+        if (nx === 'look' && petK === 'krypto' && Math.random() < .3) { tone(330, .07, 'square', .02); setTimeout(() => tone(300, .08, 'square', .02), 140); }
+      }
+      if (P.wander) { tx = P.wander[0]; tz = P.wander[1]; }
+    }
+    // moving, with a dead zone so it doesn't keep shuffling about
+    const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz), slow = P.st === 'sniff';
+    if (d > (aloft ? 60 : 9)) { P.x = tx; P.z = tz; P.mv = false; }
+    if (!P.mv && P.patT <= 0 && d > (busy || slow ? .25 : .75)) { P.mv = true; if (!busy && !slow) P.st = 'walk'; }
+    if (P.mv && d < .12) { P.mv = false; if (P.st === 'walk') { P.st = 'look'; P.stT = 1.5 + Math.random() * 2; } }
+    let spd = 0;
+    if (P.mv) { spd = aloft ? 11 : d > 3.5 ? (sad ? 3.5 : 6.2) : slow ? .6 : Math.max(.9, Math.min(sad ? 2 : 3.4, d * 1.5)); const st = Math.min(d, spd * dt); P.x += dx / d * st; P.z += dz / d * st; P.ry += ang(Math.atan2(-dx, -dz) - P.ry) * Math.min(1, dt * 10); }
+    else if (P.st === 'chase' && !reduce) P.ry += dt * 7;
+    else if (P.st !== 'sniff' && P.st !== 'sleep' && P.st !== 'groom') P.ry += ang(Math.atan2(-(pos.x - P.x), -(pos.z - P.z)) - P.ry) * Math.min(1, dt * 4);
+    // the pose, eased
+    const Q = petPose(P.mv ? (slow ? 'sniff' : 'walk') : P.st, P, t, P.mv ? 1 : 0), q = P.q, k = Math.min(1, dt * 7);
+    if (sad) { Q.wag = 0; Q.hx += .35; Q.tx = .4; }
+    ['rx', 'rz', 'py', 'lf', 'lb', 'hx', 'hy', 'hz', 'tx'].forEach(n => { q[n] += (Q[n] - q[n]) * k; });
+    const gait = P.mv ? Math.sin(t * (5 + spd * 1.6)) * Math.min(.7, .25 + spd * .1) : 0;
+    P.inn.rotation.set(q.rx, 0, q.rz); P.inn.position.y = q.py * P.s;
+    P.legs[0].rotation.x = q.lf + gait; P.legs[1].rotation.x = q.lf - gait; P.legs[2].rotation.x = q.lb - gait + Q.kick; P.legs[3].rotation.x = q.lb + gait;
+    P.head.rotation.set(q.hx, q.hy, q.hz); P.tail.rotation.x = q.tx; P.tail.rotation.y = reduce ? 0 : Math.sin(t * Q.ws) * Q.wag;
+    if (P.st === 'sleep' && !P.mv) P.inn.scale.set(1, 1 + Math.sin(t * 1.4) * .03, 1); else P.inn.scale.set(1, 1, 1);
+    P.g.rotation.y = P.ry;
+    P.g.position.set(P.x, inWorld && !aloft ? pos.y - 1.6 : 0, P.z); P.g.visible = !(inWorld && !tpv && Math.hypot(P.x - pos.x, P.z - pos.z) < .4);
+    // hearts after a pat
+    for (let i = P.hearts.length - 1; i >= 0; i--) { const h = P.hearts[i], u = h.userData; u.t += dt; if (u.t < 0) continue; h.visible = true; h.position.set(u.x, u.y + u.t * .55, u.z); h.material.opacity = Math.max(0, 1 - u.t / 1.3); if (u.t > 1.3) { h.parent && h.parent.remove(h); h.material.dispose(); P.hearts.splice(i, 1); } }
+    // the Pet button, when it's close by
+    const near = entered && P.g.visible && Math.hypot(P.x - pos.x, P.z - pos.z) < 1.9 && !A && !EV && !DRV.on && !photoOn && !aloft && P.patT <= 0 && !document.body.classList.contains('cine') && (typeof taBtn === 'undefined' || taBtn.hidden);
+    if (near === petBtn.hidden) { petBtn.hidden = !near; if (near) petBtn.textContent = `🐾 Pet ${petName()}${fine ? ' (G)' : ''}`; }
     // helping out in a fight
     if ((petBite -= dt) <= 0) { petBite = petK === 'lockjaw' ? 2.2 : 3;
       if (A && !A.over && A.boss && A.boss.hp > 0) { const n = petK === 'lockjaw' ? 8 : 5; A.boss.hp -= n; A.boss.flash = .08; A.nums.push({ x: A.boss.x, y: A.boss.y - 30, v: n, life: .8 }); tone(700, .05, 'square', .02, 400); }
@@ -19347,6 +19460,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (p.egg === 'loose') { const l = breach && breach.loose[p.o.userData.li]; return l ? `Fight ${l.def.name} to lock it back up` : null; }
     if (p.egg === 'rusumm') return RUF.away ? `${blkNm()} is sitting this season out` : RUF.on ? `Send ${blkNm()} back to the shelf` : `Call ${blkNm()} out`;
     if (p.egg === 'rufig') return `${blkNm()}, Rayan’s Minecraft character`;
+    if (p.egg === 'petpat') return Math.hypot(pet.x - pos.x, pet.z - pos.z) > 2.2 ? `Call ${petName()} over for a pat` : `Pet ${petName()}`;
     if (p.egg === 'rufbuild') return `Place a block in ${blkNm()}’s build corner`;
     if (p.egg === 'pod') { const d = BOSSES[p.o.userData.bi]; return escaped(d.id) ? `Broken pod: ${d.name} escaped` : `Open the pod: ${d.name}${beaten.has(d.id) ? ' (beaten)' : ''}`; }
     if (p.egg === 'rack') { const w = WEAPONS.find(x => x.id === p.o.userData.wid); const c = condition(w.id), pc = Math.round(c.d * 100) + '%' + (c.broken ? ', broken' : ''); return dustedWeapon(w.id) ? `${w.name}: dust` : inv.includes(w.id) ? `Hang ${w.name} back up` : `Take ${w.name} (${w.from}), ${pc}`; }
@@ -19400,6 +19514,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (!p) return;
     if (p.door) return entered ? (inWorld ? null : roomDoor()) : enter();
     if (!entered) return;
+    if (p.egg === 'petpat') { petPat('you'); return; }
     if (!inWorld) try { rufGuide(p); } catch (e) {}
     if (p.egg === 'upbench') return openBench();
     if (typeof p.egg === 'string' && p.egg.startsWith('clue:')) { const c = activeClues().find(q => 'clue:' + q.id === p.egg); if (c) grabClue(c); return; }
