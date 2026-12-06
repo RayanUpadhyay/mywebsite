@@ -1839,6 +1839,8 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
 
 <script>
 // Three.js r128 is loaded once, on demand, by whichever needs it first: the room, or the simple view hero's 3D character
+// what this browser had saved before this visit, read once at load: Blocky's "welcome back" goes by this, not by what this visit has already found (the winter secret is found the moment you walk in)
+window.ruBefore = (() => { const j = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d) || JSON.parse(d); } catch (e) { return JSON.parse(d); } }; return { mem: j('ru-buddy-mem', '{}'), ach: j('ru-ach', '[]'), explore: j('ru-explore', '{}') }; })();
 window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Promise.resolve() : new Promise(res => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }));
 (async function(){
   const $ = s => document.querySelector(s);
@@ -2662,10 +2664,12 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // it remembers the last thing you found (ru-buddy-mem: the time of your last visit and what you found), and greets you with it next time
   function rufMem(what){ try { const o = JSON.parse(localStorage.getItem('ru-buddy-mem') || '{}'); o.last = String(what).slice(0, 80); localStorage.setItem('ru-buddy-mem', JSON.stringify(o)); } catch (e) {} }
   function rufWelcome(){
+    // judged from what was saved before this visit (window.ruBefore), so a secret found on the way in doesn't make a first visit look like a return
+    const B = window.ruBefore || { mem: {}, ach: [], explore: {} };
     let o = {}; try { o = JSON.parse(localStorage.getItem('ru-buddy-mem') || '{}'); } catch (e) {}
-    let last = o.last || '', back = !!o.t && Date.now() - o.t > 20 * 6e4;
-    // older visitors, from before it kept notes: read the achievements and the city's curiosities they already have
-    if (!o.t) { try { const a = JSON.parse(localStorage.getItem('ru-ach') || '[]'), e = JSON.parse(localStorage.getItem('ru-explore') || '{}'), f = (e.found || []).slice(-1)[0];
+    const m0 = B.mem || {}; let last = m0.last || '', back = !!m0.t && Date.now() - m0.t > 20 * 6e4;
+    // older visitors, from before it kept notes: read the achievements and the city's curiosities they already had
+    if (!m0.t) { try { const a = Array.isArray(B.ach) ? B.ach : [], e = B.explore || {}, f = (e.found || []).slice(-1)[0];
       if (a.length || f) { back = true; const A1 = ACH.find(x => x[0] === a[a.length - 1]), C1 = CURIO.find(c => c.id === f); last = C1 ? C1.n.replace(/^A /, 'a ').replace(/^The /, 'the ') : A1 ? A1[1] : ''; } } catch (e) {} }
     o.t = Date.now(); try { localStorage.setItem('ru-buddy-mem', JSON.stringify(o)); } catch (e) {}
     if (!back) return rufIntro();
