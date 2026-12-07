@@ -11286,8 +11286,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     // flats: a row of front doors
     { const { g, R } = mk('flats', 0x8A6B4A, 0xE6DFD2, 0xFFD6A0); for (let i = 0; i < 6; i++) [[-13.95, 0], [13.95, Math.PI]].forEach(([z, ry], k) => { const d = box(1.3, 2.4, .08, mat([0x6A4E3A, 0x3A5A7A, 0x7A3A3A][(i + k) % 3]), -15 + i * 6, 1.2, z, g); d.rotation.y = ry; }); solid(R, g, 1, 1.2, 1, mat(0x3F6B4A), 0, .6, 0); }
     // your floor: your front door leads back to your room
-    { const { g, R } = mk('home', 0x3A3530, 0x2A2D35, 0xFFD9A0); for (let i = 0; i < 5; i++) box(1.3, 2.4, .08, mat(0x5A4632), -14 + i * 6, 1.2, -13.95, g);
-      twrHomeHall(g, R); solid(R, g, 1.2, .9, 1.2, mat(0x3F6B4A), -8, .45, 8); }
+    { const { g, R } = mk('home', 0x3A3530, 0x2A2D35, 0xFFD9A0); twrHomeHall(g, R); }
     // offices
     { const { g, R } = mk('office', 0x5A5E68, 0xDCE3EA, 0xFFFFFF); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const x = -12 + c * 7, z = -8 + r * 7; solid(R, g, 3, .8, 1.6, mat(0xEEF1F5), x, .4, z); box(.9, .6, .05, glowM(0x3CE8E8, { emissiveIntensity: .7 }), x, 1.15, z - .5, g); } TWR.board = box(6, 2, .08, mat(0xFFFFFF), 0, 2.2, -13.9, g); }
     // the sky garden: glass all round, the city far below
@@ -11314,10 +11313,22 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   // on it; here that end has to open onto the corridor, so the ladder stands on the left wall at the open end instead.
   // Keep these values in step with the bedroom hallway (the room shell, and the block headed "hallway ladder").
   function twrHomeHall(g, R){
-    const HH = 3.2, dw = 1.2, dh = 2.2, hg = new THREE.Group(); hg.position.set(0, 0, 18.95); hg.rotation.y = Math.PI; g.add(hg);
+    const HH = 3.2, dw = 1.2, dh = 2.2, hg = new THREE.Group(); hg.position.set(TWR_HX, 0, 18.95); hg.rotation.y = Math.PI; g.add(hg);
     const wall = mat(0x2A2D35), white = mat(0xFFFFFF), brass = new THREE.MeshStandardMaterial({ color: 0xC9A24A, metalness: .85, roughness: .3 });
     box(.1, 4.2, 6, wall, -1.5, 2.1, 8, hg); box(.1, 4.2, 6, wall, 1.5, 2.1, 8, hg); box(3.1, 4.2 - HH, .1, wall, 0, HH + (4.2 - HH) / 2, 11, hg);
-    R.push([-1.55, -1.45, 7.95, 13.95], [1.45, 1.55, 7.95, 13.95]);
+    R.push([TWR_HX - 1.55, TWR_HX - 1.45, 7.95, 13.95], [TWR_HX + 1.45, TWR_HX + 1.55, 7.95, 13.95]);
+    // only your flat is on this floor: the lift opens onto a small private landing and the hallway leads off it to your door.
+    // Everything else on the floor is walled off (and blocked in R), so the floor is just the landing and the hallway.
+    const X0 = TWR_HX - 1.5, X1 = TWR_HX + 1.5, ZN = -2.4, ZS = 7.95, XE = 17.15;
+    g.children.filter(o => o.isSprite).forEach(o => g.remove(o));   // the lift's display already says "7 · YOUR FLOOR", so the floor's hanging sign goes
+    box(.1, 4.2, ZS - ZN, wall, X0, 2.1, (ZN + ZS) / 2, g); box(XE - X0, 4.2, .1, wall, (X0 + XE) / 2, 2.1, ZN, g);
+    box(XE - X1, 4.2, .1, wall, (X1 + XE) / 2, 2.1, ZS, g); box(.1, 4.2, ZS - 2.3, wall, XE, 2.1, (ZS + 2.3) / 2, g);
+    R.push([-21, X0 - .05, -15, 15], [X0, 21, -15, ZN - .05], [X1 + .05, 21, ZS - .05, 15], [XE + .05, 21, 2.3, ZS]);
+    const ll = new THREE.PointLight(0xffd9a0, 1, 11, 2); ll.position.set((X0 + XE) / 2, 3.7, 2.8); g.add(ll);
+    // one tall plant in the far corner of the landing, and a doormat at the hallway's mouth
+    const pot = new THREE.Group(); pot.position.set(X0 + .55, 0, ZN + .55); g.add(pot); R.push([X0, X0 + 1, ZN, ZN + 1]);
+    cyl(.24, .19, .5, mat(0x1C1E24, { roughness: .5 }), 0, .25, 0, pot, 16); [[0, 1.05, 0, .42], [.12, 1.45, .06, .3], [-.1, 1.3, -.08, .32]].forEach(([x, y, z, r]) => sph(r, mat(0x3F7A44, { flatShading: true }), x, y, z, pot, 1, 1.25, 1, 7));
+    const mt = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .8), mat(0x26282E, { roughness: 1 })); mt.rotation.x = -Math.PI / 2; mt.position.set(TWR_HX, .006, ZS - .7); g.add(mt);
     const ce = new THREE.Mesh(new THREE.PlaneGeometry(3, 6), mat(0x23262D, { side: THREE.DoubleSide })); ce.rotation.x = Math.PI / 2; ce.position.set(0, HH, 8); hg.add(ce);
     const hl = new THREE.PointLight(0xffd9a0, 1.1, 7, 2); hl.position.set(0, 2.9, 6.6); hg.add(hl);
     // the wall round the door is the bedroom's own wall colour, as it is in the bedroom hallway, and the attic hatch with its cord is overhead
@@ -11353,8 +11364,9 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     Object.assign(LABELS, { 'twr:door': 'Rayan’s room', 'twr:lift': 'Take the lift', 'twr:ladder': 'Climb to the rooftop' });
   }
   // where those things are on the floor (the group's coordinates turned round)
-  const TWR_HALL = { lift: [-1.44, 10.75], ladder: [1.3, 8.65], in: [0, 12.2] };
-  const twrAtHallLift = () => TWR.floor === 'home' && pos.x < -.5 && pos.z > 9.85 && pos.z < 11.65;
+  const TWR_HX = 12;   // the hallway's centre line on floor 7, beside the lift's landing
+  const TWR_HALL = { lift: [TWR_HX - 1.44, 10.75], ladder: [TWR_HX + 1.3, 8.65], in: [TWR_HX, 12.2] };
+  const twrAtHallLift = () => TWR.floor === 'home' && pos.x < TWR_HX - .5 && pos.z > 9.85 && pos.z < 11.65;
   function twrDoorSet(open){ const D = TWR.hd; if (!D || D.open === open) return; D.open = open; tone(open ? 300 : 240, .1, 'triangle', .04, open ? 360 : 200); }
   function twrLadder(){ if (A || EV) return; liftEl.hidden = true; enterRoof('twr'); }
   function twrHomeEgg(k){
@@ -11370,7 +11382,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     // the lift doors open the lift when you walk up to them, like the bedroom's
     if (twrAtHallLift()) { if (D.arm && liftEl.hidden) { D.arm = false; TWR.lp = [pos.x, pos.z]; openLift(); } } else D.arm = true;
     // through your door: a shut door opens for you, then you're in the bedroom
-    if (TWR.busy || pos.z < 12.8 || Math.abs(pos.x) > .6) return;
+    if (TWR.busy || pos.z < 12.8 || Math.abs(pos.x - TWR_HX) > .6) return;
     if (!D.open) return twrDoorSet(true);
     if (!reduce && D.pv.rotation.y > -.9) return;
     TWR.busy = true; setTimeout(() => TWR.busy = false, 2500);
@@ -11432,7 +11444,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       // floors: every walkable floor plane (the gym's is cut into pieces round the pool) gets the finish, scaled to its own size
       if (!hall) g.children.filter(o => o.isMesh && o.geometry.type === 'PlaneGeometry' && o.material === fl0.material && Math.abs(o.rotation.x + Math.PI / 2) < .01).forEach(o => { const p = o.geometry.parameters; o.material = finish(kind, p.width, p.height); o.receiveShadow = true; });
       // the ceiling: acoustic tiles, a light panel over every light and downlights along the corridors
-      if (hall) { if (ce && ce.isMesh) ce.material = mat(0x23262D, { side: THREE.DoubleSide }); g.children.filter(o => o.isPointLight).forEach(l => { l.color.setHex(0xFFD9A0); l.intensity = .95; }); }
+      if (hall) { if (ce && ce.isMesh) ce.material = mat(0x23262D, { side: THREE.DoubleSide }); g.children.filter(o => o.isPointLight && o.distance === 18).forEach(l => { l.intensity = 0; }); }   // the floor's own lights are behind the landing's walls
       else if (ce && ce.isMesh && id === 'sky') { ce.material = new THREE.MeshStandardMaterial({ color: 0x9FC8E8, transparent: true, opacity: .14, roughness: .05, metalness: .3, side: THREE.DoubleSide, depthWrite: false });
         for (let x = -16; x <= 16; x += 4) box(.12, .16, 28, steel, x, 4.12, 0, g); for (let z = -10; z <= 10; z += 5) box(40, .16, .12, steel, 0, 4.12, z, g); }
       else if (ce && ce.isMesh) { const ct = rep(ceilT.clone(), 40 / 2.4, 28 / 2.4); ct.needsUpdate = true; ce.material = new THREE.MeshStandardMaterial({ map: ct, emissive: 0xFFFFFF, emissiveMap: ct, emissiveIntensity: .32, roughness: 1, side: THREE.DoubleSide }); }
@@ -11446,7 +11458,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
         if (id === 'lobby') { runZ(-19.93, -13.9, -3.2); runZ(-19.93, 3.2, 13.9); } else runZ(-19.93, -13.9, 13.9);
         runZ(19.93, -13.9, -2.3); runZ(19.93, 2.3, 13.9); }
       // windows on the west wall, with the city at dusk outside
-      if (['lobby', 'gym', 'flats', 'home', 'office'].includes(id)) (id === 'lobby' ? [-9, 9] : [-9.5, -3.2, 3.2, 9.5]).forEach((z, i) => {
+      if (['lobby', 'gym', 'flats', 'office'].includes(id)) (id === 'lobby' ? [-9, 9] : [-9.5, -3.2, 3.2, 9.5]).forEach((z, i) => {
         const w = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.5), new THREE.MeshBasicMaterial({ map: viewT[(i + id.length) % 3] })); w.rotation.y = Math.PI / 2; w.position.set(-19.93, 2.25, z); g.add(w);
         box(.2, .06, 4.6, mat(0xEEEAE2, { roughness: .4 }), -19.86, .98, z, g); });
       // the lift: a brushed-steel portal with the floor on a display, a steel car with a mirror, a handrail and a light
@@ -11501,7 +11513,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   liftEl.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; liftEl.hidden = true; const f = b.dataset.f; if (!f) return; tone(660, .12, 'sine', .04, 880);
     if (f === 'garage') return garGo();
     if (f === 'roof') return fade(() => { travel('roof'); pos.set(HUT[0], 1.6, HUT[1] + 1.4); yaw = 0; say('The roof.', 1400); }, '#06070B');
-    fade(() => { showFloor(f); pos.set(15.4, 1.6, 0); yaw = Math.PI / 2; pitch = -.05; TWR.liftArm = false; say(`${tFull(f)}.`, 1600); setTimeout(() => tone(1175, .15, 'triangle', .05), 150); }, '#06070B'); });
+    fade(() => { showFloor(f); pos.set(15.4, 1.6, 0); yaw = f === 'home' ? 2.75 : Math.PI / 2; pitch = -.05; TWR.liftArm = false; say(`${tFull(f)}.`, 1600); setTimeout(() => tone(1175, .15, 'triangle', .05), 150); }, '#06070B'); });
   const towerVault = () => { try { return !!(SG.w && SG.w.vault) || SG.active && chId() === 'pz'; } catch (e) { return false; } };
   // the stairwell hut on your roof
   let hutG = null;
@@ -11573,7 +11585,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
         const sock = box(.14, .05, .01, mat(0xE4572E), .08, 0, .01, d); void sock; box(.5, .06, .02, mat(0x16181D), x, .9, -13.07, g); return d; }); TWR.rects.b1.push([11.5, 14.7, -13.9, -13]);
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.8, .4), new THREE.MeshBasicMaterial({ map: tex(360, 80, (c, w, h) => { c.fillStyle = '#F6EFDD'; c.fillRect(0, 0, w, h); c.fillStyle = '#16181D'; c.font = `800 34px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('LAUNDRY · ₹40', w / 2, h / 2 + 2); }) }));
       sign.position.set(13.1, 1.9, -13.92); g.add(sign); }
-    if (F.home) { const p = TA.parcelG = new THREE.Group(); p.position.set(-1.05, 0, 13.55); F.home.add(p); box(.5, .3, .4, mat(0xB8906A, { roughness: 1 }), 0, .15, 0, p); box(.52, .04, .08, mat(0xD8C9A8), 0, .3, 0, p); box(.08, .04, .42, mat(0xD8C9A8), 0, .3, 0, p); }
+    if (F.home) { const p = TA.parcelG = new THREE.Group(); p.position.set(TWR_HX - 1.05, 0, 13.55); F.home.add(p); box(.5, .3, .4, mat(0xB8906A, { roughness: 1 }), 0, .15, 0, p); box(.52, .04, .08, mat(0xD8C9A8), 0, .3, 0, p); box(.08, .04, .42, mat(0xD8C9A8), 0, .3, 0, p); }
   }
   // ---- the neighbours behind the flats floor's doors (flat 4B is yours, so it's not on the list) ----
   const NB = [
@@ -11653,7 +11665,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     { f: 'gym', x: 4, z: 9.7, r: 1.4, t: () => `Run on the treadmill${TA.s.run ? ` (best ${TA.s.run} m)` : ''}`, go: taRun },
     { f: 'office', x: 8, z: 12.2, r: 1.6, t: () => 'Coffee machine', go: () => svcOpen('coffee') },
     { f: 'b1', x: 13.1, z: -12, r: 2, t: () => TA.spin > 0 ? 'The machine is running…' : 'Do a load of laundry (₹40)', go: () => { if (TA.spin > 0) return; if (!cashSpend(40, 'Laundry')) return; TA.spin = 8; tone(180, .3, 'sawtooth', .03, 140); say('The drum starts turning. Eight seconds, apparently. It’s a very fast machine.', 3000); } },
-    { f: 'home', x: -.8, z: 12.6, r: 1.1, ok: () => TA.s.parcel !== taDay(), t: () => 'Open the parcel by your door', go: taParcel },
+    { f: 'home', x: TWR_HX - .8, z: 12.6, r: 1.1, ok: () => TA.s.parcel !== taDay(), t: () => 'Open the parcel by your door', go: taParcel },
     { f: 'home', x: TWR_HALL.ladder[0] - .4, z: TWR_HALL.ladder[1], r: 1, t: () => 'Climb the ladder to the roof', go: twrLadder },
     { f: 'sky', x: 0, z: -10.2, r: 1.5, t: () => 'Look through the telescope', go: taScope },
     { f: 'sky', x: -7.4, z: 0, r: 1.8, t: () => 'Lie back on a lounger (2 hours)', go: () => fade(() => { CLOCK.off = (CLOCK.off + 2) % 24; say(`You lie back and watch the sky over the city. Two hours drift by. It’s ${hourNow()}:00.`, 3800); }, '#0B1224') },
@@ -12148,7 +12160,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       solid('gym', 1, 1.1, 4, dark, -18.8, .55, -7); for (let i = 0; i < 6; i++) cyl(.12, .12, .7, mat(0x5A5E68, { metalness: .8 }), -18.6, .8 + (i % 2) * .3, -8.6 + i * .6, g, 8).rotation.z = Math.PI / 2;
       const mir = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.6), new THREE.MeshStandardMaterial({ color: 0xDCE8F0, metalness: .9, roughness: .08 })); mir.position.set(-10, 1.7, -13.9); g.add(mir);
       [[10, -4], [13, -4]].forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 2), mat([0x5E9A6A, 0x6A3A9A][x % 2], { roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.set(x, .012, z); g.add(m); }); plant(g, r, 16, -12); }
-    ['flats', 'home'].forEach(id => { if (!F[id]) return; const g = F[id], r = R[id]; if (id === 'flats') { const run = new THREE.Mesh(new THREE.PlaneGeometry(34, 2.4), twrRunner()); run.rotation.x = -Math.PI / 2; run.position.set(-2, .012, 0); g.add(run); }   // your floor has the hallway's bare floor
+    ['flats'].forEach(id => { if (!F[id]) return;   /* floor 7 has only your flat, so nothing is added there */ const g = F[id], r = R[id]; if (id === 'flats') { const run = new THREE.Mesh(new THREE.PlaneGeometry(34, 2.4), twrRunner()); run.rotation.x = -Math.PI / 2; run.position.set(-2, .012, 0); g.add(run); }   // your floor has the hallway's bare floor
       (id === 'home' ? [[-11, -12.8], [1, -12.8], [-6, 12.8], [6, 12.8]] : [[-12, -12.8], [0, -12.8], [12, -12.8], [-12, 12.8], [6, 12.8]]).forEach(([x, z]) => plant(g, r, x, z, .8));
       (id === 'home' ? [-12, 12] : [-12, 0, 12]).forEach((x, pi) => { const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .9), new THREE.MeshStandardMaterial({ map: tex(160, 120, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, ['#FFB070', '#9FD8FF', '#B07CFF'][pi % 3]); gr.addColorStop(1, '#3F6B4A'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#16181D'; c.beginPath(); c.arc(w * .7, h * .35, 12, 0, 7); c.fill(); c.strokeStyle = '#E8C04A'; c.lineWidth = 8; c.strokeRect(0, 0, w, h); }) })); pic.position.set(x, 1.7, 13.9); pic.rotation.y = Math.PI; g.add(pic); });
       const bike = new THREE.Group(); bike.position.set(id === 'home' ? 7 : -6, 0, id === 'home' ? -12.9 : 12.9); g.add(bike); [-.5, .5].forEach(x => { const w = new THREE.Mesh(new THREE.TorusGeometry(.32, .04, 6, 16), dark); w.position.set(x, .34, 0); bike.add(w); }); box(1, .05, .05, mat(0xC8102E), 0, .6, 0, bike).rotation.z = .3; r.push([bike.position.x - .9, bike.position.x + .9, bike.position.z - .3, bike.position.z + .3]); });
