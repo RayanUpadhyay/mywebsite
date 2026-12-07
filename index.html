@@ -6024,7 +6024,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (camTween) { cancel(camTween); camTween = null; }
     closePanel(); putBackRecord(); endTour(true); tone(880, .12, 'sine', .04, 1175);
     say('Ding. The doors slide open.', 1600);
-    setTimeout(() => { enterTwr('home', TWR_HALL.in, 0); setTimeout(() => { if (zone === 'twr' && liftEl.hidden) { TWR.lp = [pos.x, pos.z]; openLift(); } }, 700); }, 450);
+    setTimeout(() => { enterTwr('home', [17.8, 0], Math.PI / 2); setTimeout(() => { if (zone === 'twr' && liftEl.hidden) { TWR.lp = null; openLift(); } }, 700); }, 450);
   }
 
   // ======================= the greenhouse: through a glass door at the fork =======================
@@ -11307,8 +11307,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   let twrRunnerM = null;
   // ---------- your floor (7): the bedroom's flat is here, so the doorway round your door is the bedroom hallway again ----------
   // The same 3 x 6 m hallway in the same finishes (floor 0x3A3530, walls 0x2A2D35, a 3.2 m ceiling in 0x23262D, the warm hall
-  // light), the yellow "Rayan's room" door in a white frame, the steel lift doors with the call button and the LIFT sign on the
-  // same side at the same distance, and the ladder with its glowing hatch. It's built in the bedroom's own coordinates inside a
+  // light), the yellow "Rayan's room" door in a white frame, and the ladder with its glowing hatch. The bedroom hallway's lift doors
+  // aren't copied: the floor has one lift, the tower's own, on the landing (the bedroom's lift is that lift, and arrives in its car). It's built in the bedroom's own coordinates inside a
   // group turned round to face the floor (bedroom x, z → tower −x, 18.95 − z). The bedroom hallway ends in a wall with the ladder
   // on it; here that end has to open onto the corridor, so the ladder stands on the left wall at the open end instead.
   // Keep these values in step with the bedroom hallway (the room shell, and the block headed "hallway ladder").
@@ -11347,40 +11347,27 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       c.fillStyle = '#FFC93C'; c.font = `800 92px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText("Rayan's", w / 2, h * .38); c.fillText('room', w / 2, h * .7); }) }));
     plate.position.set(dw / 2, 1.55, .042); pv.add(plate);
     const kn = new THREE.Mesh(new THREE.SphereGeometry(.05, 20, 16), mat(0x16181D, { metalness: .6, roughness: .3 })); kn.position.set(dw - .14, 1.0, .07); pv.add(kn);
-    // the lift doors, where they are in the bedroom hallway
-    const lg = new THREE.Group(); lg.position.set(1.44, 0, 8.2); lg.userData.egg = 'twr:lift'; hg.add(lg);
-    { const st = mat(0xA9AFB8, { metalness: .85, roughness: .28 }), fr = mat(0x5A5E68, { metalness: .7, roughness: .35 });
-      box(.06, 2.35, 1.5, fr, 0, 1.175, 0, lg); box(.03, 2.2, .66, st, -.03, 1.1, -.34, lg); box(.03, 2.2, .66, st, -.03, 1.1, .34, lg);
-      box(.035, 2.2, .012, mat(0x2A2D33), -.035, 1.1, 0, lg); box(.03, .2, .12, mat(0x2A2D33), -.04, 1.15, -.98, lg);
-      box(.02, .05, .05, new THREE.MeshStandardMaterial({ color: 0xFFC93C, emissive: 0xFFC93C, emissiveIntensity: 1.2 }), -.06, 1.2, -.98, lg);
-      box(.02, .05, .05, new THREE.MeshStandardMaterial({ color: 0xFFC93C, emissive: 0xFFC93C, emissiveIntensity: .4 }), -.06, 1.1, -.98, lg);
-      const sg = new THREE.Mesh(new THREE.PlaneGeometry(.9, .22), new THREE.MeshBasicMaterial({ transparent: true, map: tex(512, 128, (c, w, h) => { c.fillStyle = '#16181D'; c.fillRect(0, 0, w, h); c.fillStyle = '#FFC93C'; c.font = `800 64px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('LIFT ▲▼', w / 2, h / 2 + 4); }) }));
-      sg.rotation.y = -Math.PI / 2; sg.position.set(-.05, 2.55, 0); lg.add(sg); }
     // the ladder up to the roof, and the hatch glowing above it
     const ld = new THREE.Group(); ld.userData.egg = 'twr:ladder'; hg.add(ld); const lm = mat(0xB8BEC8, { metalness: .6, roughness: .35 });
     [-.3, .3].forEach(z => box(.05, HH, .05, lm, -1.3, HH / 2, 10.3 + z, ld)); for (let y = .3; y < HH; y += .35) box(.04, .04, .6, lm, -1.3, y, 10.3, ld);
     const hatch = new THREE.Mesh(new THREE.PlaneGeometry(.7, .9), new THREE.MeshBasicMaterial({ color: 0x9FB7FF })); hatch.rotation.x = Math.PI / 2; hatch.position.set(-1.05, HH - .01, 10.3); hg.add(hatch);
-    TWR.hd = { pv, open: false, arm: true, eggs: [pv, lg, ld] };
-    Object.assign(LABELS, { 'twr:door': 'Rayan’s room', 'twr:lift': 'Take the lift', 'twr:ladder': 'Climb to the rooftop' });
+    TWR.hd = { pv, open: false, eggs: [pv, ld] };
+    Object.assign(LABELS, { 'twr:door': 'Rayan’s room', 'twr:ladder': 'Climb to the rooftop' });
   }
   // where those things are on the floor (the group's coordinates turned round)
   const TWR_HX = 12;   // the hallway's centre line on floor 7, beside the lift's landing
-  const TWR_HALL = { lift: [TWR_HX - 1.44, 10.75], ladder: [TWR_HX + 1.3, 8.65], in: [TWR_HX, 12.2] };
-  const twrAtHallLift = () => TWR.floor === 'home' && pos.x < TWR_HX - .5 && pos.z > 9.85 && pos.z < 11.65;
+  const TWR_HALL = { ladder: [TWR_HX + 1.3, 8.65], in: [TWR_HX, 12.2] };
   function twrDoorSet(open){ const D = TWR.hd; if (!D || D.open === open) return; D.open = open; tone(open ? 300 : 240, .1, 'triangle', .04, open ? 360 : 200); }
   function twrLadder(){ if (A || EV) return; liftEl.hidden = true; enterRoof('twr'); }
   function twrHomeEgg(k){
     const near = ([x, z], r) => Math.hypot(pos.x - x, pos.z - z) < r;
     if (k === 'door') return twrDoorSet(!TWR.hd.open);
-    if (k === 'lift') { if (!near(TWR_HALL.lift, 4)) return say('The lift. Walk up to its doors.', 1800); TWR.lp = [pos.x, pos.z]; return openLift(); }
     if (k === 'ladder') { if (!near(TWR_HALL.ladder, 3.5)) return say('The ladder up to the roof. Walk over to it.', 1800); return twrLadder(); }
   }
   // the hallway on your floor, every frame while you're on it
   function twrHomeStep(dt){
     const D = TWR.hd; if (!D) return;
     const want = D.open ? -1.45 : 0; D.pv.rotation.y = reduce ? want : D.pv.rotation.y + (want - D.pv.rotation.y) * Math.min(1, dt * 8);
-    // the lift doors open the lift when you walk up to them, like the bedroom's
-    if (twrAtHallLift()) { if (D.arm && liftEl.hidden) { D.arm = false; TWR.lp = [pos.x, pos.z]; openLift(); } } else D.arm = true;
     // through your door: a shut door opens for you, then you're in the bedroom
     if (TWR.busy || pos.z < 12.8 || Math.abs(pos.x - TWR_HX) > .6) return;
     if (!D.open) return twrDoorSet(true);
@@ -11529,7 +11516,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (zone !== 'twr' || BL.cine) return;
     twrFun(dt, now);
     // the lift, the front doors, your door
-    if (pos.x > 17.2 && Math.abs(pos.z) < 1.8) { if (TWR.liftArm && liftEl.hidden) { TWR.liftArm = false; TWR.lp = null; openLift(); } } else { TWR.liftArm = true; if (!liftEl.hidden && !twrAtHallLift() && (!TWR.lp || Math.hypot(pos.x - TWR.lp[0], pos.z - TWR.lp[1]) > .8)) liftEl.hidden = true; }
+    if (pos.x > 17.2 && Math.abs(pos.z) < 1.8) { if (TWR.liftArm && liftEl.hidden) { TWR.liftArm = false; TWR.lp = null; openLift(); } } else { TWR.liftArm = true; if (!liftEl.hidden && (!TWR.lp || Math.hypot(pos.x - TWR.lp[0], pos.z - TWR.lp[1]) > .8)) liftEl.hidden = true; }
     if (TWR.floor === 'lobby' && pos.x < -18.4 && Math.abs(pos.z) < 2.6 && !TWR.busy) { TWR.busy = true; setTimeout(() => TWR.busy = false, 2500); return enterBlr([HOUSE.door[0], HOUSE.door[1] + 3.4, 0]); }
     if (TWR.floor === 'home') twrHomeStep(dt);
     // the next thing in the story, if it's in here
