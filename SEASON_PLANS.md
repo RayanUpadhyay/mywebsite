@@ -870,6 +870,8 @@ The original list (Harvest, Festival of Lights) was written for Bangalore, and n
 
 ## Phase 2 · Chapter 4 (Season 12) · Blockfall (22 September – 19 October 2027) · planned, not built
 
+> **To reword (December 2026):** the character no longer has a name (no Vox), isn't called a Minecraft character, can't be renamed (`ru-buddyname` is gone), and is now a friendly greeter who talks about Rayan in the third person. The Character roadmap and Blockfall (Season 12, including the plants-and-payoffs rows about renaming it and the "Vox You" skin) still use the old framing and should be reworded to match before they're built. Not rewritten yet.
+
 ### Story
 Three seasons in a row, New Bangalore has been broken and nobody has fixed it: Vector's network went down (S9), Altitude's districts came back down crooked (S10), and the farms rotted (S11). The city's planning office has a waiting list of damaged homes four years long. Its chief planner has stopped waiting.
 
@@ -1073,6 +1075,8 @@ The direction to use when it's built (idea A):
 The first draft (the Warden as Dr. Neel, frozen by a sliver of the meteor core) was dropped. Two allies turning bad in a row was one too many.
 
 # Character roadmap (Rayan's Minecraft character, outside the seasons)
+
+> **To reword (December 2026):** the character no longer has a name (no Vox), isn't called a Minecraft character, can't be renamed (`ru-buddyname` is gone), and is now a friendly greeter who talks about Rayan in the third person. The Character roadmap and Blockfall (Season 12, including the plants-and-payoffs rows about renaming it and the "Vox You" skin) still use the old framing and should be reworded to match before they're built. Not rewritten yet.
 
 Rayan's Minecraft character (its skin made from his photo, `downloads/avatar/`) isn't a season thing: it's for every visitor. Season 12 gives it a story; everything here works whether seasons are on or not.
 
