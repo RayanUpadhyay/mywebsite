@@ -1172,7 +1172,7 @@ body.fighting .povbtn{top:auto;bottom:calc(150px + env(safe-area-inset-bottom,0p
 .skwrap{display:flex;flex-direction:column;gap:6px}.skwrap .skcard{flex:1}.skvars{display:flex;flex-wrap:wrap;gap:4px}.skv{height:30px;padding:0 9px;font-size:12px}.skhow{display:block;font-size:11.5px;line-height:1.35;color:var(--muted)}.skh{margin:18px 0 4px;font-size:16px}
 .wsklegend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 12px}.wsklegend div{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:12px}.wsklegend i{flex:none;width:16px;height:16px;border-radius:50%;margin-top:2px}.wsklegend b{display:block;font-size:13.5px}.wsklegend small{display:block;font-size:11.5px;line-height:1.35;color:var(--muted)}.wsklegend .lock{opacity:.85}
 .wskrow{padding:10px 0;border-top:1px solid var(--line)}.wskrow>b{display:block;font-size:14px}.wskrow>small{display:block;font-size:12px;color:var(--muted)}.wskopts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}.wsko{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px 6px;border:2px solid var(--line);border-radius:12px;background:var(--glass);color:var(--ink);font:600 11px/1.2 inherit;cursor:pointer}.wsko img{width:100%;max-width:64px;aspect-ratio:1;height:auto}.wsko.on{border-color:var(--sun)}.wsko:disabled{cursor:default;opacity:.55}.wsko span{white-space:nowrap;font-size:10.5px}
-.skgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.skcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:2px solid var(--line);border-radius:16px;background:var(--glass);color:var(--ink);padding:10px;cursor:pointer;font:inherit}.skcard i{display:grid;place-items:center;width:100%;height:58px;border-radius:10px;font-style:normal;font-size:20px;margin-bottom:4px}.skcard b{font:800 14px/1.2 "Bricolage Grotesque",sans-serif}.skcard small{color:var(--muted);font-size:11px;line-height:1.3}.skcard.on{border-color:var(--sun)}.skcard.on small{color:var(--ink);font-weight:700}.skcard.lock{opacity:.6;cursor:default}.skcard.lock i{filter:grayscale(.85)}
+.skgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.skcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:2px solid var(--line);border-radius:16px;background:var(--glass);color:var(--ink);padding:10px;cursor:pointer;font:inherit}.skcard i{display:grid;place-items:center;width:100%;height:58px;border-radius:10px;font-style:normal;font-size:20px;margin-bottom:4px}.skcard b{font:800 14px/1.2 "Bricolage Grotesque",sans-serif}.skcard small{color:var(--muted);font-size:11px;line-height:1.3}.skcard.on{border-color:var(--sun)}.skcard.on small{color:var(--ink);font-weight:700}.skcard.lock{opacity:.6;cursor:default}.skcard.lock i{filter:grayscale(.85)}.skcard i{position:relative;overflow:hidden}.skcard i img{height:58px;width:auto;visibility:hidden}.skcard i img.go{visibility:visible}.skcard i em{position:absolute;right:6px;top:4px;font-style:normal;font-size:16px}
 .lookpanel .ghead h2{font-size:22px}
 .sws{display:flex;gap:6px;flex-wrap:wrap}
 .swc{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);cursor:pointer}
@@ -8053,7 +8053,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   const WX = x => x / 40, WZ = y => y / 40;
   let pool = {}, used = {};
   function pooled(key, make){ const P = pool[key] || (pool[key] = []), i = used[key] = (used[key] || 0) + 1; if (P.length < i) { const m = make(); fightG.add(m); P.push(m); } const m = P[i - 1]; m.visible = true; return m; }
-  function disposeDeep(o){ o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material && !Array.isArray(c.material) && c.material.map && !Object.values(glyphTex).includes(c.material.map)) c.material.map.dispose(); }); }
+  function disposeDeep(o){ o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material && !Array.isArray(c.material) && c.material.map && !c.material.map.ruKeep && !Object.values(glyphTex).includes(c.material.map)) c.material.map.dispose(); }); }
   function clearFight(){ [fightG, viewG].forEach(G => { if (!G) return; while (G.children.length) { const c = G.children[0]; G.remove(c); disposeDeep(c); } if (G.parent) G.parent.remove(G); }); pool = {}; }
   const orbGeo = new THREE.SphereGeometry(1, 14, 10), orbMats = {};
   const orbMat = col => orbMats[col] || (orbMats[col] = glowM(new THREE.Color(col).getHex(), { emissiveIntensity: 1 }));
@@ -8120,7 +8120,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     h.traverse(c => { if (c.isMesh) { c.castShadow = false; c.userData.noPick = true; } });
   }
   function tintFist(w, burnt){
-    const hm = burnt ? armMat() : mat(new THREE.Color(handCol(curLook())).getHex(), { roughness: .7 }), sm = burnt ? armMat() : mat(new THREE.Color(sleeveCol(curLook())).getHex(), { roughness: .7 });
+    const hm = burnt ? armMat() : mat(new THREE.Color(handCol(curLook())).getHex(), { roughness: .7 }), sm = burnt ? armMat() : suitSleeve(curLook()) || mat(new THREE.Color(sleeveCol(curLook())).getHex(), { roughness: .7 });
     w.traverse(c => { if (c.isMesh) c.material = c.geometry.type === 'CylinderGeometry' ? sm : hm; });
   }
   function fightView(){ clearView(); A.view = buildView(A.fists ? 'fists' : A.w.id, A.bone); A.durShown = undefined; }
@@ -8852,7 +8852,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   function armMat(){ if (!armTexC) armTexC = tex(128, 256, (g, w, h) => { g.fillStyle = '#2A1E1A'; g.fillRect(0, 0, w, h); g.strokeStyle = '#FF6A1E'; g.lineWidth = 3; for (let k = 0; k < 16; k++) { g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let s = 0; s < 5; s++) { x += (Math.random() - .5) * 30; y += Math.random() * 26; g.lineTo(x, y); } g.stroke(); } });
     return new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: armTexC, emissive: 0xFFFFFF, emissiveMap: armTexC, emissiveIntensity: .35, roughness: .9 }); }
   function addArm(holder, sd = 1, burnt = true){
-    const g = new THREE.Group(), m = burnt ? armMat() : mat(new THREE.Color(sleeveCol(curLook())).getHex(), { roughness: .7 }), from = V(0, -.04, .04), to = V(.14 * sd, -.34, .5), len = from.distanceTo(to);
+    const g = new THREE.Group(), m = burnt ? armMat() : suitSleeve(curLook()) || mat(new THREE.Color(sleeveCol(curLook())).getHex(), { roughness: .7 }), from = V(0, -.04, .04), to = V(.14 * sd, -.34, .5), len = from.distanceTo(to);
     const fore = new THREE.Mesh(new THREE.CylinderGeometry(.045, .055, len, 10), m); fore.position.copy(from).lerp(to, .5); fore.quaternion.setFromUnitVectors(V(0, 1, 0), to.clone().sub(from).normalize()); g.add(fore);
     if (burnt) sph(.05, m, 0, -.02, 0, g, 1, .8, 1.1, 10);
     g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.userData.noPick = true; } });
@@ -8955,6 +8955,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       const cm = new THREE.Mesh(new THREE.CylinderGeometry(.31 * bulk, .37 * bulk, 1.2, 16, 1, true, -.95, 1.9), M(k.c2, { side: THREE.DoubleSide, metalness: 0 })); cm.position.y = -.6; cm.castShadow = true; cape.add(cm); }
     if (!o.plain && !mlNow()) try { avRealism({ g, legs, torso, arms, head, skinM, c1M, c2M, hairM, k, O, bulk, L }); } catch (e) { console.error(e); }
     try { avBuild(g, { L, O, legs, torso, arms, head, skinM, c1M, c2M, hairM, M, part, k }); } catch (e) { console.error(e); }
+    if (O.hero && !o.plain) try { suitDetail(L.outfit, { torso, c1M, c2M }); } catch (e) { console.error(e); }
     g.scale.setScalar(s * (bulk > 1 ? 1.15 : 1));
     g.traverse(q => { if (q.isMesh) q.userData.noPick = true; });
     let held = null;
@@ -8983,7 +8984,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   function meStep(dt, now){
     const want = entered && (tpv || mirror) && !(EV && EV.cx && EV.cx.gal && (EV.cx.gal.phase === 'eat' || EV.cx.gal.phase === 'fall')) && !(EV && EV.st && EV.st.lp);
     if (!want) { if (me && me.g.parent) me.g.parent.remove(me.g); return; }
-    const L = curLook(), key = JSON.stringify(L) + armHurt() + (EV ? EV.scale || 1 : 1) + (mlNow() ? 'ml' : '');
+    const L = curLook(), key = JSON.stringify(L) + armHurt() + (EV ? EV.scale || 1 : 1) + (mlNow() ? 'ml' : '') + (lowFx ? 'lo' : '');
     if (key !== meKey) { if (me) { if (me.g.parent) me.g.parent.remove(me.g); disposeDeep(me.g); } me = avatar(L, { burn: armHurt(), s: EV ? EV.scale || 1 : 1 }); meKey = key; meHeld = undefined; }
     const sc = sceneOf(); if (sc && me.g.parent !== sc) sc.add(me.g);
     const h = EV ? EV.prop || null : A ? (A.fists ? null : A.w.id) : held; if (h !== meHeld) { me.hold(h); meHeld = h; }
@@ -9030,7 +9031,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
         + `<button type="button" class="skcard${!ARS.wear ? ' on' : ''}" data-lk="wear" data-v=""><i style="background:linear-gradient(135deg,${SUITC[look.c1] || '#888'} 50%,${SUITC[look.c2] || '#444'} 50%)"></i><b>Your own clothes</b><small>${!ARS.wear ? '✓ Wearing' : 'Wear'}</small></button>`
         + Object.entries(SSKIN).map(([k, q]) => { const own = ARS.skins.includes(k), on = ARS.wear === k, sn = +k.slice(1, 2), O2 = OUTFITS[skinOutfit(k)] || q.o, vn = varOf(k);
           const vars = own ? `<div class="skvars">${[['', 'Original'], ...Object.entries(SVAR).map(([v, s2]) => [v, s2.n])].map(([v, n]) => { const got = !v || ARS.vars.includes(k + '_' + v); return `<button type="button" class="tbtn skv" data-lk="var" data-k="${k}" data-v="${v}" aria-pressed="${vn === v}"${got ? '' : ' disabled'}>${got ? '' : '🔒 '}${n}</button>`; }).join('')}</div>${Object.entries(SVAR).filter(([v]) => !ARS.vars.includes(k + '_' + v)).map(([v, s2]) => `<small class="skhow">🔒 ${s2.n}: ${esc(s2.how('it'))}</small>`).join('')}` : '';
-          return `<div class="skwrap"><button type="button" class="skcard${on ? ' on' : ''}${own ? '' : ' lock'}" ${own ? `data-lk="wear" data-v="${k}"` : 'disabled'}><i style="background:linear-gradient(135deg,${O2.c1} 50%,${O2.c2} 50%)">${own ? '' : '🔒'}</i><b>${esc(q.n)}${vn ? ` · ${SVAR[vn].n}` : ''}</b><small>${on ? '✓ Wearing' : own ? `Season ${sn} · Wear` : esc(q.how)}</small></button>${vars}</div>`; }).join('') + '</div>'
+          return `<div class="skwrap"><button type="button" class="skcard${on ? ' on' : ''}${own ? '' : ' lock'}" ${own ? `data-lk="wear" data-v="${k}"` : 'disabled'}><i style="background:linear-gradient(135deg,${O2.c1} 50%,${O2.c2} 50%)"><img data-oth="${own ? skinOutfit(k) : k}" alt="" width="77" height="58">${own ? '' : '<em>🔒</em>'}</i><b>${esc(q.n)}${vn ? ` · ${SVAR[vn].n}` : ''}</b><small>${on ? '✓ Wearing' : own ? `Season ${sn} · Wear` : esc(q.how)}</small></button>${vars}</div>`; }).join('') + '</div>'
         + `<h3 class="skh">Weapon skins</h3><p class="psub">${ARS.wskOwn.length} of ${Object.keys(WSK).length} unlocked. Pick one for each season weapon: it shows in your hand, on the weapon wheel and in fights.</p>`
         + `<div class="wsklegend">${Object.entries(WSK).map(([k2, w]) => { const got = ARS.wskOwn.includes(k2); return `<div class="${got ? '' : 'lock'}"><i style="background:${w.col}"></i><span><b>${w.n}</b><small>${got ? 'Unlocked' : '🔒 ' + esc(w.how)}</small></span></div>`; }).join('')}</div>`
         + `<div class="wskrows">${Object.keys(SSW).map(id => { const mine = ARS.own.includes(id), cur = wskOf(id); return `<div class="wskrow"><b>${esc(SSW[id].n)}</b>${mine ? '' : '<small>Not yours yet: buy it at Ironside Arms or win it in a season fight.</small>'}<div class="wskopts">${['', ...Object.keys(WSK)].map(k2 => { const got = !k2 || ARS.wskOwn.includes(k2), nm = k2 ? WSK[k2].n : 'Standard'; return `<button type="button" class="wsko${cur === k2 ? ' on' : ''}" data-lk="wsk" data-w="${id}" data-v="${k2}"${got && mine ? '' : ' disabled'} aria-pressed="${cur === k2}"><img data-wth="${id}:${k2}" alt="${esc(SSW[id].n)}, ${nm}" width="64" height="64"><span>${got ? '' : '🔒 '}${nm}</span></button>`; }).join('')}</div></div>`; }).join('')}</div>`;
@@ -11380,8 +11381,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     return WTH.cache[key];
   }
   // fill thumbnails a few per frame, so opening a menu never stalls
-  function wthFill(root){ const todo = [...root.querySelectorAll('img[data-wth]')].filter(im => !im.getAttribute('src')); let i = 0;
-    (function step(){ const t0 = performance.now(); while (i < todo.length && performance.now() - t0 < 12) { const im = todo[i++], [id, k] = im.dataset.wth.split(':'); const u = wthumb(id, k); if (u) im.src = u; } if (i < todo.length) requestAnimationFrame(step); })(); }
+  function wthFill(root){ const todo = [...root.querySelectorAll('img[data-wth],img[data-oth]')].filter(im => !im.getAttribute('src')); let i = 0;
+    (function step(){ const t0 = performance.now(); while (i < todo.length && performance.now() - t0 < 12) { const im = todo[i++]; let u; if (im.dataset.oth) u = othumb(im.dataset.oth); else { const [id, k] = im.dataset.wth.split(':'); u = wthumb(id, k); } if (u) { im.src = u; im.classList.add('go'); } } if (i < todo.length) requestAnimationFrame(step); })(); }
   // ---------- outfit variants: two recolours of every season skin, earned in fights while wearing it ----------
   const SVAR = {
     night: { n: 'Night', how: n => `Win any fight (a season boss, a scrapper camp or a street brawl) between 7 pm and 6 am in game time while wearing ${n}.` },
@@ -11393,6 +11394,56 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     OUTFITS[k + '_ember'] = Object.assign({}, o, { c1: cmix(o.c1, '#17100E', .7), c2: cmix(o.c2, '#FF5A1F', .65), glow: 1 }); });
   const varOf = k => { const v = ARS.wvar && ARS.wvar[k]; return v && SVAR[v] && ARS.vars.includes(k + '_' + v) ? v : ''; };
   const skinOutfit = k => varOf(k) ? k + '_' + varOf(k) : k;
+  // ---------- season suits up close: seams, collar, belt and the season's mark, drawn once per outfit on a canvas ----------
+  // A suit's torso gets its own texture (fabric weave or armour panels, side seams, a collar and a belt, the season's mark on the chest:
+  // Season 1's meteor, Season 2's wave, Season 3's marigold) in that season's accent; the first-person sleeves get the cuffs.
+  // Night is darker and a little glossy with cool trim; Ember's trim glows warm and pulses slowly (still under reduced motion or Reduce effects).
+  // With Reduce effects on, none of this is built and the suits look as they always did.
+  const SUIT_ACC = { 1: '#FF7A2A', 2: '#6FC3DC', 3: '#E8901A' };
+  const SUIT_TX = {}, SUIT_SLV = {};
+  function suitParse(id){ const m = /^(s(\d+)_[a-z]+)(?:_(night|ember))?$/.exec(id || ''); return m && SSKIN[m[1]] ? { base: m[1], n: +m[2], v: m[3] || '', o: OUTFITS[id] || SSKIN[m[1]].o } : null; }
+  function suitRnd(id){ let h = 2166136261; for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ h >>> 15, 2246822507) ^ Math.imul(h ^ h >>> 13, 3266489909)) >>> 0) / 4294967296; }
+  function suitMark(g, n, x, y, col){ g.save(); g.fillStyle = col; g.strokeStyle = col; g.lineCap = 'round';
+    if (n === 1) { g.lineWidth = 2.4; [[-13, -11, 0], [-14, -4, 2], [-8, -13, -2]].forEach(([dx, dy, o]) => { g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x - 2 + o * .4, y - 2 - o * .4); g.stroke(); }); g.beginPath(); g.arc(x + 2, y + 2, 6, 0, 7); g.fill(); }
+    else if (n === 2) { g.lineWidth = 2.6; [-4, 4].forEach(dy => { g.beginPath(); for (let i = 0; i <= 20; i++) { const px = x - 11 + i * 1.1, py = y + dy + Math.sin(i * .62) * 3.2; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); }); }
+    else { for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9; g.beginPath(); g.arc(x + Math.cos(a) * 6, y + Math.sin(a) * 6, 3.6, 0, 7); g.fill(); } g.fillStyle = 'rgba(40,20,0,.75)'; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); }
+    g.restore(); }
+  // the canvases are read as linear, like the plain colours the suits always had, so a suit's tint doesn't change
+  function suitTex(id){ if (SUIT_TX[id]) return SUIT_TX[id]; const P = suitParse(id); if (!P) return null; const o = P.o, rnd = suitRnd(id), W = 256, H = 128, night = P.v === 'night', ember = P.v === 'ember';
+    const trim = new THREE.Color(o.c2), dk = '#' + trim.clone().lerp(new THREE.Color(0), .35).getHexString(), acc = night ? '#A8C8FF' : ember ? '#FFB347' : SUIT_ACC[P.n] || o.c2;
+    // u runs round the body from the back, so the front is the middle; v runs up, so the canvas's top is the collar
+    const seams = (g, glow) => { g.fillStyle = glow ? '#FFFFFF' : 'rgba(0,0,0,.34)'; [64, 192].forEach(x => g.fillRect(x - 1, 14, 2, H - 34)); if (!glow) { g.fillStyle = 'rgba(255,255,255,.16)'; [64, 192].forEach(x => { for (let y = 18; y < H - 22; y += 6) { g.fillRect(x - 4, y, 1, 3); g.fillRect(x + 3, y, 1, 3); } }); }
+      g.fillStyle = glow ? '#FFFFFF' : 'rgba(0,0,0,.22)'; g.fillRect(0, 30, 44, 2); g.fillRect(W - 44, 30, 44, 2); };
+    const map = tex(W, H, g => { g.fillStyle = o.c1; g.fillRect(0, 0, W, H);
+      if (o.metal) { g.fillStyle = 'rgba(0,0,0,.28)'; [[0, 52, W, 2], [96, 14, 2, 38], [160, 14, 2, 38], [32, 54, 2, 52], [224, 54, 2, 52]].forEach(q => g.fillRect(...q)); g.fillStyle = 'rgba(255,255,255,.35)'; for (let x = 8; x < W; x += 24) { g.fillRect(x, 56, 2, 2); g.fillRect(x + 4, 100, 2, 2); } for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${.03 + rnd() * .05})`; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 5, 1); } }
+      else { for (let y = 0; y < H; y += 2) { g.fillStyle = `rgba(0,0,0,${y % 4 ? .05 : .025})`; g.fillRect(0, y, W, 1); } for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${.03 + rnd() * .05})`; g.fillRect(rnd() * W | 0, rnd() * H | 0, 1, 1); } }
+      seams(g, false);
+      g.fillStyle = o.c2; g.fillRect(0, 0, W, 12); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, 12, W, 1); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 13, W, 1);
+      g.fillStyle = dk; g.fillRect(0, H - 20, W, 14); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, H - 20, W, 1); g.fillStyle = o.metal ? '#3A3D44' : '#C9CFD8'; g.fillRect(121, H - 21, 14, 16); g.fillStyle = dk; g.fillRect(125, H - 17, 6, 8);
+      suitMark(g, P.n, 156, 44, acc); });
+    let em = null; if (ember) em = tex(W, H, g => { g.fillStyle = '#000000'; g.fillRect(0, 0, W, H); seams(g, true); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, 4); g.fillRect(0, 10, W, 3); g.fillRect(0, H - 20, W, 2); g.fillRect(0, H - 8, W, 2); suitMark(g, P.n, 156, 44, '#FFFFFF'); });
+    [map, em].forEach(t => { if (t) { t.ruKeep = 1; t.encoding = THREE.LinearEncoding; } }); return (SUIT_TX[id] = { map, em, P }); }
+  // the torso's material and the trim's, set up in avatar() when you wear a season suit
+  function suitDetail(id, P){ if (lowFx) return; const T = suitTex(id); if (!T) return; const v = T.P.v, { torso, c1M, c2M } = P;
+    if (v === 'night') [c1M, c2M].forEach(m => { if (m.metalness < .3) { m.roughness = .36; m.metalness = .14; } else { m.roughness = .22; } });
+    const tm = c1M.clone(); tm.map = T.map; tm.color.set(0xFFFFFF); if (v === 'ember') { tm.emissive.set(0xFF5A1F); tm.emissiveMap = T.em; tm.emissiveIntensity = .7; c2M.emissive.set(0xFF5A1F); c2M.emissiveIntensity = .22; c2M.needsUpdate = true; }
+    tm.needsUpdate = true; torso.material = tm;
+    if (v === 'ember') torso.onBeforeRender = () => { if (reduce || lowFx) return; const k = .5 + .5 * Math.sin(performance.now() * .0021); tm.emissiveIntensity = .5 + .45 * k; c2M.emissiveIntensity = .14 + .2 * k; };
+  }
+  // the first-person sleeve: the suit's colour with a cuff at the wrist (shared, one per outfit)
+  function suitSleeve(L){ if (lowFx || !L || !suitParse(L.outfit)) return null; const id = L.outfit; if (SUIT_SLV[id]) return SUIT_SLV[id]; const P = suitParse(id), o = P.o, rnd = suitRnd(id + 'sl');
+    const map = tex(64, 128, g => { g.fillStyle = o.c1; g.fillRect(0, 0, 64, 128); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${.03 + rnd() * .05})`; g.fillRect(rnd() * 64 | 0, rnd() * 128 | 0, 1, 1); } g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(31, 0, 2, 104);
+      g.fillStyle = o.c2; g.fillRect(0, 108, 64, 20); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, 108, 64, 1); });
+    const m = mat(0xFFFFFF, { map, roughness: P.v === 'night' ? .36 : .7, metalness: P.v === 'night' ? .14 : 0 });
+    if (P.v === 'ember') { m.emissive.set(0xFF5A1F); m.emissiveMap = tex(64, 128, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 128); g.fillStyle = '#fff'; g.fillRect(0, 108, 64, 3); g.fillRect(0, 124, 64, 4); }); m.emissiveIntensity = .7; }
+    [m.map, m.emissiveMap].forEach(t => { if (t) { t.ruKeep = 1; t.encoding = THREE.LinearEncoding; } }); return (SUIT_SLV[id] = m); }
+  // a portrait of an outfit for Style › Skins, on the shared little renderer, cached by outfit and your own look
+  function othumb(id){ const key = 'o:' + id + ':' + [look.skin, look.hair, look.hairC].join(','); if (WTH.cache[key] != null) return WTH.cache[key];
+    try { const r = miniR(128, 96); if (!WTH.osc) { WTH.osc = new THREE.Scene(); WTH.osc.add(new THREE.HemisphereLight(0xFFFFFF, 0x334455, 1)); const dl = new THREE.DirectionalLight(0xFFFFFF, .9); dl.position.set(-2, 3, -4); WTH.osc.add(dl); WTH.ocam = new THREE.PerspectiveCamera(30, 4 / 3, .05, 20); WTH.ocam.position.set(-1.1, 1.35, -2.55); WTH.ocam.lookAt(0, 1.2, 0); }
+      const av = avatar(Object.assign({}, look, { outfit: id, mask: 1 })); WTH.osc.add(av.g); av.g.updateMatrixWorld(true); r.clear(); r.render(WTH.osc, WTH.ocam);
+      WTH.cache[key] = r.domElement.toDataURL('image/png'); WTH.osc.remove(av.g); disposeDeep(av.g);
+    } catch (e) { WTH.cache[key] = ''; }
+    return WTH.cache[key]; }
   function arsVar(k, v){ const id = k + '_' + v; if (!SSKIN[k] || !SVAR[v] || ARS.vars.includes(id)) return false; ARS.vars.push(id); arsSave(); say(`New variant: ${SSKIN[k].n} · ${SVAR[v].n}. Pick it in Style › Skins.`, 4200); tone(880, .2, 'triangle', .05, 1320); return true; }
   // the secret `sudo unlock --forever` (or `kaleidoscope`): every suit, suit variant and weapon skin, now and in later seasons.
   // The flag lives in its own key (ru-allskins), which nothing resets, and is re-applied on every load.
