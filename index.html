@@ -1177,7 +1177,7 @@ body.fighting .povbtn{top:auto;bottom:calc(150px + env(safe-area-inset-bottom,0p
 .sws{display:flex;gap:6px;flex-wrap:wrap}
 .swc{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);cursor:pointer}
 .swc[aria-pressed="true"]{border-color:var(--ink);transform:scale(1.1)}
-.lkrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.bskh{margin:14px 0 6px;font-size:14px}.bskg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.bsk{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;border-radius:12px;border:1px solid var(--line);background:var(--tile);color:var(--ink);font:600 12px system-ui,sans-serif;line-height:1.25;text-align:center;cursor:pointer;min-width:0}.bsk canvas{width:32px;height:64px;image-rendering:pixelated}.bsk small{font-weight:500;opacity:.75;font-size:11px}.bsk i{font-style:normal;font-size:11px;font-weight:700;color:var(--accent,#2B6CB0)}.bsk.on{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}.bsk:disabled{opacity:.5;cursor:default}
+.lkrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.bskh{margin:14px 0 6px;font-size:14px}.bskg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.bsk{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;border-radius:12px;border:1px solid var(--line);background:var(--tile);color:var(--ink);font:600 12px system-ui,sans-serif;line-height:1.25;text-align:center;cursor:pointer;min-width:0}.bsk canvas{width:32px;height:64px;image-rendering:pixelated}.bsk3{display:grid;place-items:center;width:48px;height:80px;background:no-repeat 0 0/576px 80px}.bsk3.go canvas{visibility:hidden}.bsk3.go{animation:bskt 4.8s steps(12) infinite}@keyframes bskt{to{background-position:-576px 0}}html.lowfx .bsk3.go{animation:none}@media (prefers-reduced-motion:reduce){.bsk3.go{animation:none}}.bsk small{font-weight:500;opacity:.75;font-size:11px}.bsk i{font-style:normal;font-size:11px;font-weight:700;color:var(--accent,#2B6CB0)}.bsk.on{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}.bsk:disabled{opacity:.5;cursor:default}
 .lkrow .tbtn{height:34px;font-size:13px;padding:0 12px}
 @media (max-width:640px){.lookpanel{top:auto;left:10px;right:10px;width:auto;max-height:55vh}}
 body.photo .povbtn{visibility:hidden}
@@ -2759,6 +2759,17 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // its flat front view, drawn like the hero's .sch-flat
   function blkFlat(cv, im){ cv.width = 16; cv.height = 32; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 16, 32);
     [[8, 8, 8, 8, 4, 0], [40, 8, 8, 8, 4, 0], [20, 20, 8, 12, 4, 8], [20, 36, 8, 12, 4, 8], [44, 20, 4, 12, 0, 8], [44, 36, 4, 12, 0, 8], [36, 52, 4, 12, 12, 8], [52, 52, 4, 12, 12, 8], [4, 20, 4, 12, 4, 20], [4, 36, 4, 12, 4, 20], [20, 52, 4, 12, 8, 20], [4, 52, 4, 12, 8, 20]].forEach(([sx, sy, w, h, dx, dy]) => g.drawImage(im, sx, sy, w, h, dx, dy, w, h)); }
+  // a small 3D turntable of a skin for Style › Companion: 12 turns rendered once into one strip (cached per skin) that CSS steps through.
+  // Frame 0 is a three-quarter view, the still under reduced motion and Reduce effects; '' (no WebGL, or the skin won't load) keeps the flat view.
+  const BLK_TURN = {};
+  function blkTurn(id){ if (BLK_TURN[id]) return BLK_TURN[id]; return (BLK_TURN[id] = (async () => { try {
+    const im = await blkSkinImg(id); if (!im || !window.ruAvatarModel) return ''; const cp = (await window.ruAvatarImgs())[1];
+    const N = 12, W = 96, H = 160, r = miniR(W, H), sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xFFFFFF, 0x3A4060, .95)); const dl = new THREE.DirectionalLight(0xFFFFFF, .6); dl.position.set(30, 50, 60); sc.add(dl);
+    const m = window.ruAvatarModel(THREE, im, cp); sc.add(m.root); const cam = new THREE.PerspectiveCamera(30, W / H, 1, 400); cam.position.set(0, 17, 62); cam.lookAt(0, 16, 0);
+    const st = document.createElement('canvas'); st.width = W * N; st.height = H; const g = st.getContext('2d');
+    for (let i = 0; i < N; i++) { m.root.rotation.y = .6 + i * Math.PI * 2 / N; r.clear(); r.render(sc, cam); g.drawImage(r.domElement, i * W, 0); }
+    m.root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(q => { if (q.map) q.map.dispose(); q.dispose(); }); } });
+    return st.toDataURL('image/png'); } catch (e) { return ''; } })()); }
   const rufPow = () => RUF.skin && blkSkinOf(RUF.skin).pow || null;
   // swap the room's and the city's character to a skin: a new model from window.ruAvatarModel, with its props moved across
   async function rufSkinApply(id, quiet){
@@ -2914,7 +2925,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     const blk = new THREE.Mesh(new THREE.BoxGeometry(.24, .24, .24), rufBlockMat[0]); blk.userData.noPick = true; blk.castShadow = true; RP.blk = blk;
   }
   // a little self-light, so the skin's colours still read in the room at night
-  const rufGlow = g => g.root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; [].concat(o.material).forEach(q => { if (q.map) { q.emissive = new THREE.Color(0x4A4A4A); q.emissiveMap = q.map; } else q.emissive = q.color.clone().multiplyScalar(.3); q.needsUpdate = true; }); });
+  const rufGlowSh = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= vColor;\n#endif'); };
+  const rufGlow = g => g.root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; [].concat(o.material).forEach(q => { if (q.map) { q.emissive = new THREE.Color(0x4A4A4A); q.emissiveMap = q.map; if (q.vertexColors) { q.onBeforeCompile = rufGlowSh; q.customProgramCacheKey = () => 'rufglow'; } } else q.emissive = q.color.clone().multiplyScalar(.3); q.needsUpdate = true; }); });
   (async () => {
     if (!window.ruAvatarModel) await new Promise(r => addEventListener('load', r, { once: true }));
     if (!window.ruAvatarModel) return; const [sk, cp] = await window.ruAvatarImgs(); if (!sk) return;
@@ -9011,7 +9023,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     const tabs = [['look', 'Look'], ...(hasS ? [['skins', 'Skins']] : []), ...(pet ? [['pet', 'Pet']] : []), ['buddy', 'Companion']];
     let body = '';
     if (lookTab === 'buddy') body = `<p class="psub">Rayan’s character follows you round the room and the city and shows you around. It was built from his photo, and its look doesn’t change with your outfit.</p>
-      <h4 class="bskh">Skins it can wear</h4><div class="bskg">${BLK_SKINS.map(k => { const on = blkSkinId() === k.id; return `<button type="button" class="bsk${on ? ' on' : ''}" data-bsk="${k.id}" aria-pressed="${on}"><canvas data-bskcv="${k.id}" width="16" height="32" aria-hidden="true"></canvas><b>${esc(k.n)}</b>${k.pn ? `<small>${esc(k.pn)}</small>` : ''}${on ? '<i>Wearing</i>' : ''}</button>`; }).join('')}</div><div class="lkrow"><button type="button" class="tbtn" data-bsk="default"${blkSkinId() === 'default' ? ' disabled' : ''}>Back to default</button></div>`;
+      <h4 class="bskh">Skins it can wear</h4><div class="bskg">${BLK_SKINS.map(k => { const on = blkSkinId() === k.id; return `<button type="button" class="bsk${on ? ' on' : ''}" data-bsk="${k.id}" aria-pressed="${on}"><span class="bsk3" data-bsk3="${k.id}" aria-hidden="true"><canvas data-bskcv="${k.id}" width="16" height="32"></canvas></span><b>${esc(k.n)}</b>${k.pn ? `<small>${esc(k.pn)}</small>` : ''}${on ? '<i>Wearing</i>' : ''}</button>`; }).join('')}</div><div class="lkrow"><button type="button" class="tbtn" data-bsk="default"${blkSkinId() === 'default' ? ' disabled' : ''}>Back to default</button></div>`;
     else if (lookTab === 'skins' && hasS) {
       const got = Object.keys(SSKIN).filter(k => ARS.skins.includes(k)).length;
       body = `<p class="psub">Earned in the seasons. A skin goes over your own look; take it off any time. ${got} of ${Object.keys(SSKIN).length} earned.</p><div class="skgrid">`
@@ -9035,6 +9047,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       <div class="gact"><button class="btn alt" type="button" data-lk="close">Done</button></div>`;
     if (lookTab === 'skins' && hasS) try { wthFill(lookEl); } catch (e) {}
     // the skins' flat front views: each file loads only now, when its preview shows
+    if (lookTab === 'buddy') lookEl.querySelectorAll('[data-bsk3]').forEach(sp => blkTurn(sp.dataset.bsk3).then(u => { if (u && sp.isConnected) { sp.style.backgroundImage = `url(${u})`; sp.classList.add('go'); } }));
     if (lookTab === 'buddy') lookEl.querySelectorAll('[data-bskcv]').forEach(cv => blkSkinImg(cv.dataset.bskcv).then(im => { if (im) blkFlat(cv, im); else { const b = cv.closest('.bsk'); if (b) { b.disabled = true; b.insertAdjacentHTML('beforeend', '<small>Couldn’t load</small>'); } } }));
   }
   function openLook(){ closePause(); if (document.pointerLockElement) document.exitPointerLock(); mirror = true; renderLook(); lookEl.classList.add('on'); lookEl.querySelector('.close').focus(); }
@@ -11351,14 +11364,17 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   function wskSet(id, k){ if (!SSW[id]) return; if (k && !ARS.wskOwn.includes(k)) return; if (k) ARS.wsk[id] = k; else delete ARS.wsk[id]; arsSave(); idleShown = undefined; meHeld = undefined; }
   // small rendered previews of each weapon in each skin, for Style › Skins and the weapon wheel
   const WTH = { r: null, cache: {}, queue: [], busy: false };
+  // the one shared little renderer every preview draws with (weapon skins, the companion's skins, outfit cards), resized per use
+  function miniR(w, h){ if (!WTH.r) { WTH.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); WTH.r.setPixelRatio(1); if (THREE.sRGBEncoding) WTH.r.outputEncoding = THREE.sRGBEncoding; WTH.r.setClearColor(0x000000, 0); }
+    const c = WTH.r.domElement; if (c.width !== w || c.height !== h) WTH.r.setSize(w, h, false); return WTH.r; }
   function wthumb(id, k){
     const key = id + ':' + (k || ''); if (WTH.cache[key]) return WTH.cache[key];
     try {
-      if (!WTH.r) { WTH.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); WTH.r.setPixelRatio(1); WTH.r.setSize(96, 96); if (THREE.sRGBEncoding) WTH.r.outputEncoding = THREE.sRGBEncoding;
-        WTH.sc = new THREE.Scene(); WTH.sc.add(new THREE.HemisphereLight(0xFFFFFF, 0x334455, 1.15)); const dl = new THREE.DirectionalLight(0xFFFFFF, .95); dl.position.set(2, 3, 4); WTH.sc.add(dl); WTH.cam = new THREE.PerspectiveCamera(28, 1, .01, 30); }
+      miniR(96, 96);
+      if (!WTH.sc) { WTH.sc = new THREE.Scene(); WTH.sc.add(new THREE.HemisphereLight(0xFFFFFF, 0x334455, 1.15)); const dl = new THREE.DirectionalLight(0xFFFFFF, .95); dl.position.set(2, 3, 4); WTH.sc.add(dl); WTH.cam = new THREE.PerspectiveCamera(28, 1, .01, 30); }
       const g = wskApply(ssWeaponMesh(id), k); g.rotation.set(.35, .5, -Math.PI / 4); WTH.sc.add(g); g.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(g), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), r = Math.max(sz.x, sz.y, sz.z) * .5;
-      WTH.cam.position.set(c.x, c.y, c.z + r / Math.tan(14 * Math.PI / 180) * 1.05); WTH.cam.lookAt(c); WTH.r.render(WTH.sc, WTH.cam);
+      WTH.cam.position.set(c.x, c.y, c.z + r / Math.tan(14 * Math.PI / 180) * 1.05); WTH.cam.lookAt(c); WTH.r.clear(); WTH.r.render(WTH.sc, WTH.cam);
       WTH.cache[key] = WTH.r.domElement.toDataURL('image/png'); WTH.sc.remove(g); disposeDeep(g);
     } catch (e) { WTH.cache[key] = ''; }
     return WTH.cache[key];
@@ -21104,12 +21120,14 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const g = new T.BoxGeometry(w + grow, h + grow, d + grow), uv = g.attributes.uv;
     const rects = [[u + d + w, v + d, d, h], [u, v + d, d, h], [u + d, v, w, d], [u + d + w, v, w, d], [u + d, v + d, w, h], [u + 2 * d + w, v + d, w, h]];
     rects.forEach(([x, y, rw, rh], f) => { for (let k = 0; k < 4; k++) { const i = f * 4 + k, U = uv.getX(i), V = uv.getY(i); uv.setXY(i, (x + U * rw) / 64, 1 - (y + (1 - V) * rh) / 64); } });
-    uv.needsUpdate = true; return g;
+    // each face's shade (right, left, top, bottom, front, back), baked in as vertex colours so the figure keeps its shape in flat or dim light
+    const SH = [.8, .8, 1, .56, .94, .86], col = new Float32Array(72); for (let i = 0; i < 24; i++) col.fill(SH[i >> 2], i * 3, i * 3 + 3);
+    g.setAttribute('color', new T.BufferAttribute(col, 3)); uv.needsUpdate = true; return g;
   }
   // the model itself, in skin pixels with its feet at y = 0; the room's summoned character is built from it too (window.ruAvatarModel)
   function model(T, sk, cp){
     const tex = im => { const t = new T.Texture(im); t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; t.encoding = T.sRGBEncoding; t.needsUpdate = true; return t; };
-    const st = tex(sk), base = new T.MeshLambertMaterial({ map: st, alphaTest: .5 }), over = new T.MeshLambertMaterial({ map: st, alphaTest: .5, side: T.DoubleSide });
+    const st = tex(sk), base = new T.MeshLambertMaterial({ map: st, alphaTest: .5, vertexColors: true }), over = new T.MeshLambertMaterial({ map: st, alphaTest: .5, side: T.DoubleSide, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     const root = new T.Group();
     // one limb or part: the base layer and the outer layer just outside it, on a pivot
     const part = (w, h, d, u, v, ou, ov, grow, px, py, pz, oy) => { const p = new T.Group(); p.position.set(px, py, pz); root.add(p);
