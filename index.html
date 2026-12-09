@@ -8660,6 +8660,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   }
   // puts you straight into a place, whichever place you were in
   function travel(dest){
+    if (jtHeld()) return jtNo();
     if (dest === 'lair' && afUndone()) return say('There is no lair. There never was. Just a storeroom full of old cricket gear.', 3200);
     if (AREAS[dest]) return enterArea(dest);
     web.p = null; drawWeb(); walkTarget = null; vy = 0; falling = false; exitTelescope();
@@ -13268,7 +13269,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (inR && !BL.lvl && !EV) { const [mx, mz] = toMap(pos.x, pos.z); HENT.forEach(e => { const d = Math.hypot(mx - e.x, mz - e.z); if (d < 1.6 && HOME.own.includes(e.id) && !e.saidOwn && HDOOR[e.id] && !doorIsOpen(HDOOR[e.id].out)) { e.saidOwn = true; say('Your front door. Click it to open.', 2200); } if (d > 3.5) e.saidOwn = false; if (d < 1.6 && !HOME.own.includes(e.id) && !e.said) { e.said = true; say(e.id === 'mansion' ? `The front door is locked. Hillcrest is for sale: ${inr(HOMES.mansion.p)} at the gatehouse.` : e.id === 'villa' ? `Villa 1 is locked. It’s for sale: ${inr(HOMES.villa.p)} at the sales office by the gate.` : `Residents only. The flat’s for sale: ${inr(HOMES[e.id].p)} at the key box by the front.`, 3400); } else if (d > 3.5) e.said = false; }); } Object.values(HRM).forEach(H => { const on = inR && BL.lvl === H.L; if (H.g.visible !== on) H.g.visible = on; });
     const wb = $('#worldBack'); if (inR && !EV && !A && wb && !wb.hidden) { const t = inHomeRoom() ? 'To the bedroom' : 'Go home'; if (wb.textContent !== t && (wb.textContent === 'Go home' || wb.textContent === 'To the bedroom')) wb.textContent = t; } }
   // Go home: your main home if you have one (and you're not already in it), otherwise the bedroom
-  function goHomeBtn(){ if (HOME.cur && HOME.own.includes(HOME.cur) && !inHomeRoom()) return homeGo(HOME.cur); leaveBlr(); }
+  function goHomeBtn(){ if (jtHeld()) return jtNo(); if (HOME.cur && HOME.own.includes(HOME.cur) && !inHomeRoom()) return homeGo(HOME.cur); leaveBlr(); }
   // the bedroom's front door: click it to open or close it (a closed door blocks the doorway, inHall). Walking out to the
   // end of the hallway leaves the room: to your main home if you have one, otherwise out onto your floor (7) in the tower, outside your own door (roomDoorStep).
   const RDOOR = { busy: false, out: false };
@@ -14385,6 +14386,12 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const JAIL = { rec: 0, until: 0, at: null, built: false, el: null, decay: 0, stage: 0, bar: 0, look: 0, lt: 6, keys: false, inT: 0 };
   try { JAIL.rec = Math.max(0, Math.min(20, +localStorage.getItem('ru-record') || 0)); } catch (e) {}
   const jailSave = () => { try { localStorage.setItem('ru-record', String(JAIL.rec)); } catch (e) {} };
+  // doing time (block headed `doing time`): the sentence in prison days, seconds served, wages, your gang and respect. Saved as ru-jail
+  // while you're serving, so a reload puts you back in your cell; cleared on release, bail or a breakout.
+  const JT = { d: 0, s: 0, w: 0, gang: '', resp: 0, at: null, pend: false, cm: 0, ph: -1, grace: 0, sv: 0 };
+  try { const o = JSON.parse(localStorage.getItem('ru-jail') || 'null'); if (o && o.d > 0 && o.s < o.d * 270) { Object.assign(JT, { d: +o.d, s: Math.max(0, +o.s || 0), w: +o.w || 0, gang: o.gang === 'ng' || o.gang === 'cc' ? o.gang : '', resp: +o.resp || 0, at: Array.isArray(o.at) ? o.at : null, cm: +o.cm || 0 }); JT.pend = true; } } catch (e) {}
+  function jtHeld(){ try { return !!(JAIL.until && JT.d); } catch (e) { return false; } }
+  function jtNo(){ say('You’re serving a sentence at Granite Hill. Serve it, pay bail, or find your own way out.', 3200); }
   function jailRec(n){ JAIL.rec = Math.min(20, JAIL.rec + n); JAIL.decay = 0; jailSave(); crimAdd(n, n >= 2 ? 'A knockout in the street' : 'Hit someone in the street'); if (JAIL.rec >= 5 && !JAIL.told) { JAIL.told = true; say('You’re building a record. Keep this up and the police won’t just let you go.', 3600); } }
   // ---------- your criminal profile: what the city remembers about you ----------
   // Separate from the jail record (JAIL.rec, which bail wipes): this is the city's memory. Offences add points (a punch 1, a knockout 2,
@@ -14459,25 +14466,26 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     addEventListener('keydown', e => { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (e.key.toLowerCase() === 'e' && JAIL.act && !ab.hidden) { e.stopImmediatePropagation(); JAIL.act.go(); } }, true);
     const st = document.createElement('style'); st.textContent = '.jailbail{position:fixed;left:50%;bottom:calc(205px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:#1F7A45;color:#fff}.jailbail[hidden]{display:none}.jailhud{position:fixed;left:50%;top:calc(140px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;background:rgba(16,16,18,.82);color:#fff;border-radius:16px;padding:8px 16px;font:700 13px/1.35 system-ui,sans-serif;text-align:center;max-width:calc(100% - 24px);pointer-events:none}.jailhud b{display:block;font-size:11px;letter-spacing:.16em;color:#FFB04A}@media (max-width:600px){.jailhud{left:auto;right:12px;transform:none;max-width:calc(100% - 150px);font-size:12px}}.jailact{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40}'; document.head.appendChild(st);
   }
-  function jailGo(){
+  function jailGo(restore){
     if (JAIL.until || EV || A || !inWorld || zone !== 'blr') return; jailBuild(); if (!LVL.jail) return; if (DRV.on) getOut(true); if (phOpen()) phoneClose();
-    HEAT.lv = 0; copsClear(); JAIL.at = toMap(pos.x, pos.z); JAIL.bi = null; prisonItems(); JAIL.until = 1; JAIL.inT = 0; JAIL.keys = false; JAIL.keyM.visible = true; JAIL.asleep = false; jailReset(); JAIL.g.visible = true;
-    lvGo({ to: 'jail', at: [JX, JZ - 2.4], yaw: Math.PI, fade: true, msg: 'The door slams. Nobody is coming to let you out.' }); tone(110, .6, 'sawtooth', .05, 60);
-    setTimeout(() => { if (JAIL.until) say('One of the bars in this cell moves when you lean on it. The guard only watches his screen… most of the time.', 4600); }, 3500);
+    HEAT.lv = 0; copsClear(); JAIL.at = restore && JT.at ? JT.at : toMap(pos.x, pos.z); JAIL.bi = null; prisonItems(); JAIL.until = 1; JAIL.inT = 0; JAIL.keys = false; JAIL.keyM.visible = true; JAIL.asleep = false; jailReset(); JAIL.g.visible = true;
+    if (!restore) jtStart(); JT.ph = -1; JT.pend = false; try { jtBuild(); } catch (e) { console.error(e); }
+    lvGo({ to: 'jail', at: [JX, JZ - 2.4], yaw: Math.PI, fade: true, msg: restore ? `Back in Granite Hill. Day ${jtDayN()} of ${Math.ceil(JT.d)}.` : `Granite Hill. Your sentence: ${jtDays(JT.d)}. A day in here passes in about four and a half minutes.` }); tone(110, .6, 'sawtooth', .05, 60);
+    setTimeout(() => { if (JAIL.until && !restore) say('Your cellmate looks up from his bunk. “New? Sit. The bell tells you where to be. Don’t be late, don’t be clever, don’t be loud.”', 5200); }, 3000);
   }
   // back to square one: the bar fixed, the gap closed
-  function jailReset(){ JAIL.stage = 0; JAIL.bar = 0; if (JAIL.loose) { JAIL.loose.rotation.set(0, 0, 0); JAIL.loose.position.y = 1.6; } if (LVL.jail) LVL.jail.rects = [J_CELL, J_HALL, ...(JAIL.prRects || [])]; }
-  function jailCaught(why){ JAIL.cT = performance.now(); prisonItems(); say(why, 3200); tone(220, .4, 'sawtooth', .05, 110); fade(() => { const [lx, lz] = toLocal(JX, JZ - 2.4); pos.x = lx; pos.z = lz; yaw = Math.PI; jailReset(); if (JAIL.keys) { JAIL.keys = false; JAIL.keyM.visible = true; } JAIL.look = 0; JAIL.lt = 7; }, '#000000'); }
+  function jailReset(){ JAIL.stage = 0; JAIL.bar = 0; if (JAIL.loose) { JAIL.loose.rotation.set(0, 0, 0); JAIL.loose.position.y = 1.6; } if (LVL.jail) LVL.jail.rects = [J_CELL, J_HALL, ...(JAIL.prRects || []), ...(JT.door ? [J_DOOR2] : [])]; }
+  function jailCaught(why){ if (jtHeld()) { JT.d += .25; jtSave(); why += ' Another quarter of a day on your sentence.'; } JAIL.cT = performance.now(); prisonItems(); say(why, 3200); tone(220, .4, 'sawtooth', .05, 110); fade(() => { const [lx, lz] = toLocal(JX, JZ - 2.4); pos.x = lx; pos.z = lz; yaw = Math.PI; jailReset(); if (JAIL.keys) { JAIL.keys = false; JAIL.keyM.visible = true; } JAIL.look = 0; JAIL.lt = 7; }, '#000000'); }
   // bail: pay and walk out now, record and heat cleared
   const bailCost = () => 500 + 200 * Math.min(10, JAIL.rec) + 150 * crimTier();
   function payBail(){
-    if (!JAIL.until) return; const c = bailCost(); if (!cashSpend(c, 'Bail')) return; crimAdd(1, 'Paid bail');
+    if (!JAIL.until) return; const c = bailCost(); if (!cashSpend(c, 'Bail')) return; crimAdd(1, 'Paid bail'); jtEnd();
     const at = JAIL.at || [0, 0]; JAIL.until = 0; JAIL.act = null; JAIL.rec = 0; jailSave(); if (JAIL.btn) JAIL.btn.hidden = true; if (JAIL.bail) JAIL.bail.hidden = true; if (JAIL.el) JAIL.el.hidden = true;
     lvGo({ to: null, at, yaw: 0, fade: true, msg: 'The desk sergeant counts the notes twice. “Go on. Don’t let me see you again.”' });
     setTimeout(() => { if (JAIL.g) JAIL.g.visible = false; HEAT.lv = 0; try { phMsg('amma', 'The police station called me. BAIL?? Come home. Now.'); } catch (e) {} }, 1400);
   }
   function jailOut(at2, msg2){
-    const at = at2 || JAIL.at || [0, 0]; JAIL.until = 0; JAIL.act = null; if (JAIL.btn) JAIL.btn.hidden = true; if (JAIL.bail) JAIL.bail.hidden = true; if (JAIL.el) JAIL.el.hidden = true;
+    const at = at2 || JAIL.at || [0, 0]; JAIL.until = 0; JAIL.act = null; jtEnd(); if (JAIL.btn) JAIL.btn.hidden = true; if (JAIL.bail) JAIL.bail.hidden = true; if (JAIL.el) JAIL.el.hidden = true;
     lvGo({ to: null, at, yaw: 0, fade: true, msg: msg2 || 'You walk out into the street like you own it. Then you hear the sirens.' }); crimAdd(5, 'Broke out of a cell');
     setTimeout(() => { if (JAIL.g) JAIL.g.visible = false; HEAT.lv = Math.max(HEAT.lv, 3); HEAT.cool = 0; say('You escaped custody. Every police car in the city is looking for you.', 4200); }, 1400);
   }
@@ -14488,21 +14496,22 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       else if (JAIL.bi && !LV.ride && now - (JAIL.biT || 0) > 3000) { JAIL.bi = null; if (JAIL.g) JAIL.g.visible = false; if (JAIL.btn) JAIL.btn.hidden = true; if (JAIL.el) JAIL.el.hidden = true; }
       return; }
     const inCell = BL.lvl === LVL.jail; if (JAIL.el) JAIL.el.hidden = !inCell; if (JAIL.bail) { JAIL.bail.hidden = !inCell; if (inCell) { const l = `Pay bail ${inr(bailCost())}${CASH.inf ? ' · you have ∞' : ''}${fine ? ' (B)' : ''}`; if (JAIL.bail.textContent !== l) JAIL.bail.textContent = l; } } if (!inCell) { if (JAIL.btn) JAIL.btn.hidden = true; return; }
-    JAIL.inT += dt; if (JAIL.inT > 240 && !JAIL.asleep) { JAIL.asleep = true; JAIL.look = 0; say('The guard’s head drops onto his chest. He’s snoring.', 3600); }
+    const [jmx, jmz] = toMap(pos.x, pos.z), JA = jtStep(dt, jmx, jmz, now); if (!JAIL.until || BL.lvl !== LVL.jail) return; const open = jtOpen();
+    if (!open) JAIL.inT += dt; if (JAIL.inT > 240 && !JAIL.asleep) { JAIL.asleep = true; JAIL.look = 0; say('The guard’s head drops onto his chest. He’s snoring.', 3600); }
     const [mx, mz] = toMap(pos.x, pos.z), out = mz > JZ - .55, G = JAIL.guard, t = now / 1000;
     // the guard: back to you, watching his screen, then turning round to check on you
     if (!JAIL.asleep) { if (JAIL.look > 0) { JAIL.look -= dt; if (JAIL.look <= 0) JAIL.lt = 10 + Math.random() * 6; } else if ((JAIL.lt -= dt) <= 0) { JAIL.look = 1.8; tone(300, .15, 'triangle', .03, 260); } }
     const watching = JAIL.look > 0; if (G) { const want = watching ? 0 : Math.PI; G.g.rotation.y += (want - G.g.rotation.y) * Math.min(1, dt * 6); try { G.anim(t, 0, 0); } catch (e) {} G.g.position.y = JAIL.asleep ? -.25 : 0; }
-    if (watching && out && mx < JX + 6.3 && Math.hypot(mx - (JX + 3.6), mz - (JZ + 2.1)) < 10) return jailCaught('“Oi! Back in your box.” The guard hauls you back by the collar and wedges the bar back in.');
+    if (watching && out && !open && mx < JX + 6.3 && Math.hypot(mx - (JX + 3.6), mz - (JZ + 2.1)) < 10) return jailCaught('“Oi! Back in your box.” The guard hauls you back by the collar and wedges the bar back in.');
     // what you can do from where you're standing
-    let A2 = null;
-    if (JAIL.stage === 0 && Math.hypot(mx - (JX + 1.24), mz - (JZ - .55)) < 1.1) A2 = { label: `Work the loose bar (${JAIL.bar}/3)`, go(){ if (JAIL.look > 0) return jailCaught('He turns round just as the bar scrapes. “I heard that.” He wedges it back with a chair leg.'); JAIL.bar++; tone(140, .12, 'square', .04, 90); JAIL.loose.rotation.z = JAIL.bar * .12; if (JAIL.bar >= 3) { JAIL.stage = 1; JAIL.loose.rotation.z = .5; JAIL.loose.position.y = 1.45; LVL.jail.rects = [J_CELL, J_HALL, J_GAP, ...(JAIL.prRects || [])]; say('The bar bends far enough. You can squeeze through. Keys are on the guard’s desk.', 3600); } } };
+    let A2 = JA;
+    if (A2) {} else if (JAIL.stage === 0 && !open && Math.hypot(mx - (JX + 1.24), mz - (JZ - .55)) < 1.1) A2 = { label: `Work the loose bar (${JAIL.bar}/3)`, go(){ if (JAIL.look > 0) return jailCaught('He turns round just as the bar scrapes. “I heard that.” He wedges it back with a chair leg.'); JAIL.bar++; tone(140, .12, 'square', .04, 90); JAIL.loose.rotation.z = JAIL.bar * .12; if (JAIL.bar >= 3) { JAIL.stage = 1; JAIL.loose.rotation.z = .5; JAIL.loose.position.y = 1.45; LVL.jail.rects = [J_CELL, J_HALL, J_GAP, ...(JAIL.prRects || [])]; say('The bar bends far enough. You can squeeze through. Keys are on the guard’s desk.', 3600); } } };
     else if (JAIL.stage >= 1 && !JAIL.keys && Math.hypot(mx - J_KEYS[0], mz - (J_KEYS[1] - .35)) < 1.2) A2 = { label: 'Take the keys', go(){ if (JAIL.look > 0) return jailCaught('His hand closes over yours, on the keys. “Nice try.”'); JAIL.keys = true; JAIL.keyM.visible = false; tone(1200, .08, 'triangle', .03); say('Keys. Now the door at the end of the corridor.', 2600); } };
     else if (Math.hypot(mx - J_DOOR[0], mz - J_DOOR[1]) < 1.4) A2 = JAIL.keys ? { label: 'Unlock the staff door', go(){ tone(600, .1, 'square', .04); setTimeout(() => tone(900, .12, 'square', .04), 120); prisonEscape('staff'); } } : { label: 'Locked', go(){ say('Locked. The keys are on the guard’s desk.', 2000); } };
     { const PA = prisonStep(mx, mz, dt, t); if (!JAIL.until || BL.lvl !== LVL.jail) return; if (!A2) A2 = PA; }
     JAIL.act = A2; if (JAIL.btn) { JAIL.btn.hidden = !A2; if (A2) { const l = A2.label + (fine ? ' (E)' : ''); if (JAIL.btn.textContent !== l) JAIL.btn.textContent = l; } }
     const obj = JAIL.stage === 0 ? 'Get out: one bar in your cell is loose. Work it while his back is turned.' : !JAIL.keys ? 'Through the gap. Keys on his desk open the staff door; or try the rest of the prison: the showers, the yard, the guard room.' : 'The staff door at the end of the corridor.';
-    if (JAIL.el) JAIL.el.innerHTML = `<b>${JAIL.asleep ? 'THE GUARD IS ASLEEP' : watching ? 'HE’S LOOKING' : 'IN CUSTODY'}</b>${obj}`;
+    if (JAIL.el) { const h = jtHud(open ? '' : `${JAIL.asleep ? 'The desk guard is asleep. ' : watching ? 'The desk guard is looking. ' : ''}${JT.d ? '' : obj}`); if (JAIL.el.innerHTML !== h) JAIL.el.innerHTML = h; }
   }
 
   // ======================= Granite Hill: the prison =======================
@@ -14692,7 +14701,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (!PRISON.gd.length) return null; prisonGuards(dt, t);
     PRISON.inm.forEach(p => { if (!p.said && Math.hypot(mx - JX - p.x, mz - JZ - p.z) < 2) { p.said = true; say(p.vis ? `A visitor: “${pickA(['He’s doing well, they say. Eating, anyway.', 'Forty minutes on the bus for twenty minutes through glass.'])}”` : `An inmate: “${pickA(INMATE_SAY)}”`, 4200); } });
     const where = mx > JX + 6.3 || mz > JZ + 4.3 || mz < JZ - 4.6;   // past the holding block
-    if (where && performance.now() - (JAIL.cT || 0) > 1600) { const why = prisonSeen(mx, mz); if (why) { if (JAIL.until) { JAIL.it = {}; jailCaught(why); } else prisonArrest(why); return null; } }
+    if (where && performance.now() - (JAIL.cT || 0) > 1600 && !jtFree(mx, mz)) { const why = prisonSeen(mx, mz); if (why) { if (JAIL.until) { JAIL.it = {}; jailCaught(why); } else prisonArrest(why); return null; } }
     return prisonAct(mx, mz);
   }
   // ---------- outside: the compound on its lot ----------
@@ -14752,6 +14761,140 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     else if (PRISON.q === 2) { PRISON.q = 3; prisonSave(); cashAdd(800, 'Mrs. Rao, for the watch'); say('Mrs. Rao turns the watch over and reads the initials twice. “His father’s. Thank you.” She presses ₹800 into your hand and won’t take it back.', 6200); prisonNote('rao2', 'Gave Arjun’s watch back to Mrs. Rao at Granite Hill. ₹800.'); setTimeout(() => secret('prisonwatch'), 2200); }
     else say('Mrs. Rao: “Arjun wears it every day now.”', 2600);
   }
+  // ---------- doing time: the sentence and the prison day ----------
+  // Every arrest is a sentence of one to four prison days (your record and your profile's tier), served in real time: a prison
+  // day is 270 seconds and only passes while you're inside with the tab open. The day runs on a fixed schedule (JT_DAY): the
+  // morning count and the night's lockdown in your cell, meals in the canteen, work in the workshop (number plates, paid into
+  // your cash, so you can earn your bail) and yard time with the two gangs, the Northgate lot and the Canal crew. When the bell
+  // goes you have 25 seconds to get where you should be; late, and a guard marches you there with a little more time. Yard
+  // fights are a timing game (JF), broken up by the guards with a quarter-day for both of you; your gang's mates step in. Some
+  // days the yard riots (JT.riot): the guards and the searchlight are busy, and nobody watches the rest of the prison. Your
+  // cellmate, Dinesh, has something to say at every hour. The old ways out still work; bail and breakouts end the sentence.
+  const JT_DAY = [['count', 'Morning count', 6, 15, 'cell'], ['bfast', 'Breakfast', 7, 30, 'caf'], ['work', 'Work', 8, 55, 'ws'], ['lunch', 'Lunch', 12, 25, 'caf'],
+    ['yard', 'Yard time', 13, 50, 'yd'], ['work2', 'Work', 15, 40, 'ws'], ['dinner', 'Dinner', 18, 25, 'caf'], ['lock', 'Lockdown', 19, 30, 'cell']];
+  const JT_LEN = JT_DAY.reduce((a, p) => a + p[3], 0), J_DOOR2 = [JX - .5, JX + .5, JZ - .75, JZ + .15];
+  const JT_SPOT = { cell: [-.6, -2.4], caf: [30.5, -.8], ws: [32.75, -24.9], yd: [18, -16] };
+  const JT_WHERE = { cell: 'your cell', caf: 'the canteen', ws: 'the workshop, at the far end of the yard', yd: 'the yard' };
+  const JT_INMATE = ['arch', 'cb', 'cbcaf', 'caf', 'cafyd', 'yd', 'ws', 'cbsh', 'sh'];
+  const JT_GANG = { ng: { n: 'the Northgate lot', lead: 'Bala', col: '#2E5A9A', at: [12, -14] }, cc: { n: 'the Canal crew', lead: 'Kitta', col: '#1F7A45', at: [25, -21] } };
+  const jtDays = d => { const n = Math.round(d * 4) / 4; return `${n} day${n === 1 ? '' : 's'}`; };
+  const jtDayN = () => Math.floor(JT.s / JT_LEN) + 1;
+  function jtSave(){ try { if (JT.d) localStorage.setItem('ru-jail', JSON.stringify({ d: JT.d, s: Math.round(JT.s), w: JT.w, gang: JT.gang, resp: JT.resp, at: JT.at, cm: JT.cm })); else localStorage.removeItem('ru-jail'); } catch (e) {} }
+  function jtStart(){ Object.assign(JT, { d: clamp(1 + Math.floor(JAIL.rec / 4) + crimTier(), 1, 4), s: 0, w: 0, gang: '', resp: 0, at: JAIL.at, ph: -1, grace: 0, riot: 0, rd: -1, fd: -1 }); jtSave(); }
+  function jtEnd(){ JT.d = 0; JT.s = 0; JT.door = false; JT.riot = 0; JF.on = false; jtDoor(false); jtSave(); }
+  function jtPhase(){ let t = JT.s % JT_LEN; for (let i = 0; i < JT_DAY.length; i++) { const P = JT_DAY[i]; if (t < P[3] || i === JT_DAY.length - 1) { const k = Math.min(1, t / P[3]), h0 = P[2], h1 = i + 1 < JT_DAY.length ? JT_DAY[i + 1][2] : 30; return { i, P, k, h: h0 + (h1 - h0) * k }; } t -= P[3]; } }
+  const jtClock = h => { h %= 24; const m = Math.floor((h % 1) * 60 / 10) * 10; return `${String(Math.floor(h)).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
+  function jtOpen(){ return !!JT.d && !JT.lockEarly && jtPhase().P[4] !== 'cell'; }
+  const jtIn = (w, mx, mz) => w === 'cell' ? inBoxR(mx, mz, J_CELL) : prIn(w, mx, mz) || (w === 'yd' && prIn('ws', mx, mz));
+  // where an inmate may walk unchallenged: anywhere inmates go while the doors are open, and anywhere at all during a riot
+  function jtFree(mx, mz){ if (!jtHeld()) return false; if (JT.riot > 0) return true; return jtOpen() && (inBoxR(mx, mz, J_HALL) || inBoxR(mx, mz, J_CELL) || JT_INMATE.some(k => prIn(k, mx, mz))); }
+  // the cell door: the four bars in the middle slide along the rail behind their neighbours
+  function jtDoor(on){ JT.door = on; (JAIL.dbars || []).forEach(b => { b.position.x = b.userData.x0 + (on ? 1.02 : 0); b.position.z = on ? -.42 : -.3; }); if (LVL.jail) { const r = LVL.jail.rects.filter(q => q !== J_DOOR2); if (on) r.push(J_DOOR2); LVL.jail.rects = r; } }
+  // the people of the day: Dinesh in your cell, the gangs in the yard, and a second bench in the workshop
+  function jtBuild(){
+    if (JT.built || !JAIL.g) return; JT.built = true; const g = JAIL.g;
+    JAIL.dbars = (JAIL.bars || []).filter(b => Math.abs(b.position.x) < .45 && b !== JAIL.loose); JAIL.dbars.forEach(b => b.userData.x0 = b.position.x);
+    const look = (i, cap) => Object.assign({}, crowdLook(120 + i * 7), { outfit: 'inmate', x: cap ? { cap: 1, capC: cap } : {} });
+    const put = (L, x, z, ry) => { const a = avatar(L); a.g.position.set(x, 0, z); a.g.rotation.y = ry || 0; g.add(a.g); a.g.traverse(o => o.userData.noPick = true); return a; };
+    const d = put(Object.assign({}, crowdLook(97), { outfit: 'inmate', x: { beard: 1, glasses: 1 } }), -1.2, -3.1, 0); JT.din = { a: d, x: -1.2, z: -3.1, tx: -1.2, tz: -3.1 };
+    JT.mem = []; Object.entries(JT_GANG).forEach(([k, G], gi) => { for (let i = 0; i < 4; i++) { const x = G.at[0] + Math.cos(i * 1.7) * 1.6, z = G.at[1] + Math.sin(i * 1.7) * 1.3; JT.mem.push({ k, lead: i === 0, a: put(look(gi * 5 + i, G.col), x, z, Math.atan2(-(G.at[0] - x), -(G.at[1] - z)) + Math.PI), x, z, hx: x, hz: z, ph: i + gi * 3 }); } });
+    const P = [B3(2.6, .9, .8, 0x6A5A48, 32.75, .45, -25.9), B3(.5, .5, .5, 0x4A4D55, 33.6, 1.15, -25.9), B3(.6, .04, .3, 0xE8E4D8, 32.4, .92, -25.8), B3(.6, .04, .3, 0xE8E4D8, 32.4, .96, -25.8)]; decor(P, g);
+    JT.tray = new THREE.Mesh(new THREE.BoxGeometry(.4, .04, .3), mat(0x9AA0A8, { metalness: .5 })); JT.tray.position.set(37.9, .95, -6.4); g.add(JT.tray);
+    if (LVL.jail) LVL.jail.solid.push([JX + 31.4, JX + 34.1, JZ - 26.35, JZ - 25.45]);
+    g.traverse(o => o.userData.noPick = true);
+  }
+  // what's said: by your cellmate, and by the gangs
+  const DIN = {
+    intro: ['I’m Dinesh. Fourteen months for a cheque that bounced, and a manager who wanted an example made of somebody.', 'Bottom bunk’s mine. Don’t take it personally. Don’t take it at all.'],
+    count: ['Stand by the bars for the count. They count twice and get two different numbers. Every morning.', 'Morning. Your face says you didn’t sleep. Nobody does, the first week.'],
+    caf: ['Take the tray, eat what’s on it. Complaining about the food is how you meet the wrong people.', 'Sit with someone, or sit at the end. Never sit in the middle of somebody else’s table.', 'Thursday’s dal is the same as Wednesday’s dal. Only longer.'],
+    ws: ['Number plates. Stamp, press, trim, check. Sixty rupees a plate, paid into your account on the outside. It adds up, if you’re thinking about bail.', 'The bench by the door is yours now. Mine’s by the window. The window doesn’t open.', 'Don’t touch the bolt cutters on the big bench. Everybody looks at them. The guards look at who looks at them.'],
+    yd: ['Blue caps are Northgate, green caps are the Canal crew. Stand near neither, if you can help it. Stand with one, if you can’t.', 'Bala runs Northgate. Polite, never raises his voice. That should worry you more than it does.', 'Kitta’s Canal crew think the yard’s corner by the workshop is theirs. It isn’t anybody’s. Don’t tell them.', 'Walk laps. People leave a man alone when he’s walking laps.'],
+    lock: ['Lights out soon. If you hear scraping at night, it’s the pipes. Usually.', 'The desk guard falls asleep after the late cricket. Not that I’d know.', 'There’s a bar in this cell somebody worked loose before my time. I’ve never touched it. I’ve got four months left.', 'My daughter writes every week. I write back twice. She doesn’t know I’m in here. She thinks I travel for work.'],
+    any: ['You’ll get used to the bell. That’s the worst part. You get used to it.', 'Count the days if it helps. It didn’t help me.', 'Outside, I sold insurance. Inside, I’m a very good listener.', 'The food’s bad, but it comes on time. More than I can say for my old employer.', 'If anyone asks, you didn’t do it. Nobody in here did. Ask around.']
+  };
+  const GANG_SAY = { ng: ['Bala: “Quiet day. Let’s keep it that way.”', 'A Northgate boy: “Bala says you can stand here. So stand here.”', 'Bala: “Inside, all you have is your word. Keep it.”'], cc: ['Kitta: “This corner’s ours. You’re welcome to the rest of the yard.”', 'A Canal crew boy: “You lost? The yard’s that way.”', 'Kitta: “We look after our own. Nobody else will.”'] };
+  function jtDin(){ const P = jtPhase().P[4], L = JT.cm < DIN.intro.length ? DIN.intro[JT.cm] : pickA(Math.random() < .3 ? DIN.any : DIN[P] || DIN.any); JT.cm++; jtSave(); say(`Dinesh: “${L}”`, 5200); }
+  // a yard fight: a marker sweeps a bar, punch while it's in the middle; he swings every couple of seconds
+  const JF = { on: false };
+  function jfStart(m, why){ if (JF.on || !m) return; Object.assign(JF, { on: true, m, hp: 3, fh: 3, t: 0, x: 0, dir: 1, hitT: 1.6, help: 0, seen: false }); m.a.hold && m.a.hold(null); const [mx, mz] = toMap(pos.x, pos.z); yaw = Math.atan2(-(JX + m.x - mx), -(JZ + m.z - mz)); pitch = 0; say(why, 3000); tone(180, .3, 'sawtooth', .04, 120); }
+  function jfPunch(){ if (!JF.on) return; const ok = JF.x > .38 && JF.x < .62; if (ok) { JF.fh--; JF.hitT = Math.max(JF.hitT, 1.1); tone(140, .1, 'square', .05, 80); try { JF.m.a.anim(performance.now() / 1000, 0, .6); } catch (e) {} } else { tone(520, .08, 'triangle', .03); say('You swing and miss.', 900); } if (JF.fh <= 0) jfEnd(true); }
+  function jfEnd(won){ if (!JF.on) return; JF.on = false; const m = JF.m; m.x = m.hx; m.z = m.hz;
+    if (won === null) { JT.d += .25; jtSave(); say('Whistles. Two guards drag you apart. “Both of you: a quarter of a day extra.”', 4200); return; }
+    if (won) { JT.resp++; jtSave(); say(pickA(['He’s down. The yard goes quiet, then carries on as if nothing happened.', 'He backs off, holding his jaw. A few people nod at you on the way past.']), 3600); }
+    else { const c = Math.min(100, CASH.inf ? 100 : Math.max(0, CASH.v || 0)); if (c > 0) cashSpend(c, 'Lost a yard fight'); say(`You’re on the gravel. ${c ? `By the time you’re up, ₹${c} of your wages have gone with him.` : 'He walks off laughing.'}`, 4200); }
+    if (JF.seen) { JT.d += .25; jtSave(); setTimeout(() => say('A guard saw. A quarter of a day on your sentence.', 2600), 3800); } }
+  function jfStep(dt, mx, mz, t){
+    const m = JF.m; JF.t += dt; JF.x += JF.dir * dt * (reduce ? .55 : .95); if (JF.x > 1) { JF.x = 1; JF.dir = -1; } if (JF.x < 0) { JF.x = 0; JF.dir = 1; }
+    const lx = mx - JX, lz = mz - JZ, dx = lx - m.x, dz = lz - m.z, d = Math.hypot(dx, dz); if (d > 1.1) { m.x += dx / d * Math.min(d - 1.1, 2.4 * dt); m.z += dz / d * Math.min(d - 1.1, 2.4 * dt); }
+    m.a.g.position.set(m.x, 0, m.z); m.a.g.rotation.y = Math.atan2(-dx, -dz) + Math.PI; try { m.a.anim(t, 0, (JF.t * 1.4) % 1 < .25 ? .5 : 0); } catch (e) {}
+    if ((JF.hitT -= dt) <= 0) { JF.hitT = 1.7 + Math.random() * .8; JF.hp--; tone(90, .15, 'sawtooth', .05, 60); if (JF.hp <= 0) return jfEnd(false); }
+    if (JT.gang && !JF.help && JF.t > 4 && m.k !== JT.gang) { JF.help = 1; JF.fh--; say(`One of ${JT_GANG[JT.gang].n} steps in and shoves him into the fence.`, 2600); if (JF.fh <= 0) return jfEnd(true); }
+    if (!JF.seen && PRISON.gd.some(q => Math.hypot(lx - q.x, lz - q.z) < 11)) JF.seen = true;
+    if (JF.t > 13 && JF.seen) jfEnd(null);
+  }
+  // the yard riots: two gangs, one corner, and everybody's had enough
+  function jtRiot(){ JT.riot = 26; JT.rd = jtDayN(); tone(300, 1.4, 'sawtooth', .05, 600); say('Someone throws a tray. Then everybody does. The Northgate lot and the Canal crew go for each other, and every guard in the building runs for the yard. Nobody’s watching anything else.', 6000); if (PRISON.sl) PRISON.sl.pool.visible = PRISON.sl.beam.visible = false; }
+  function jtRiotEnd(){ JT.riot = 0; if (PRISON.sl) PRISON.sl.pool.visible = PRISON.sl.beam.visible = true; JT.lockEarly = true; JT.grace = 25; JT.late = 'cell'; say('Sirens. “Everybody down! Lockdown! Back to your cells, now!”', 4200); tone(600, .8, 'square', .04, 400); }
+  // where someone should be, and getting them there
+  function jtEscort(w, msg){ JT.d += .1; jtSave(); const [x, z] = JT_SPOT[w]; fade(() => { const [lx, lz] = toLocal(JX + x, JZ + z); pos.x = lx; pos.z = lz; yaw = w === 'cell' ? Math.PI : 0; if (w === 'cell') jtDoor(false); }, '#000000'); say(msg + ' A couple of hours added to your sentence.', 3800); }
+  function jtPhaseIn(i){ const P = JT_DAY[i]; JT.grace = i === 0 && JT.s < 1 ? 0 : 25; JT.late = P[4]; JT.lockEarly = false; JT.fight = false; JT.ate = false; JT.made = 0; JT.plate = 0;
+    if (P[4] === 'cell') { if (JT.grace === 0) jtDoor(false); } else jtDoor(true);
+    if (JT.s > 1) { tone(880, .45, 'sine', .05); tone(660, .45, 'sine', .04); say(`The bell. ${jtClock(P[2])}: ${P[1].toLowerCase()}. ${P[4] === 'cell' ? 'Back to your cell.' : `Go to ${JT_WHERE[P[4]]}.`}`, 3400); }
+    if (P[0] === 'lock' && !JT.hb) { JT.hb = 1; setTimeout(() => { if (jtHeld() && !jtOpen()) say('Lights low. One of the bars in this cell moves when you lean on it. The desk guard only watches his screen… most of the time.', 4600); }, 9000); }
+    if (P[0] === 'yard') { JT.rt = jtDayN() >= 2 && JT.rd !== jtDayN() && Math.random() < .45 ? 18 + Math.random() * 14 : -1; JT.ft = 10 + Math.random() * 20; }
+  }
+  // a stand-in for where each of them stands: Dinesh follows the day, the gangs keep their corners (or riot)
+  function jtPeople(dt, t, P, mx, mz){
+    const D = JT.din; if (D) { const s = JT_SPOT[P[4]], tx = P[4] === 'cell' ? -1.2 : s[0] + 2.6, tz = P[4] === 'cell' ? -3.1 : s[1] + 1.8; if (Math.hypot(D.x - tx, D.z - tz) > 4 && !inBoxR(JX + D.x, JZ + D.z, [mx - 8, mx + 8, mz - 8, mz + 8])) { D.x = tx; D.z = tz; } D.a.g.position.set(D.x, 0, D.z); D.a.g.rotation.y = Math.atan2(-(mx - JX - D.x), -(mz - JZ - D.z)); try { D.a.anim(t, 0, 0); } catch (e) {} }
+    (JT.mem || []).forEach(m => { if (JF.on && JF.m === m) return; let mv = 0;
+      if (JT.riot > 0 && !reduce) { const o = JT_GANG[m.k === 'ng' ? 'cc' : 'ng'].at, cx = (JT_GANG.ng.at[0] + o[0]) / 2 + Math.sin(t * 1.3 + m.ph) * 3, cz = (JT_GANG.ng.at[1] + JT_GANG.cc.at[1]) / 2 + Math.cos(t * 1.1 + m.ph) * 2.5, dx = cx - m.x, dz = cz - m.z, d = Math.hypot(dx, dz); if (d > .3) { m.x += dx / d * Math.min(d, 2.6 * dt); m.z += dz / d * Math.min(d, 2.6 * dt); mv = 1.6; } m.a.g.rotation.y = Math.atan2(-dx, -dz) + Math.PI; }
+      else { const dx = m.hx - m.x, dz = m.hz - m.z, d = Math.hypot(dx, dz); if (d > .05) { m.x += dx / d * Math.min(d, 1.4 * dt); m.z += dz / d * Math.min(d, 1.4 * dt); mv = 1; } }
+      m.a.g.position.set(m.x, 0, m.z); try { m.a.anim(t + m.ph, mv, JT.riot > 0 && (t + m.ph) % 1.2 < .3 ? .5 : 0); } catch (e) {} });
+  }
+  // the prison day, every frame you're inside; returns what you can do where you stand
+  function jtStep(dt, mx, mz, now){
+    if (!JT.d) return null; const t = now / 1000; if (!JT.built) try { jtBuild(); } catch (e) { console.error(e); JT.built = true; }
+    if (!document.hidden) JT.s += dt; if ((JT.sv += dt) > 3) { JT.sv = 0; jtSave(); }
+    if (JT.s >= JT.d * JT_LEN) { jtRelease(); return null; }
+    const ph = jtPhase(); if (ph.i !== JT.ph) { JT.ph = ph.i; jtPhaseIn(ph.i); } const P = ph.P, want = JT.lockEarly ? 'cell' : P[4];
+    if (JT.grace > 0 && (JT.grace -= dt) <= 0) { if (!jtIn(want, mx, mz)) jtEscort(want, want === 'cell' ? 'A guard finds you out of your cell and marches you back.' : `Late. A guard marches you to ${JT_WHERE[want]}.`); else if (want === 'cell') jtDoor(false); }
+    jtPeople(dt, t, P, mx, mz);
+    if (JT.riot > 0 && (JT.riot -= dt) <= 0) jtRiotEnd();
+    if (P[0] === 'yard' && !JT.lockEarly && JT.rt > 0 && (JT.rt -= dt) <= 0) jtRiot();
+    if (JF.on) { jfStep(dt, mx, mz, t); return JF.on ? { label: 'Punch', go: jfPunch } : null; }
+    // someone in the yard decides you're in their way (once a yard time, less likely if you've got a gang, never during a riot)
+    if (P[0] === 'yard' && !JT.fight && JT.riot <= 0 && jtIn('yd', mx, mz) && (JT.ft -= dt) <= 0) { JT.fight = true; if (!JT.gang || Math.random() < .35) { const foes = JT.mem.filter(m => m.k !== JT.gang && !m.lead); const m = pickA(foes); if (m) jfStart(m, `${m.k === 'ng' ? 'A Northgate boy' : 'One of the Canal crew'} walks straight at you. “You were looking at me.”`); return null; } }
+    // things to do
+    const near = (x, z, r) => Math.hypot(mx - JX - x, mz - JZ - z) < r;
+    if ((P[0] === 'work' || P[0] === 'work2') && near(32.75, -24.9, 1.3)) { if (JT.made >= 6) return { label: 'Done for this shift', go(){ say('Six plates. The supervisor waves you off. “Enough. Don’t make the rest of them look bad.”', 3000); } };
+      return { label: `Stamp a number plate (${JT.plate}/4)`, go(){ JT.plate++; tone(220 + JT.plate * 60, .08, 'square', .04); if (JT.plate >= 4) { JT.plate = 0; JT.made++; JT.w += 60; jtSave(); cashAdd(60, 'Prison wages: a number plate'); say(`A plate done: KA 01 ${String(1000 + Math.floor(Math.random() * 8999))}. ₹60 into your account. ${JT.w >= bailCost() ? 'That’s enough for bail.' : `Bail is ${inr(bailCost())}.`}`, 3000); } } }; }
+    if (['bfast', 'lunch', 'dinner'].includes(P[0]) && !JT.ate && near(37.9, -6.4, 1.1)) return { label: 'Collect your tray', go(){ JT.ate = true; try { DRUNK.l = Math.max(0, DRUNK.l - 2); } catch (e) {} tone(700, .1, 'triangle', .03); say({ bfast: 'Upma and a steel cup of sweet tea. It’s hot, which is something.', lunch: 'Rice, dal and a ladle of cabbage. The dal is thin. The rice is not.', dinner: 'Two chapatis, dal again, and a banana. The banana is the best thing you’ve eaten all week.' }[P[0]], 3400); } };
+    if (JT.din && near(JT.din.x, JT.din.z, 1.7)) return { label: 'Talk to Dinesh', go: jtDin };
+    for (const [k, G] of Object.entries(JT_GANG)) if (near(G.at[0], G.at[1], 2.4) && JT.riot <= 0) {
+      if (!JT.gang) return { label: `Talk to ${G.lead}`, go(){ askChoice('gang', v => { if (v !== 'yes') return say(`${G.lead} shrugs. “Your choice. The yard’s a big place. Until it isn’t.”`, 3400); JT.gang = k; jtSave(); say(`${G.lead}: “You’re with ${G.n} now. We look out for you. You look out for us.”`, 4200); tone(520, .2, 'triangle', .04); }, { h: G.lead, q: `${G.lead} looks you up and down. “New. You’ll want friends in here. Stand with ${G.n}?”`, a: [['yes', `Join ${G.n}`], ['no', 'Not now']] }); } };
+      if (JT.gang === k) return { label: `Talk to ${G.lead}`, go(){ say(pickA(GANG_SAY[k]), 3400); } };
+      const m = JT.mem.find(q => q.k === k && !q.lead); return { label: `Start a fight with ${G.n}`, go(){ crimAdd(1, 'A fight in the prison yard'); jfStart(m, `You walk into ${G.n}’s corner. One of them stands up.`); } };
+    }
+    return null;
+  }
+  function jtRelease(){ const at = JT.at || JAIL.at || PRISON.out.gate || [0, 0]; jtEnd(); JAIL.until = 0; JAIL.act = null; JAIL.rec = Math.floor(JAIL.rec / 2); jailSave(); if (JAIL.btn) JAIL.btn.hidden = true; if (JAIL.bail) JAIL.bail.hidden = true; if (JAIL.el) JAIL.el.hidden = true;
+    lvGo({ to: null, at: PRISON.out.gate || at, yaw: 0, fade: true, msg: 'Sentence served. They hand back your things in a plastic bag and open the gate.' });
+    setTimeout(() => { if (JAIL.g) JAIL.g.visible = false; HEAT.lv = 0; try { phMsg('amma', 'They said you’re out today. Come straight home. I’ve made your favourite. We’ll talk after you eat.'); } catch (e) {} }, 1400); }
+  // a reload while serving puts you back: once you're through the door, down to the street and into your cell
+  function jtRestoreStep(){
+    if (!JT.pend || !entered || A || EV) return; if (JAIL.until) { JT.pend = false; return; }
+    if (!(inWorld && zone === 'blr')) { if (!JT.pt) { JT.pt = 1; try { closePanel(); } catch (e) {} enterBlr(); } return; }
+    if (!BL.mapG || LV.ride || performance.now() - (JT.pt2 || (JT.pt2 = performance.now())) < 1500) return; jailGo(true);
+  }
+  function jtHud(extra){
+    if (!JT.d) return `<b>IN CUSTODY</b>${extra}`; const ph = jtPhase(), P = ph.P, left = Math.max(0, JT.d * JT_LEN - JT.s), want = JT.lockEarly ? 'cell' : P[4];
+    const head = JT.riot > 0 ? 'RIOT IN THE YARD' : `Day ${jtDayN()} of ${Math.ceil(JT.d)} · ${jtClock(ph.h)} · ${JT.lockEarly ? 'Lockdown' : P[1]}`;
+    const where = JT.riot > 0 ? 'The guards are all in the yard. Nobody’s watching the rest of the prison.' : JT.grace > 0 && !jtIn(want, ...toMap(pos.x, pos.z)) ? `Get to ${JT_WHERE[want]}: ${Math.ceil(JT.grace)} s.` : want === 'cell' ? 'In your cell.' : `Be in ${JT_WHERE[want]}.`;
+    const fight = JF.on ? `<div class="jfbar" role="img" aria-label="Punch when the marker is in the middle"><span></span><i style="left:${(JF.x * 100).toFixed(1)}%"></i></div><small>You ${'●'.repeat(Math.max(0, JF.hp))}${'○'.repeat(3 - Math.max(0, JF.hp))} · Him ${'●'.repeat(Math.max(0, JF.fh))}${'○'.repeat(3 - Math.max(0, JF.fh))}</small>` : '';
+    return `<b>${head}</b>${where} ${extra}${fight}<small>Out in about ${Math.ceil(left / 60)} min${JT.gang ? ` · with ${JT_GANG[JT.gang].n}` : ''}${JT.w ? ` · wages ${inr(JT.w)}` : ''}</small>`;
+  }
+  { const st = document.createElement('style'); st.textContent = '.jailhud small{display:block;opacity:.75;font-weight:600;margin-top:3px}.jfbar{position:relative;width:min(260px,100%);min-width:160px;height:14px;margin:7px auto 2px;border-radius:7px;background:#3A2A2A;overflow:hidden}.jfbar span{position:absolute;left:38%;width:24%;top:0;bottom:0;background:#2E8A4A}.jfbar i{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#FFE08A;border-radius:2px}'; document.head.appendChild(st); }
   // ---------- the people on the street can be hit ----------
   // F (or the Punch button) when you're facing someone close: kids, older people and vendors fall over and run; anyone else either
   // runs or fights back, and a fight back is a real street fight (ssFight) against them, plus whoever they were chatting with.
@@ -16358,6 +16501,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     try { roomXStep(dt, now); } catch (e) { console.error(e); }
     try { cityLifeStep(dt); } catch (e) { console.error(e); }
     try { lakeStep(dt, now); } catch (e) { console.error(e); }
+    try { jtRestoreStep(); } catch (e) { console.error(e); }
     try { hroomStep(); } catch (e) {}
     try { roomDoorStep(); } catch (e) {}
     try { secretStep(dt, now); } catch (e) { console.error(e); }
