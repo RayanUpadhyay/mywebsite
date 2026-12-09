@@ -3378,6 +3378,10 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
           // the tower pool: in it goes, splashing
           const tx = Math.max(-14.9, Math.min(-5.1, pos.x)), tz = Math.max(3.1, Math.min(9.9, pos.z + 1.2)); goal = [tx, tz]; speed = 2.4;
           if (R.x > -15.4 && R.x < -4.6 && R.z > 2.6 && R.z < 10.4) { act = 'splash'; y = gy - .95; if (!R.said.pool) { R.said.pool = 1; rufSay('Cannonball!', 2000); } } if (Math.hypot(tx - R.x, tz - R.z) < .2) goal = null;
+        } else if (zone === 'blr' && typeof LKB !== 'undefined' && (LKB.ride || SWIM.on && SWIM.lake)) {
+          // you're on or in the lake: it waits on the east bund, level with you, watching (it doesn't go in)
+          const [mx2, mz2] = toMap(pos.x, pos.z), [tx, tz] = toLocal(LAKE.x1 + 1.9, clamp(mz2, LAKE.z0 + 2, LAKE.z1 - 2)); goal = [tx, tz]; speed = Math.min(6, 2 + Math.hypot(tx - R.x, tz - R.z) * .3);
+          if (Math.hypot(tx - R.x, tz - R.z) < .4) { goal = null; face = toYou; act = 'window'; if (!R.said.lake) { R.said.lake = 1; rufSay(LKB.ride ? 'I’ll wait here. Boats and blocks don’t mix' : 'I’ll watch from here. Tell me if you see a fish', 3000); } }
         } else if (wp && R.still < 20) {
           // a pin on the map: it walks ahead towards it and waits for you there
           const [wx, wz] = toLocal(wp[0], wp[1]), dx = wx - pos.x, dz = wz - pos.z, d = Math.hypot(dx, dz) || 1;
@@ -4101,6 +4105,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     crate: ['Crate digger', 'Inspired by my vinyl collection, and the fun of flipping through records to pick what to play next.'],
     vault: ['The room behind the bookshelf', 'Two doors to two worlds, and the idea that the best work happens behind closed doors.'],
     scratch: ['Record scratch', 'Inspired by the music I have on repeat.'],
+    lakebed: ['Past the island', 'Dived to the bed of the lake and found what was tied to the old bicycle.'],
     jailbreak: ['Four ways out', 'Got out of Granite Hill by all four routes: the staff door, the shower drain, the yard fence and the visitor door.'],
     prisonledger: ['The warden’s ledger', 'Read the warden’s complaints at Granite Hill. Nobody fixed any of them.'],
     prisonwatch: ['His father’s watch', 'Got Arjun’s watch back from the warden’s property box for Mrs. Rao.'],
@@ -13525,6 +13530,111 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function drawBusBoard(c, i){ const g = c.getContext('2d'), W = c.width, H = c.height, now = Date.now() / 1000; g.fillStyle = '#0A0C10'; g.fillRect(0, 0, W, H); g.fillStyle = '#FFB000'; g.font = `700 ${H * .12}px ui-monospace,monospace`; g.textBaseline = 'top'; g.fillText('BMTC · ARRIVALS', 10, 8);
     for (let r = 0; r < 4; r++) { const route = BUS_ROUTES[(i * 3 + r) % BUS_ROUTES.length], period = 360 + ((i * 7 + r * 13) % 5) * 120, mins = Math.ceil(((period - ((now + i * 97 + r * 211) % period)) / 60)); g.fillStyle = r === 0 && mins <= 1 ? '#3CE870' : '#FFB000'; g.font = `600 ${H * .13}px ui-monospace,monospace`; g.fillText(route.padEnd(7) + (mins <= 1 ? 'Due' : mins + ' min'), 10, H * .26 + r * H * .18); } }
   function drawAd(c, k){ const [t, sub, bg, fg] = ADS[k % ADS.length], g = c.getContext('2d'), W = c.width, H = c.height; g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${H * .26}px ${DISPLAY}`; g.fillText(t, W / 2, H * .4); g.font = `600 ${H * .13}px "Instrument Sans", sans-serif`; g.fillText(sub, W / 2, H * .72); g.textAlign = 'left'; }
+  // ---------- life on the lake ----------
+  // Built the first time you're by the lake in the city (lakeBuild, from lakeStep, which runs from littleStep). Everything is
+  // in map coordinates inside the lake (LAKE) and sits on or in the water (y .12):
+  //   pedal boats moored at the east steps (LKB.boats): walk up to one on the steps and press E (or the button) to pedal it
+  //     about; they stay on the lake (inside LAKE, round the island, clear of the other boats), and you get off at any of the
+  //     three sets of steps. While you ride, the lake doesn't count as swimming (poolStep) and your seat is set every frame
+  //     after the walking code, so the movement code is untouched;
+  //   ducks in three little flocks (one InstancedMesh) that paddle about and move off when a boat or a swimmer comes close;
+  //   an island with a rain tree, a sandy rim and rocks (solid, so you swim or pedal round it);
+  //   three people fishing from the east bund (avatars on stools with rods and lines), each with a line for you;
+  //   and on the bed, out past the island, an old bicycle with a tin tied to it: dive to it (C) for a find (secret
+  //     'lakebed', a note and ₹250), with bubbles rising above it as the clue. Saved as ru-lakebed.
+  // Rayan's character waits on the east bund while you swim or pedal.
+  const LKB = { built: false, g: null, boats: [], ride: null, ducks: [], dIM: null, fl: [], isl: [-252, -112, 8.2], bed: [-305, -86], found: false, said: {}, btn: null, near: null, bub: null, t: 0 };
+  try { LKB.found = localStorage.getItem('ru-lakebed') === '1'; } catch (e) {}
+  const LK_W = .12, LK_SAY = ['Nothing biting today. The ducks get more than I do.', 'Shh. They hear footsteps, you know.', 'Something down there keeps catching my line. Out past the island, where the bubbles come up.'];
+  function lakeBuild(){
+    LKB.built = true; const g = LKB.g = new THREE.Group(); BL.mapG.add(g); const [ix, iz, ir] = LKB.isl, P = [];
+    // the island: a sandy rim, a grassy top, rocks and a rain tree
+    P.push(C3(ir + .5, .5, 0xC9B48A, ix, LK_W - .1, iz, 28, ir + .1), C3(ir - .6, .5, 0x5E8A4A, ix, LK_W + .16, iz, 24, ir - 1.4));
+    [[2.4, 1.1, .7], [-1.8, 2.2, .5], [.8, -2.6, .6], [-3.0, -1.2, .45]].forEach(([dx, dz, r], i) => P.push(S3(r, i % 2 ? 0x8A867C : 0x6E6A62, ix + dx * 2.3, LK_W + .2, iz + dz * 2.3, 6)));
+    P.push(C3(.42, 3.6, 0x6A5444, ix + .5, LK_W + 2.1, iz - .3, 9, .22));
+    [[0, 5.6, 0, 2.6], [1.6, 5.0, .7, 1.9], [-1.5, 5.1, -.8, 2.0], [-.3, 4.9, 1.7, 1.7], [.5, 4.8, -1.7, 1.7]].forEach(([dx, y, dz, r], i) => P.push(S3(r, i % 2 ? 0x3F7A44 : 0x4E8A4E, ix + .5 + dx, LK_W + y, iz - .3 + dz, 8)));
+    decor(P, g); blrBox(ix - ir * .72, ix + ir * .72, iz - ir * .72, iz + ir * .72);
+    // pedal boats, moored at the east steps
+    [[-129.7, -114.2, 0xF2C230], [-129.7, -105.8, 0x3C7CFF], [-129.7, -118.6, 0xE8423A]].forEach(([x, z, col], i) => {
+      const b = new THREE.Group(), Q = []; g.add(b);
+      Q.push(B3(1.5, .42, 2.5, col, 0, .08, 0), C3(.75, .42, col, 0, .08, 1.25, 14), B3(1.56, .08, 2.56, 0xF4F1E8, 0, .3, 0), B3(1.2, .32, .5, 0xF4F1E8, 0, .4, -.25), B3(1.2, .5, .1, 0xF4F1E8, 0, .62, -.52));
+      [[-.62, 1.0], [.62, 1.0], [-.62, -.6], [.62, -.6]].forEach(([px, pz]) => Q.push(C3(.03, 1.2, 0x2A2D33, px, .9, pz, 6))); Q.push(B3(1.4, .05, 1.8, col, 0, 1.52, .2), B3(1.42, .12, .06, 0xF4F1E8, 0, 1.44, 1.1));
+      [-1, 1].forEach(sd => Q.push(C3(.42, .22, 0xF4F1E8, sd * .78, .25, -.7, 14)));
+      decor(Q, b); Object.assign(b.userData, { noPick: true }); b.rotation.order = 'YXZ'; const B = { g: b, x, z, h: -Math.PI / 2, v: 0, home: [x, z], i }; b.position.set(x, LK_W - .05, z); b.rotation.y = B.h; LKB.boats.push(B); });
+    // ducks: a body, a head, a beak and a tail, merged with vertex colours, one instance each
+    const dg = bake([[new THREE.SphereGeometry(.16, 8, 6).scale(1, .7, 1.45), 0x7A6248, 0, .07, 0], [new THREE.SphereGeometry(.085, 8, 6), 0x2E6A3A, 0, .2, .19], [new THREE.ConeGeometry(.03, .09, 6).rotateX(Math.PI / 2), 0xE8A23A, 0, .19, .29], [new THREE.ConeGeometry(.05, .12, 5).rotateX(-Math.PI / 2 - .5), 0x5A4834, 0, .12, -.24], [new THREE.SphereGeometry(.12, 6, 4).scale(1.05, .35, 1.2), 0xF4F1E8, 0, .1, .02]]);
+    const n = lowFx ? 9 : 15; LKB.dIM = new THREE.InstancedMesh(dg, propM(), n); LKB.dIM.userData.noPick = true; LKB.dIM.frustumCulled = false; LKB.dIM.castShadow = true; g.add(LKB.dIM);
+    for (let f = 0; f < 3; f++) LKB.fl.push({ x: -340 + f * 80, z: -130 + f * 25, tx: 0, tz: 0, t: 0 });
+    for (let i = 0; i < n; i++) { const f = LKB.fl[i % 3]; LKB.ducks.push({ f: i % 3, ox: (Math.random() - .5) * 4, oz: (Math.random() - .5) * 4, x: f.x, z: f.z, h: 0, ph: Math.random() * 6 }); }
+    // people fishing from the east bund, on stools, facing the water
+    LKB.fish = [-147, -127, -82].map((z, i) => { const x = LAKE.x1 + 1.05, a = avatar(crowdLook(60 + i)); a.g.position.set(x, 0, z); a.g.rotation.y = Math.PI / 2; a.g.traverse(o => o.userData.noPick = true); g.add(a.g);
+      const F = []; F.push(C3(.2, .45, 0x6A4E3A, x + .35, .22, z + .2, 8), C3(.18, .3, 0x3C7CFF, x + .1, .15, z + .65, 10, .2), C3(.17, .02, 0x2A5A8A, x + .1, .3, z + .65, 10)); decor(F, g);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(.012, .025, 4.4, 6), mat(0x3A2A1E)); const a0 = V(x - .25, 1.15, z + .12), a1 = V(x - 3.9, 2.7, z); rod.position.copy(a0).add(a1).multiplyScalar(.5); rod.quaternion.setFromUnitVectors(V(0, 1, 0), a1.clone().sub(a0).normalize()); rod.userData.noPick = true; g.add(rod);
+      const lg = new THREE.BufferGeometry().setFromPoints([a1, V(x - 4.3, LK_W, z - .2)]), ln = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xDDE4EA, transparent: true, opacity: .7 })); ln.userData.noPick = true; g.add(ln);
+      const bob = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), mat(0xE8423A)); bob.position.set(x - 4.3, LK_W + .02, z - .2); bob.userData.noPick = true; g.add(bob);
+      blrBox(x - .1, x + .7, z - .4, z + 1); return { x, z, bob, i }; });
+    // the find on the bed: an old bicycle with a tin box tied to it, and bubbles rising above it
+    const [bx, bz] = LKB.bed, BQ = [], rust = 0x7A4A2E; [-.55, .55].forEach(dx => BQ.push([new THREE.TorusGeometry(.33, .035, 6, 16), rust, bx + dx, -2.55, bz, Math.PI / 2, 0, 0]));
+    BQ.push(B3(1.1, .05, .05, rust, bx, -2.56, bz + .05, 0, 0, 0), B3(.06, .05, .7, rust, bx + .15, -2.56, bz - .2, .9), B3(.36, .2, .26, 0x8A8F7A, bx - .1, -2.48, bz + .25, .3)); decor(BQ, g);
+    const bm = new THREE.MeshBasicMaterial({ color: 0xEEF6FA, transparent: true, opacity: .55, depthWrite: false }); LKB.bub = new THREE.InstancedMesh(new THREE.SphereGeometry(.05, 6, 4), bm, 10); LKB.bub.userData.noPick = true; LKB.bub.frustumCulled = false; g.add(LKB.bub);
+    LKB.bubS = [...Array(10)].map((_, i) => ({ y: -2.4 + i * .27, ox: (Math.random() - .5) * .4, oz: (Math.random() - .5) * .4 }));
+    // the button for the boats
+    const btn = LKB.btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn alt petbtn lkbtn'; btn.hidden = true; document.body.appendChild(btn);
+    const st = document.createElement('style'); st.textContent = '.lkbtn{bottom:calc(250px + env(safe-area-inset-bottom,0px))}@media (pointer:coarse){.lkbtn{bottom:calc(302px + env(safe-area-inset-bottom,0px))!important}}'; document.head.appendChild(st);
+    btn.addEventListener('click', e => { e.stopPropagation(); lakeUse(); });
+    addEventListener('keydown', e => { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.key.toLowerCase() !== 'e') return; if (LKB.ride || LKB.near) lakeUse(); });
+  }
+  // the nearest set of steps (map coordinates), and where you stand on land at it
+  function lakeGap(x, z){ let best = null, bd = 1e9; LAKE_GAPS.forEach(([gx, gz]) => { const d = Math.hypot(x - gx, z - gz); if (d < bd) { bd = d; best = [gx, gz]; } }); if (!best) return null;
+    const [gx, gz] = best, land = Math.abs(gx - LAKE.x1) < 1 ? [gx + 1.6, gz] : [gx, gz + (gz < -110 ? -1.6 : 1.6)]; return { at: best, d: bd, land }; }
+  function lakeUse(){
+    if (LKB.ride) { const B = LKB.ride, G = lakeGap(B.x, B.z); if (!G || G.d > 7) return say('Pedal over to one of the sets of steps to get off.', 2200);
+      LKB.ride = null; const [lx, lz] = toLocal(...G.land); pos.x = lx; pos.z = lz; B.v = 0; LKB.btn.hidden = true; tone(500, .08, 'sine', .03); return say('You step off onto the steps. The boat bobs where you left it.', 2400); }
+    const B = LKB.near; if (!B || DRV.on || SWIM.on) return; LKB.ride = B; LKB.near = null; tone(320, .2, 'sine', .04, 260);
+    if (!LKB.said.ride) { LKB.said.ride = 1; say('You climb into the pedal boat. W and S to pedal, A and D to steer, E at any steps to get off. Mind the ducks.', 4200); } else say('Back in the pedal boat.', 1600);
+  }
+  function lakeStep(dt, now){
+    const here = inWorld && zone === 'blr' && !BL.lvl && Math.abs(BL.off.y) < .01 && BLC.built && !FLOOD.on;
+    if (!here) { if (LKB.ride) LKB.ride = null; if (LKB.btn) LKB.btn.hidden = true; LKB.near = null; return; }
+    const [mx, mz] = toMap(pos.x, pos.z); if (!LKB.built) { if (mx < LAKE.x1 + 60 && mz > LAKE.z0 - 40 && mz < LAKE.z1 + 40) lakeBuild(); else return; }
+    const t = now / 1000; LKB.t = t;
+    // the boats: the one you ride follows your keys, the rest bob at their moorings
+    const R = LKB.ride, [ix, iz, ir] = LKB.isl;
+    if (R) {
+      if (EV || A || DRV.on) { LKB.ride = null; } else {
+        const f = clamp((keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - (joy.y || 0), -1, 1), s2 = clamp((keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + (joy.x || 0), -1, 1);
+        R.v += f * 1.7 * dt; R.v *= Math.pow(.55, dt); R.v = clamp(R.v, -1.2, 3.2); R.h -= s2 * .95 * dt * (.35 + Math.min(1, Math.abs(R.v) / 2.5));
+        const nx = R.x + Math.sin(R.h) * R.v * dt, nz = R.z + Math.cos(R.h) * R.v * dt, inside = nx > LAKE.x0 + 1.6 && nx < LAKE.x1 - 1.6 && nz > LAKE.z0 + 1.6 && nz < LAKE.z1 - 1.6,
+          clear = Math.hypot(nx - ix, nz - iz) > ir + 1.8 && LKB.boats.every(o => o === R || Math.hypot(o.x - nx, o.z - nz) > 2.6);
+        if (inside && clear) { R.x = nx; R.z = nz; } else if (Math.abs(R.v) > .6) { R.v *= -.25; tone(120, .12, 'sine', .03); } else R.v = 0;
+        const [lx, lz] = toLocal(R.x + Math.sin(R.h) * -.25, R.z + Math.cos(R.h) * -.25); pos.x = lx; pos.z = lz; pos.y = 1.08 + BL.off.y;
+        if (Math.abs(R.v) > .3 && (LKB.pt = (LKB.pt || 0) - dt) <= 0) { LKB.pt = .45; tone(240 + Math.random() * 30, .05, 'sine', .012); }
+        LKB.btn.hidden = false; LKB.btn.textContent = lakeGap(R.x, R.z).d < 7 ? 'Get off at the steps (E)' : 'Pedalling · find some steps to get off';
+      }
+    }
+    LKB.boats.forEach(B => { const rock = reduce ? 0 : Math.sin(t * 1.3 + B.i) * .025; B.g.position.set(B.x, LK_W - .05 + (reduce ? 0 : Math.sin(t * 1.7 + B.i * 2) * .02), B.z); B.g.rotation.set(rock, B.h, B === R ? -clamp(B.v, -1, 1) * .02 : rock * .6); });
+    if (!R) { let near = null; if (!SWIM.on && !DRV.on && !EV && !A) LKB.boats.forEach(B => { if (Math.hypot(B.x - mx, B.z - mz) < 4.8 && (!near || Math.hypot(B.x - mx, B.z - mz) < Math.hypot(near.x - mx, near.z - mz))) near = B; });
+      LKB.near = near; if (LKB.btn) { LKB.btn.hidden = !near; if (near) LKB.btn.textContent = 'Take the pedal boat (E)'; } }
+    // ducks: each flock drifts towards a spot on the open water; a boat or a swimmer close by sends it off
+    const who = R ? [R.x, R.z] : SWIM.on && SWIM.lake ? [mx, mz] : null;
+    LKB.fl.forEach(F => { F.t -= dt; const away = who && Math.hypot(who[0] - F.x, who[1] - F.z) < 7;
+      if (F.t <= 0 || away) { F.t = 14 + Math.random() * 16; let tx, tz, k = 0; do { tx = away ? F.x + (F.x - who[0]) * 2 + (Math.random() - .5) * 6 : LAKE.x0 + 6 + Math.random() * (LAKE.x1 - LAKE.x0 - 12); tz = away ? F.z + (F.z - who[1]) * 2 + (Math.random() - .5) * 6 : LAKE.z0 + 6 + Math.random() * (LAKE.z1 - LAKE.z0 - 12); } while (k++ < 8 && Math.hypot(tx - ix, tz - iz) < ir + 4);
+        F.tx = clamp(tx, LAKE.x0 + 4, LAKE.x1 - 4); F.tz = clamp(tz, LAKE.z0 + 4, LAKE.z1 - 4); if (away && who && Math.hypot(who[0] - mx, who[1] - mz) < 12 && (LKB.qk = (LKB.qk || 0) - 1) < 0) { LKB.qk = 2; tone(620, .07, 'square', .02, 380); } }
+      const dx = F.tx - F.x, dz = F.tz - F.z, d = Math.hypot(dx, dz); if (d > .3) { const sp = Math.min(d, away ? 1.6 : .45) * dt; F.x += dx / d * sp; F.z += dz / d * sp; } });
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = V(1, 1, 1);
+    LKB.ducks.forEach((D, i) => { const F = LKB.fl[D.f], tx = F.x + D.ox, tz = F.z + D.oz, dx = tx - D.x, dz = tz - D.z, d = Math.hypot(dx, dz); if (d > .05) { const sp = Math.min(d, (d > 2 ? 1.8 : .5) * dt); D.x += dx / d * sp; D.z += dz / d * sp; D.h += ((Math.atan2(dx, dz) - D.h + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 3); } else D.h += Math.sin(t * .3 + D.ph) * dt * .3;
+      m4.compose(V(D.x, LK_W + (reduce ? 0 : Math.sin(t * 2.2 + D.ph) * .015), D.z), q.setFromEuler(e.set(0, D.h, 0)), one); LKB.dIM.setMatrixAt(i, m4); }); LKB.dIM.instanceMatrix.needsUpdate = true;
+    // the people fishing: their floats bob, and each says a line when you walk up
+    LKB.fish.forEach(F => { F.bob.position.y = LK_W + .02 + (reduce ? 0 : Math.sin(t * 2 + F.i) * .012); if (!LKB.said['f' + F.i] && Math.hypot(F.x - mx, F.z - mz) < 3) { LKB.said['f' + F.i] = 1; say(LK_SAY[F.i], 3600); } });
+    // bubbles over the find, and the find itself when you dive to it
+    if (LKB.bub) { const [bx, bz] = LKB.bed; LKB.bubS.forEach((b, i) => { b.y += dt * (reduce ? .2 : .45); if (b.y > LK_W) { b.y = -2.4; b.ox = (Math.random() - .5) * .4; b.oz = (Math.random() - .5) * .4; } m4.makeTranslation(bx + b.ox, b.y, bz + b.oz); LKB.bub.setMatrixAt(i, m4); }); LKB.bub.instanceMatrix.needsUpdate = true; LKB.bub.visible = !LKB.found; }
+    if (!LKB.found && SWIM.on && SWIM.lake && SWIM.under && Math.hypot(LKB.bed[0] - mx, LKB.bed[1] - mz) < 3) lakeFind();
+  }
+  function lakeFind(){
+    LKB.found = true; try { localStorage.setItem('ru-lakebed', '1'); } catch (e) {} secret('lakebed'); cashAdd(250, 'The tin on the lake bed');
+    try { PHX.notes = PHX.notes || []; PHX.notes.push({ t: 'On the lake bed, past the island: an old bicycle with a biscuit tin wired to the rack. Inside, wrapped in plastic, a bundle of ₹50 notes and a card: "For whoever pedals out this far. Buy the ducks something." Whoever left it had a sense of humour.', ts: Date.now() }); PHX.notes = PHX.notes.slice(-30); phxSave(); } catch (e) {}
+    say('An old bicycle, and a biscuit tin wired to it. Inside: ₹250 and a note. "For whoever pedals out this far. Buy the ducks something."', 5200);
+  }
   function buildCityLife(){
     if (BUS.built || !BL.mapG) return; BUS.built = true; const G = new THREE.Group(); BL.mapG.add(G); const P = [];
     // bus stops on the east pavement of a few north-south roads, halfway between cross streets
@@ -16210,7 +16320,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function poolStep(dt, now){
     const here = inWorld && zone === 'twr' && TWR.floor === 'gym' && !EV && !A, inP0 = here && pos.x > -15.7 && pos.x < -4.3 && pos.z > 2.3 && pos.z < 10.7;
     // the lake in the city works the same way: walk in down the steps in a gap in the railing
-    const atLake = inWorld && zone === 'blr' && !BL.lvl && Math.abs(BL.off.y) < .01 && !EV && !A && !DRV.on && !FLOOD.on && !SW.on && !SW.roof, inL = atLake && pos.y < 2.4 && inLake(...toMap(pos.x, pos.z), -.5), inP = inP0 || inL;
+    const atLake = inWorld && zone === 'blr' && !BL.lvl && Math.abs(BL.off.y) < .01 && !EV && !A && !DRV.on && !FLOOD.on && !SW.on && !SW.roof && !LKB.ride, inL = atLake && pos.y < 2.4 && inLake(...toMap(pos.x, pos.z), -.5), inP = inP0 || inL;
     if (TWR.water && here) { const P = TWR.water.geometry.attributes.position, t = now / 1000; for (let i = 0; i < P.count; i++) P.setZ(i, Math.sin(P.getX(i) * 1.3 + t * 1.6) * .025 + Math.cos(P.getY(i) * 1.1 + t * 1.2) * .02); P.needsUpdate = true; }
     if (inP) {
       if (!SWIM.on) { SWIM.on = true; SWIM.lake = inL; tone(220, .4, 'sine', .05, 90); say(inL ? 'Splash. You’re in the lake. Hold C to dive, and swim back to the steps to climb out.' : 'Splash. You’re in the pool. Hold C to dive, swim to the edge to climb out.', 3200); }
@@ -16228,6 +16338,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     try { paper2Step(now); } catch (e) {}
     try { roomXStep(dt, now); } catch (e) { console.error(e); }
     try { cityLifeStep(dt); } catch (e) { console.error(e); }
+    try { lakeStep(dt, now); } catch (e) { console.error(e); }
     try { hroomStep(); } catch (e) {}
     try { roomDoorStep(); } catch (e) {}
     try { secretStep(dt, now); } catch (e) { console.error(e); }
