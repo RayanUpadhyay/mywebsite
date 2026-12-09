@@ -7576,12 +7576,45 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     for (let x = -4; x <= 4; x++) { px(x, -2, 0x1C1A17); px(x, -1, x % 2 ? 0x3A342C : 0x2A2620); }
     for (let y = 0; y <= 3; y++) { px(-1, y, 0x3B2616); px(0, y, 0x6B4A22); px(1, y, 0x3B2616); } px(0, 4, 0x1C1A17); return P; })();
   const BAT_PTS = [[0, -5], [3, -9], [4, -5], [9, -8], [14, -6], [11, -2], [12, 3], [7, 1], [4, 4], [0, 2], [-4, 4], [-7, 1], [-12, 3], [-11, -2], [-14, -6], [-9, -8], [-4, -5], [-3, -9]];
-  // the first-person hand, built like the hands on the body model: a rounded palm, a row of knuckles with the fingers curled
-  // under them, and a thumb wrapped across the front (no boxes). Built as a right hand; the left one is mirrored in the view.
+  // the first-person hand: a wrist, a palm, four fingers in three segments each with a knuckle at every joint, and a two-part
+  // thumb wrapped across the front, curled into a loose fist. It's merged into one low-poly geometry (shared, built once), so
+  // it's one draw call; the third-person body's hands use the same shape. Built as a right hand; the left one is mirrored.
+  // Reduce effects keeps the old few spheres.
+  const HANDG = {};
+  function handGeo(){
+    if (HANDG.g) return HANDG.g;
+    const P = [], N = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    const add = (geo, pos, quat, sc) => { const g = geo.index ? geo.toNonIndexed() : geo; m4.compose(pos, quat || new THREE.Quaternion(), sc || new THREE.Vector3(1, 1, 1)); nm.getNormalMatrix(m4);
+      const pa = g.attributes.position, na = g.attributes.normal; for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(m4); P.push(v.x, v.y, v.z); v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); } geo.dispose(); if (g !== geo) g.dispose(); };
+    const ball = (p, r, sx = 1, sy = 1, sz = 1) => add(new THREE.SphereGeometry(1, 8, 6), p, null, new THREE.Vector3(r * sx, r * sy, r * sz));
+    // a segment from a to b, radius r1 to r2, with a knuckle at b
+    const seg = (a, b, r1, r2) => { const d = b.clone().sub(a), L = d.length(); add(new THREE.CylinderGeometry(r2, r1, L, 7, 1, true), a.clone().add(b).multiplyScalar(.5), q.clone().setFromUnitVectors(up, d.normalize())); ball(b, r2); };
+    const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+    // the wrist (it runs into the sleeve) and the palm
+    add(new THREE.CylinderGeometry(.027, .03, .06, 8, 1, true), V3(0, -.002, .05), q.clone().setFromAxisAngle(V3(1, 0, 0), Math.PI / 2), V3(1.25, 1, .8));
+    ball(V3(0, 0, -.004), .05, .94, .58, 1.04); ball(V3(-.02, -.012, .02), .026, 1, .8, 1.2);
+    // the fingers: index (by the thumb) to little finger, each [x, radius, length]
+    [[-.031, .0105, 1], [-.0105, .011, 1.07], [.0105, .0103, 1], [.03, .0092, .82]].forEach(([x, r, k]) => {
+      const dir = a => V3(0, -Math.sin(a), -Math.cos(a)), b0 = V3(x, .011, -.044);
+      ball(b0, r * 1.18, 1, .95, 1);
+      const b1 = b0.clone().addScaledVector(dir(.6), .03 * k), b2 = b1.clone().addScaledVector(dir(1.95), .022 * k), b3 = b2.clone().addScaledVector(dir(2.95), .016 * k);
+      seg(b0, b1, r * 1.05, r); seg(b1, b2, r, r * .94); seg(b2, b3, r * .94, r * .86);
+    });
+    // the thumb, from the heel of the hand across the front of the curled fingers
+    const t0 = V3(-.038, -.008, .014), t1 = V3(-.051, -.014, -.024), t2 = V3(-.039, -.03, -.06), t3 = V3(-.017, -.036, -.077);
+    ball(t0, .017); seg(t0, t1, .016, .014); seg(t1, t2, .014, .0125); seg(t2, t3, .0125, .011);
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    G.computeBoundingSphere(); G.userData.ruKeep = 1; return (HANDG.g = G);
+  }
   function fpHand(g, m){
-    sph(.05, m, 0, 0, 0, g, 1, .78, 1.12, 14); sph(.032, m, 0, -.006, .05, g, 1.25, .9, 1, 12);
-    [-.033, -.011, .011, .033].forEach((x, k) => { const L = k === 0 || k === 3 ? .92 : 1; sph(.017, m, x, .016, -.052, g, 1.05, 1, 1.25 * L, 10); sph(.0155, m, x, -.017, -.05, g, 1.05, 1.1, 1.1 * L, 10); });
-    sph(.016, m, -.047, -.004, -.018, g, 1, 1, 2.1, 10).rotation.y = -.55; sph(.015, m, -.03, -.025, -.046, g, 1.5, .95, 1, 10);
+    if (lowFx) {
+      sph(.05, m, 0, 0, 0, g, 1, .78, 1.12, 14); sph(.032, m, 0, -.006, .05, g, 1.25, .9, 1, 12);
+      [-.033, -.011, .011, .033].forEach((x, k) => { const L = k === 0 || k === 3 ? .92 : 1; sph(.017, m, x, .016, -.052, g, 1.05, 1, 1.25 * L, 10); sph(.0155, m, x, -.017, -.05, g, 1.05, 1.1, 1.1 * L, 10); });
+      sph(.016, m, -.047, -.004, -.018, g, 1, 1, 2.1, 10).rotation.y = -.55; sph(.015, m, -.03, -.025, -.046, g, 1.5, .95, 1, 10); return;
+    }
+    const h = new THREE.Mesh(handGeo(), m); h.castShadow = true; g.add(h);
+    // the sleeve's cuff edge, a band round the wrist (a cylinder, so tintFist gives it the sleeve)
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(.049, .049, .016, 12), m); rim.rotation.x = Math.PI / 2; rim.position.z = .047; rim.userData.rim = 1; g.add(rim);
   }
   function mkWeapon(id){
     if (id === 'defib' || String(id).startsWith('thr_')) return kitMesh(id);
@@ -8044,7 +8077,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   const WX = x => x / 40, WZ = y => y / 40;
   let pool = {}, used = {};
   function pooled(key, make){ const P = pool[key] || (pool[key] = []), i = used[key] = (used[key] || 0) + 1; if (P.length < i) { const m = make(); fightG.add(m); P.push(m); } const m = P[i - 1]; m.visible = true; return m; }
-  function disposeDeep(o){ o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material && !Array.isArray(c.material) && c.material.map && !c.material.map.ruKeep && !Object.values(glyphTex).includes(c.material.map)) c.material.map.dispose(); }); }
+  function disposeDeep(o){ o.traverse(c => { if (c.geometry && !c.geometry.userData.ruKeep) c.geometry.dispose(); if (c.material && !Array.isArray(c.material) && c.material.map && !c.material.map.ruKeep && !Object.values(glyphTex).includes(c.material.map)) c.material.map.dispose(); }); }
   function clearFight(){ [fightG, viewG].forEach(G => { if (!G) return; while (G.children.length) { const c = G.children[0]; G.remove(c); disposeDeep(c); } if (G.parent) G.parent.remove(G); }); pool = {}; }
   const orbGeo = new THREE.SphereGeometry(1, 14, 10), orbMats = {};
   const orbMat = col => orbMats[col] || (orbMats[col] = glowM(new THREE.Color(col).getHex(), { emissiveIntensity: 1 }));
@@ -8544,6 +8577,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   function applyFx(){
     if (!lowFx && GOV.lvl >= 6) GOV.lvl = 2; renderer.setPixelRatio(govPR()); resize(); if (typeof GFX !== 'undefined' && GFX.comp) GFX.comp.setPixelRatio(renderer.getPixelRatio());
     renderer.shadowMap.enabled = fine && !lowFx && GOV.lvl < 4;
+    try { idleShown = undefined; } catch (e) {}  // the hands are rebuilt (Reduce effects has its own simpler ones)
     [scene, lairScene, world, roofScene, spaceScene].forEach(sc => sc && sc.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); }));
   }
   // runs every frame: the bar on the right, the menu button and the weapon in your hand
@@ -8914,7 +8948,10 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       const burn = sd > 0 && o.burn, am = burn ? armMat() : O.bare || O.sleeveless ? skinM : L.outfit === 'casual' ? c1M : O.stripes ? c1M : c1M;
       const up = part(new THREE.CylinderGeometry(.068 * bulk, .058 * bulk, .64, 10), am, 0, -.32, 0, a);
       const hand = new THREE.Group(); hand.position.y = -.68; a.add(hand);
-      part(new THREE.SphereGeometry(.065 * bulk, 10, 8), burn ? armMat() : O.gloves ? (L.outfit === 'bat' ? c2M : O.stripes ? c2M : c1M) : skinM, 0, 0, 0, hand);
+      const hM = burn ? armMat() : O.gloves ? (L.outfit === 'bat' ? c2M : O.stripes ? c2M : c1M) : skinM;
+      // the same fist as in first person, hanging with the knuckles down, the back of the hand outwards and the thumb forwards
+      if (lowFx) part(new THREE.SphereGeometry(.065 * bulk, 10, 8), hM, 0, 0, 0, hand);
+      else { const f = part(handGeo(), hM, 0, -.012, 0, hand); f.rotation.order = 'YXZ'; f.rotation.set(-Math.PI / 2, -sd * Math.PI / 2, 0); f.scale.set(1.3 * sd, 1.3, 1.3); }
       return { a, hand, up }; });
     // head, hair, and masks
     const head = new THREE.Group(); head.position.y = 1.72 + (bulk - 1) * .1; g.add(head);
