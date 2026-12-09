@@ -8882,7 +8882,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (v === 'evleave') { closePause(); stopEvent(); }
     if (v === 'photo') setPhoto(true);
     if (v === 'look') openLook();
-    if (v === 'pov') { setPov(!tpv); renderPause(); }
+    if (v === 'pov') { if (huOn()) huView(); else setPov(!tpv); renderPause(); }
     if (v === 'mp') { mpOn = !mpOn; try { localStorage.setItem('ru-mp', mpOn ? '1' : '0'); } catch (er) {} if (!mpOn) mpStop(); renderPause(); }
   });
 
@@ -9026,8 +9026,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   let mirror = false, me = null, meKey = '', meHeld, meLast = V(0, 0, 0), meMv = 0;
   const povBtn = $('#povBtn');
   function setPov(third){ tpv = third; try { localStorage.setItem('ru-pov', tpv ? '3' : '1'); } catch (e) {} povBtn.textContent = tpv ? '1st person' : '3rd person'; if (A) fightView(); else idleShown = undefined; say(tpv ? 'Third person. Press V to switch back.' : 'First person.', 1600); }
-  povBtn.onclick = () => DRV.on || zone === 'xc' && XC.drv ? driveView() : setPov(!tpv);
-  addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !entered || e.repeat) return; if (e.key.toLowerCase() === 'v' && !photoOn) { if (DRV.on || zone === 'xc' && XC.drv) driveView(); else setPov(!tpv); } });
+  povBtn.onclick = () => huOn() ? huView() : DRV.on || zone === 'xc' && XC.drv ? driveView() : setPov(!tpv);
+  addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !entered || e.repeat) return; if (e.key.toLowerCase() === 'v' && !photoOn) { if (huOn()) huView(); else if (DRV.on || zone === 'xc' && XC.drv) driveView(); else setPov(!tpv); } });
   // your body, kept in sync with your look, your weapon and whether your arm is burned
   function meStep(dt, now){
     const want = entered && (tpv || mirror) && !huOn() && !(EV && EV.cx && EV.cx.gal && (EV.cx.gal.phase === 'eat' || EV.cx.gal.phase === 'fall')) && !(EV && EV.st && EV.st.lp);
@@ -9054,7 +9054,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     return inWorld ? true : !o.userData.noPick; }
   function camStep(){
     const third = entered && tpv && !mirror;
-    viewG.visible = !(third || mirror) && !document.body.classList.contains('cine') && !(EV && (EV.intro || EV.cx && EV.cx.gal && (EV.cx.gal.phase === 'eat' || EV.cx.gal.phase === 'fall') || EV.st && (EV.st.lp || EV.st.dz || EV.st.fin || EV.st.cin)));
+    viewG.visible = !(third || mirror) && !huOn() && !document.body.classList.contains('cine') && !(EV && (EV.intro || EV.cx && EV.cx.gal && (EV.cx.gal.phase === 'eat' || EV.cx.gal.phase === 'fall') || EV.st && (EV.st.lp || EV.st.dz || EV.st.fin || EV.st.cin)));
     if (!third && !mirror) return;
     const eye = tv1.copy(camera.position), sc = sceneOf(); let target;
     if (mirror) { const f = tv2.set(-Math.sin(yaw), 0, -Math.cos(yaw)); target = tv3.copy(eye).addScaledVector(f, 2.1); target.y -= .2; }
@@ -15219,7 +15219,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function ndStep(dt, now){
     if (BLC.fountain) { const F = BLC.fountain, a = F.geometry.attributes.position, n = a.count, T = now / 1000; if (!F.v) { F.v = new Float32Array(n * 4); for (let i = 0; i < n; i++) F.v[i * 4 + 3] = Math.random() * 1.6; }
       for (let i = 0; i < n; i++) { let t = (T + F.v[i * 4 + 3]) % 1.6; const ang = i * 2.399, sp = 1.3 + (i % 5) * .12; a.setXYZ(i, Math.cos(ang) * sp * t, 3.2 * t - 4.9 * t * t * .9, Math.sin(ang) * sp * t); } a.needsUpdate = true; }
-    if (!inWorld || zone !== 'blr' || EV || SG.active && !newTL()) return; const [mx, mz] = toMap(pos.x, pos.z), id = distOf(mx, mz);
+    if (!inWorld || zone !== 'blr' || EV || huOn() || SG.active && !newTL()) return; const [mx, mz] = toMap(pos.x, pos.z), id = distOf(mx, mz);
     if (document.body.classList.contains('cine')) return;  // not while a scene's camera flies over the districts
     if (id && id !== BLC.ndLast) { const d = NDIST.find(q => q.id === id); BLC.ndSeen = BLC.ndSeen || new Set(); if (!BLC.ndSeen.has(id)) { BLC.ndSeen.add(id); say(`${d.name[0].toUpperCase() + d.name.slice(1)}. ${d.line}`, 3800); } }
     BLC.ndLast = id;
@@ -15688,36 +15688,51 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   addEventListener('keydown', e => { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || EV || A) return; if (e.key.toLowerCase() === 'e' && TUN.near) TUN.near[1](); });
   // ======================= Hell Unleashed: the world under the portal, played as Rayan's character =======================
   // The portal at the end of the storm drain leads here. It's outside the seasons (no seasonsOn check, nothing about them), a
-  // one-off secret place like Lanternfall, built as a level far under the map (LVL.hell, y −400, about 760 m end to end).
-  // Crossing kills you, quietly: the view drops, the sound fades, the screen goes grey ("You didn't make it through."). Rayan's
-  // character comes through unharmed, because he's made of blocks, and you play as him from there (a third-person camera behind
-  // his small model, huCam; your own body is hidden). The builders' gate at the bottom sends a soul back to its body: he walks
-  // down five rings (HU_RINGS: the Shore, the Ash Fields, the Chain Bridges, the Furnace City, the Gate), shuts three forges to
-  // power it, and carries you through. You wake in the storm drain with him beside you, and the portal is safe from then on.
-  // He stacks blocks to climb (HU_CLIMB), bridges gaps (HU_GAP, the crumbling crust in the Ash Fields) and puts blocks down as
-  // cover (B, or the Block button); heat near the forges (HU_HEAT), crust that gives way, and the Wardens (huge, slow and
-  // faceless, with sight cones like the prison guards) send him back to the last checkpoint. He never fights and never dies.
-  // How he talks comes from your criminal profile (crimTier, CRIM.log): HU_SAY by temperament (Gentle, Uneasy, Hardened,
-  // Cold), and the shades recognise something in him at Notorious. His last line names what he picked up from you (huTrait).
-  // Progress is saved in ru-hell, so leaving partway (Go home, or the ring on the Shore) keeps it. No gore, nothing religious.
-  const HU = { on: false, built: false, x: 2400, z: 2400, y: -400, g: null, rg: [], ring: 0, hero: null, body: null, heat: 0, seen: 0, lock: 0, near: null, cine: null,
-    wd: [], tiles: [], cover: [], shades: [], talk: [], said: {}, hot: 0, mv: 0, last: null, carry: false, blkI: 0, die: null, busy: false, tip: {} };
-  const HU_RINGS = [['shore', 'The Shore', 0, 130, [17, -1, -Math.PI / 2]], ['ash', 'The Ash Fields', 140, 290, [146, 0, -Math.PI / 2]], ['chain', 'The Chain Bridges', 298, 452, [304, 0, -Math.PI / 2]],
-    ['furn', 'The Furnace City', 460, 640, [467, 0, -Math.PI / 2]], ['gate', 'The Gate', 656, 762, [664, 0, -Math.PI / 2]]];
+  // one-off secret place like Lanternfall: one open world as wide as Bangalore (740 m each way, HU_E), built once as a level far
+  // under the map (LVL.hell, y −400). Five regions you can see across and walk between (HU_REG): the Shore (north-west, high
+  // black sand above a lava sea, where you arrive), the Ash Fields (north-east), the Chain Bridges (south-west), the Furnace City
+  // (south-east, three forges in three districts) and the Gate, a crater at the lowest point whose red light (a fog-free beam)
+  // shows from everywhere. The ground is one height-mapped mesh (huRaw builds it, huH reads it back and holds you on it, after
+  // the frozen movement code, the way mtnStep does). A lava rift parts the Ash Fields from the Furnace City (crossed on a crust
+  // that crumbles, HU.tiles) and a lava lake parts the Chain Bridges from it (pillars and five gaps to bridge, HU_GAP); the
+  // Shore and the Chain Bridges are split by a ridge he climbs (HU_CLIMB). The three forges can be shut in any order; then the
+  // seal on the crater's ramp goes, he fetches your body, and carries it into the gate.
+  // Crossing kills you (hellEnter, huDieStep): a 14-second sequence you can skip (the ring's light floods the view and your hands
+  // go pale; a fall through red dark with a slowing heartbeat that stops; the camera lifts out over your body on the Shore; the
+  // ring spits him out, he stumbles, sees you, runs over and kneels; then his first-person view with his hands on your shoulders).
+  // After the first time it's a short fall asleep instead. Reduced motion cuts between the shots. You play as him: first person
+  // from his eyes by default with his own blocky arms (HU.fp, built from his model), V or the view button for the camera behind
+  // him (huView). The ring you came through stays dark until the gate revives you; Go home is the only way out partway.
+  // Everything here is drawn on camera layer 6 (huLay) and the camera only sees that layer while you're down here, so the city
+  // 400 m up never shows. Regions stream: each has a near group (full detail) shown within about 120 m and a far group
+  // (silhouettes) always. Finds off the path (talking shades, the builders' carvings, hidden places) are kept across replays
+  // in ru-hell's fd. No gore, nothing religious, no jump scares.
+  const HU = { on: false, built: false, x: 2400, z: 2400, y: -400, g: null, reg: {}, hero: null, body: null, heat: 0, seen: 0, lock: 0, near: null, cine: null,
+    wd: [], tiles: [], cover: [], shades: {}, said: {}, mv: 0, last: null, carry: false, blkI: 0, die: null, busy: false, tip: {}, fp: null, bob: 0, ch: null, rg: 'shore' };
+  const HU_E = 370, HU_C = 19, HU_P = 18;
+  const HU_REG = { shore: ['The Shore', -370, 0, -370, 0], ash: ['The Ash Fields', 0, 370, -370, 0], chain: ['The Chain Bridges', -370, 0, 0, 370], furn: ['The Furnace City', 0, 370, 0, 370], gate: ['The Gate', -80, 80, -80, 80] };
   const HU_TEMP = [['Gentle', '#5FBF8A'], ['Uneasy', '#E0B040'], ['Hardened', '#E0702A'], ['Cold', '#8AA8D8']];
-  // gaps he bridges (x0..x1 at z −1.2..1.2, built from the near edge), walls he climbs (from → to), the forges and their levers
-  const HU_GAP = [['g1', 318, 326], ['g2', 340, 348], ['g3', 364, 372], ['g4', 388, 396], ['g5', 412, 420]];
-  const HU_CLIMB = [['c1', 90, 92, 30], ['c2', 380, 381.6, 6]];
-  const HU_FORGE = [[488, -40, 1], [548, 40, -1], [608, -40, 1]];
-  const HU_HEAT = [...HU_FORGE.map(([x, z, s]) => [x, z + s * 9, 8]), [356, 7, 3.2], [40, -26, 3]];
+  // where things are (hell coordinates, metres from the middle of the crater): the ring you came through, your body, where he kneels
+  const HU_RING = [-262, -262], HU_BODY = [-250, -251], HU_KNEEL = [-251.45, -250.45], HU_FOOT = [33, 33];
+  // gaps he bridges: [id, x0, x1, z, height] (bridged along x); the crossing's pillars; the island; the walls he climbs: [id, A, B]
+  const HU_GAP = [['g1', -38, -32, 207, HU_P], ['g2', -22, -16, 207, HU_P], ['g3', -6, 0, 207, HU_P], ['g4', 10, 16, 207, HU_P], ['g5', 26, 32, 207, HU_P], ['o1', -46, -40, 147, 16]];
+  const HU_PLAT = [[-46, -38], [-32, -22], [-16, -6], [0, 10], [16, 26], [32, 46]];
+  const HU_CLIMB = [['c1', [-200, -3.4], [-200, 3.4]], ['c2', [2.6, 207], [7.4, 207]], ['o2', [150, -239], [150, -245]], ['o3', [-200, -109], [-200, -115]]];
+  // flat tops you stand on exactly: the crust, the lake crossing, the island and the gap to it, the two mesas
+  const HU_TOP = [[198, 208, -25, 25, HU_C], [-47, 47, 199.5, 214.5, HU_P], [-47, -27, 139.5, 154.5, 16], [142, 158, -258, -242, 33], [-208, -192, -128, -112, 44]];
+  const HU_MESA = [[142, 158, -258, -242, 33], [-208, -192, -128, -112, 44]];
+  // the three forges, each in its own district: [x, z, district]; the mouth faces north, the lever stands to its right
+  const HU_FORGE = [[120, 320, 'the Bellows'], [320, 120, 'Slag Row'], [300, 300, 'the Anvil Yard']];
+  const HU_HEAT = [...HU_FORGE.map(([x, z]) => [x, z - 9, 8]), [-11, 211, 3]];
   function huLoad(){ let s = null; try { s = JSON.parse(localStorage.getItem('ru-hell') || 'null'); } catch (e) {} s = s && typeof s === 'object' ? s : {};
-    const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' || typeof x === 'number').slice(0, 80) : [];
-    return { r: clamp(+s.r || 0, 0, 4), cp: Array.isArray(s.cp) && s.cp.length === 3 ? s.cp.map(Number) : null, f: [0, 1, 2].map(i => !!(Array.isArray(s.f) && s.f[i])), br: arr(s.br), cl: arr(s.cl), band: arr(s.band), carry: !!s.carry, done: +s.done || 0, n: +s.n || 0 }; }
+    const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' || typeof x === 'number').slice(0, 80) : [], fd = s.fd && typeof s.fd === 'object' ? s.fd : {};
+    return { cp: Array.isArray(s.cp) && s.cp.length === 3 && s.cp.every(Number.isFinite) ? s.cp.map(Number) : null, f: [0, 1, 2].map(i => !!(Array.isArray(s.f) && s.f[i])), br: arr(s.br), cl: arr(s.cl), band: arr(s.band), rv: arr(s.rv),
+      g: !!s.g, carry: !!s.carry, done: +s.done || 0, n: +s.n || 0, tp: !!s.tp, fd: { n: arr(fd.n), h: arr(fd.h), sh: arr(fd.sh) } }; }
   HU.s = huLoad();
   function huSave(){ try { localStorage.setItem('ru-hell', JSON.stringify(HU.s)); } catch (e) {} }
   function huOn(){ try { return HU.on; } catch (e) { return false; } }
   function huLocked(){ try { return HU.on && (HU.lock > 0 || !!HU.cine || HU.kneel) || !!HU.die; } catch (e) { return false; } }
-  function huStarted(){ const s = HU.s; return s.r > 0 || s.br.length || s.cl.length || s.band.length || s.f.some(Boolean); }
+  function huStarted(){ const s = HU.s; return s.br.length || s.cl.length || s.band.length || s.f.some(Boolean) || s.g || s.rv.length > 1; }
   // ---------- who he's become: your profile decides how he talks ----------
   function huTemp(){ try { return crimTier(); } catch (e) { return 0; } }
   function huTempName(){ return HU_TEMP[huTemp()][0]; }
@@ -15760,348 +15775,489 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (k === 'seen' && t === 1 && huLog().held && Math.random() < .3) line = 'Caught. You know how that feels, don’t you. Again.';
     return line; }
   function huTalk(line, ms = 3600){ if (line) say(`“${line}”`, ms); }
-  // the shades: a few talk, and at Notorious they recognise something in him
-  const HU_SHADE = [[0, 40, 12, 'I came down looking for my dog. That was a long time ago. Have you seen a brown dog?', 'You walk like someone who’s been in fights. We know that walk down here.'],
-    [0, 72, -18, 'Don’t drink from the river. It isn’t water. Nothing here is what it looks like, except you.', 'Ah. You keep your hands ready. Somebody taught you that.'],
-    [1, 170, 4, 'This was my street, I think. The numbers have worn off the doors.', 'The big ones won’t take you for one of theirs. We do, a little.'],
-    [1, 248, -6, 'Are you going down? Nobody goes down. Everybody just stays.', 'Going down? You’ll fit in better than most.'],
-    [2, 356, -6, 'I counted the chains once. I lost count at a number I’ve forgotten.', 'You don’t flinch at the drop. You’ve stood at worse edges.'],
-    [3, 520, 6, 'When the forges stop it’ll be quiet. I’d like that. Shut them for me?', 'Shut them. Then it’ll be quiet, and you can sit with your thoughts. I don’t envy you.'],
-    [4, 700, 8, 'The gate only works one way at a time. It’s sending someone back today. Good.', 'Lucky. The gate doesn’t ask what you did. Only who’s waiting.']];
-  // ---------- building it ----------
-  const huL = (x, z) => [HU.x + x, HU.z + z];
-  function huGroundTex(k){ const t = tex(256, 256, (c, w, h) => { const rn = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(k.length * 977);
-      const base = { shore: '#2A2322', ash: '#5A5350', chain: '#3A2E2B', furn: '#3A332F', gate: '#221C1C' }[k]; c.fillStyle = base; c.fillRect(0, 0, w, h);
-      if (k === 'shore' || k === 'ash') for (let i = 0; i < 900; i++) { c.fillStyle = k === 'ash' ? `rgba(${90 + rn() * 50},${85 + rn() * 40},${80 + rn() * 40},.35)` : `rgba(${50 + rn() * 40},${44 + rn() * 30},${44 + rn() * 30},.5)`; c.fillRect(rn() * w, rn() * h, 1 + rn() * 2, 1); }
-      if (k === 'ash') { c.strokeStyle = 'rgba(30,26,25,.35)'; c.lineWidth = 3; for (let y = 10; y < h; y += 22) { c.beginPath(); c.moveTo(0, y); for (let x = 0; x <= w; x += 16) c.lineTo(x, y + Math.sin(x / 30 + y) * 5); c.stroke(); } }
-      if (k === 'chain' || k === 'gate') { c.strokeStyle = k === 'gate' ? 'rgba(160,60,40,.18)' : 'rgba(255,90,40,.22)'; c.lineWidth = 1.5; for (let i = 0; i < 16; i++) { let x = rn() * w, y = rn() * h; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 6; j++) { x += (rn() - .5) * 60; y += (rn() - .5) * 60; c.lineTo(x, y); } c.stroke(); } }
-      if (k === 'furn') { c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 3; for (let i = 0; i <= 4; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64, h); c.moveTo(0, i * 64); c.lineTo(w, i * 64); c.stroke(); }
-        c.fillStyle = 'rgba(120,110,100,.45)'; for (let x = 6; x < w; x += 64) for (let y = 6; y < h; y += 64) [[0, 0], [52, 0], [0, 52], [52, 52]].forEach(([a, b]) => c.fillRect(x + a, y + b, 4, 4));
-        for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(${110 + rn() * 50},${50 + rn() * 20},20,.18)`; c.beginPath(); c.arc(rn() * w, rn() * h, 4 + rn() * 14, 0, Math.PI * 2); c.fill(); } } });
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
   function huLavaTex(){ const t = tex(128, 128, (c, w, h) => { c.fillStyle = '#C2300E'; c.fillRect(0, 0, w, h); const rn = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(77);
       for (let i = 0; i < 50; i++) { c.fillStyle = rn() < .5 ? 'rgba(255,190,70,.55)' : 'rgba(60,8,4,.55)'; c.beginPath(); c.ellipse(rn() * w, rn() * h, 4 + rn() * 18, 2 + rn() * 7, rn() * 3, 0, Math.PI * 2); c.fill(); } });
     t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+  // the shades who talk: [region, x, z, what they say, what they say once you're Notorious]
+  const HU_SHADE = [['shore', -238, -232, 'I came down looking for my dog. That was a long time ago. Have you seen a brown dog?', 'You walk like someone who’s been in fights. We know that walk down here.'],
+    ['shore', -150, -290, 'Don’t drink from the river. It isn’t water. Nothing here is what it looks like, except you.', 'Ah. You keep your hands ready. Somebody taught you that.'],
+    ['shore', -70, -160, 'I sold tea at a bus stand for thirty years. I still count change in my sleep, if this is sleep.', 'You count the ways out when you walk in. My worst customers did that.'],
+    ['ash', 120, -160, 'This was my street, I think. The numbers have worn off the doors.', 'The big ones won’t take you for one of theirs. We do, a little.'],
+    ['ash', 270, -280, 'I was a bus conductor. I’m still waiting for a bus that doesn’t come. It’s restful, mostly.', 'You stand like you’re waiting for a fight to start. Sit. Nothing comes here.'],
+    ['ash', 230, -95, 'Are you going down? Nobody goes down. Everybody just stays.', 'Going down? You’ll fit in better than most.'],
+    ['chain', -200, 225, 'I counted the chains once. I lost count at a number I’ve forgotten.', 'You don’t flinch at the drop. You’ve stood at worse edges.'],
+    ['chain', -285, 120, 'My daughter learned to swim the summer before I came here. I like to think she still swims.', 'Someone up there flinches when you raise your hand. I can see it in how you hold it.'],
+    ['chain', -110, 300, 'I built boats on a river once. Your bridges are good. Odd choice of wood, but good.', 'You build fast, like someone who might have to leave in a hurry.'],
+    ['furn', 180, 220, 'When the forges stop it’ll be quiet. I’d like that. Shut them for me?', 'Shut them. Then it’ll be quiet, and you can sit with your thoughts. I don’t envy you.'],
+    ['furn', 330, 210, 'I wrote letters for people who couldn’t. Down here nobody has anyone to write to.', 'You’d have letters to write too. Apologies, mostly.'],
+    ['gate', -24, 22, 'The gate only works one way at a time. It’s sending someone back today. Good.', 'Lucky. The gate doesn’t ask what you did. Only who’s waiting.']];
+  // the builders' carvings (each goes into the phone's Notes) and the hidden places
+  const HU_NOTE = [[-266, -254, 'Under the ring', 'We built the rings in pairs: one down here, one wherever we were needed. They were never meant for the living to walk through.'],
+    [152, -252, 'The builders’ lookout', 'From here we could see every forge. We kept them lit so the gate would never go cold. It went cold anyway.'],
+    [-34, 147, 'The island', 'The bridges were never finished. The ones who were building them stopped coming down.'],
+    [128, 300, 'By the Bellows', 'Three forges, three crews. Whoever shuts all three has to mean it.'],
+    [-198, -122, 'The watchers’ stair', 'Lowest point, brightest light. If you’re lost, walk towards the red. Everything here slopes down to the gate.'],
+    [-22, -28, 'The crater floor', 'The gate weighs what is carried through it. It cannot carry itself.']];
+  const HU_HID = [[150, -248, 6, 'The builders’ lookout', 'A ledge above the Ash Fields. You can see all three forges from up here.'],
+    [-200, -118, 6, 'The watchers’ stair', 'The highest point of the Shore. The gate’s red light is straight ahead.'],
+    [-36, 144, 5, 'The island in the lake', 'A scrap of black rock in the fire, reached by a bridge nobody finished.'],
+    [335, 335, 8, 'The quiet street', 'A street the forges never reached. Someone set a row of stones here, like a garden.']];
+  // ---------- the ground: one height map for the whole world ----------
+  const HU_QH = [[-3 * Math.PI / 4, 34], [-Math.PI / 4, 24], [3 * Math.PI / 4, 20], [Math.PI / 4, 14]];
+  const HU_FLAT = [[182, 222, -60, 60, HU_C, 16], [-60, 60, 190, 224, HU_P, 16], [-70, -46, 132, 162, 16, 10], ...HU_MESA.map(m => [...m, 0])];
+  function huSm(a, b, x){ const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+  function huRaw(x, z){
+    const r = Math.hypot(x, z), a = Math.atan2(z, x); let sw = 0, sh = 0;
+    for (const [c, h] of HU_QH) { const w = Math.max(0, Math.cos(a - c)) ** 4 + 1e-4; sw += w; sh += w * h; }
+    let h = sh / sw + (Math.sin(x * .031 + z * .017) * 1.4 + Math.sin(z * .043 - x * .021) + Math.sin((x + z) * .071) * .5) * huSm(70, 130, r);
+    h += (14 - h) * huSm(30, 70, Math.min(x, z));
+    if (x < 0 && z < 0) h += (1 - h) * huSm(-300, -340, Math.min(x, z)); else h += huSm(342, 368, Math.max(Math.abs(x), Math.abs(z))) * 30;
+    for (const [x0, x1, z0, z1, fh, bl] of HU_FLAT) { const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)); if (d === 0 || d < bl) h += (fh - h) * (bl ? 1 - huSm(0, bl, d) : 1); }
+    if (x > 56) h += (8 - h) * (1 - huSm(19, 25, Math.abs(z))) * huSm(56, 66, x);
+    if (z > 56) h += (7 - h) * (1 - huSm(40, 47, Math.abs(x))) * huSm(56, 66, z);
+    if (r < 72) { const rim = h + 6; h = r < 50 ? 0 : r < 58 ? rim * huSm(50, 58, r) : rim + (h - rim) * huSm(58, 72, r); }
+    const al = (x + z) * Math.SQRT1_2, pp = (z - x) * Math.SQRT1_2;
+    if (Math.abs(pp) < 9 && al > 30 && al < 92) h += (14 * huSm(46, 84, al) - h) * (1 - huSm(5, 9, Math.abs(pp))) * (1 - huSm(84, 92, al));
+    return Math.max(0, h); }
+  // the height you stand at: the flat tops exactly, otherwise the mesh's own triangles (so feet meet the ground you see)
+  function huH(x, z){ for (const t of HU_TOP) if (x > t[0] && x < t[1] && z > t[2] && z < t[3]) return t[4];
+    const G = HU.hg; if (!G) return huRaw(x, z); const N = HU.hn, s = 2 * HU_E / N; let u = clamp((x + HU_E) / s, 0, N - 1e-6), v = clamp((z + HU_E) / s, 0, N - 1e-6); const i = u | 0, j = v | 0; u -= i; v -= j;
+    const W = N + 1, a = G[j * W + i], b = G[(j + 1) * W + i], c = G[(j + 1) * W + i + 1], d = G[j * W + i + 1];
+    return u + v <= 1 ? a + (d - a) * u + (b - a) * v : c + (b - c) * (1 - u) + (d - c) * (1 - v); }
+  function huRegion(x, z){ return Math.hypot(x, z) < 70 ? 'gate' : x < 0 ? (z < 0 ? 'shore' : 'chain') : (z < 0 ? 'ash' : 'furn'); }
+  function huLay(o){ o.traverse(q => q.layers.enable(6)); return o; }
+  // ---------- building it ----------
   function huBuild(){
     if (HU.built || !BL.mapG) return HU.built; HU.built = true;
     const g = HU.g = new THREE.Group(); g.position.set(HU.x, HU.y, HU.z); BL.mapG.add(g); g.visible = false;
-    const sol = [], walk = [], R = (x0, x1, z0, z1) => [HU.x + x0, HU.x + x1, HU.z + z0, HU.z + z1], lo = lowFx; HU.los = [];
-    let sd = 4242; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    const solid = (x0, x1, z0, z1, los) => { sol.push(R(x0, x1, z0, z1)); if (los) HU.los.push([x0, x1, z0, z1]); };
-    // the sky: red-black, no sun, smoke, and a glow low on the horizon toward the gate (+x), with the furnace towers against it
+    const sol = [], R = (x0, x1, z0, z1) => [HU.x + x0, HU.x + x1, HU.z + z0, HU.z + z1], lo = lowFx; HU.los = [];
+    let sd = 4242; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + rn() * (b - a);
+    const solid = (x0, x1, z0, z1, los) => { const q = R(x0, x1, z0, z1); sol.push(q); if (los) HU.los.push([x0, x1, z0, z1]); return q; };
+    const lam = c => new THREE.MeshLambertMaterial({ color: c });
+    // the regions: a near group (full detail, shown close by) and a far group (silhouettes, always shown)
+    Object.keys(HU_REG).forEach(k => { const near = new THREE.Group(), far = new THREE.Group(); g.add(near, far); HU.reg[k] = { near, far, P: [], F: [] }; });
+    const RG = (x, z) => HU.reg[huRegion(x, z)];
+    // the sky: red-black, no sun, smoke, and a glow low on the horizon
     const skyT = tex(1024, 512, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#040101'); gr.addColorStop(.3, '#160404'); gr.addColorStop(.47, '#4A1008'); gr.addColorStop(.5, '#6A1A0A'); gr.addColorStop(.52, '#1A0505'); gr.addColorStop(1, '#080202'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
-      for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(${16 + rn() * 26},${3 + rn() * 5},3,${.18 + rn() * .3})`; c.beginPath(); c.ellipse(rn() * w, h * (.08 + rn() * .38), 60 + rn() * 170, 5 + rn() * 15, 0, 0, Math.PI * 2); c.fill(); }
-      const gl = c.createRadialGradient(w * .5, h * .5, 4, w * .5, h * .5, 230); gl.addColorStop(0, 'rgba(255,130,60,.8)'); gl.addColorStop(.35, 'rgba(200,40,15,.38)'); gl.addColorStop(1, 'rgba(120,10,0,0)'); c.fillStyle = gl; c.fillRect(0, 0, w, h * .52);
-      c.fillStyle = '#0A0303'; for (let i = 0; i < 30; i++) { const x = w * .5 + (rn() - .5) * 150, tw = 1 + rn() * 3, th = 3 + rn() * 18; c.fillRect(x, h * .5 - th, tw, th + 4); } c.fillRect(0, h * .5 + 2, w, h * .5); });
-    const sky = HU.sky = new THREE.Mesh(new THREE.SphereGeometry(230, 32, 16), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false })); sky.renderOrder = -20; sky.frustumCulled = false; sky.userData.noPick = true; sky.visible = false; BL.sc.add(sky);
-    // embers, drifting up round wherever you are
+      for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(${16 + rn() * 26},${3 + rn() * 5},3,${.18 + rn() * .3})`; c.beginPath(); c.ellipse(rn() * w, h * (.08 + rn() * .38), 60 + rn() * 170, 5 + rn() * 15, 0, 0, Math.PI * 2); c.fill(); } });
+    const sky = HU.sky = new THREE.Mesh(new THREE.SphereGeometry(470, 32, 16), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -20; sky.frustumCulled = false; sky.userData.noPick = true; sky.visible = false; BL.sc.add(sky);
     { const N = lo ? 110 : 280, P = new Float32Array(N * 3); for (let i = 0; i < N; i++) { P[i * 3] = (rn() - .5) * 70; P[i * 3 + 1] = rn() * 22; P[i * 3 + 2] = (rn() - .5) * 70; } const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(P, 3));
       const em = HU.emb = new THREE.Points(eg, new THREE.PointsMaterial({ color: 0xFF8A3A, size: .12, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending })); em.frustumCulled = false; em.visible = false; em.userData.noPick = true; BL.sc.add(em); }
-    const lavaT = HU.lavaT = huLavaTex(), lavaM = new THREE.MeshBasicMaterial({ map: lavaT, color: 0xFFFFFF });
-    const lava = (x0, x1, z0, z1, y, par) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), lavaM); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); lavaT.repeat.set(8, 8); m.userData.noPick = true; par.add(m); return m; };
-    const ground = (k, x0, x1, z0, z1, par) => { const t = huGroundTex(k); t.repeat.set((x1 - x0) / 8, (z1 - z0) / 8); const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshLambertMaterial({ map: t })); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); m.receiveShadow = true; m.userData.noPick = true; par.add(m); return m; };
-    // chains hanging from nothing: two crossed planes per chain, one instanced mesh for the whole place
-    const chainT = tex(32, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#2A2422'; c.lineWidth = 5; for (let y = 0; y < h; y += 32) { c.beginPath(); c.ellipse(w / 2, y + 16, 9, 14, 0, 0, Math.PI * 2); c.stroke(); } c.strokeStyle = 'rgba(160,90,60,.5)'; c.lineWidth = 1.5; for (let y = 0; y < h; y += 32) { c.beginPath(); c.ellipse(w / 2 - 2, y + 14, 7, 11, 0, Math.PI, Math.PI * 1.6); c.stroke(); } });
-    chainT.wrapT = THREE.RepeatWrapping; chainT.repeat.set(1, 18);
-    const CH = []; const chain = (x, z, bot) => CH.push([x, z, bot]);
-    const shadeBody = new THREE.CylinderGeometry(.16, .34, 1.35, 8), shadeHead = new THREE.SphereGeometry(.17, 8, 6), shadeM = new THREE.MeshBasicMaterial({ color: 0xB8B4B0, transparent: true, opacity: .2, depthWrite: false });
-    const deco = []; // per ring: [group, parts]
-    // ----- ring 0: the Shore -----
-    const R0 = new THREE.Group(); g.add(R0); HU.rg.push(R0); let P = [];
-    ground('shore', -10, 134, -30, 32, R0); lava(-10, 134, -48, -30, -.15, R0); walk.push(R(0, 130, -28.5, 30));
-    P.push(B3(150, 3, 4, 0x0E0A0A, 62, -1.2, -29.6), B3(150, 6, 2, 0x140D0C, 62, 1, 33)); solid(-10, 134, 30.6, 40); solid(-10, 0, -40, 40);
-    for (let i = 0; i < 40; i++) { const x = rn() * 130, z = -24 + rn() * 52, s = .5 + rn() * 1.8; if (Math.abs(z) < 5 || x < 22) continue; P.push(B3(s * 1.4, s, s, 0x1A1514, x, s / 2 - .1, z, rn() * 3, rn() * .3)); if (s > 1.2) solid(x - s * .6, x + s * .6, z - s * .5, z + s * .5, true); }
-    // the ring you came through, the ruined gate across the beach, the ridge he climbs, the pass down
-    P.push(B3(2, 6, 1.4, 0x2A2224, 60, 3, -6.5), B3(2, 4.2, 1.4, 0x2A2224, 60, 2.1, 6.5, 0, 0, .12), B3(2, 1.2, 9, 0x231C1E, 60, 6.4, -2.6, 0, 0, -.2)); solid(59, 61, -7.4, -5.6, true); solid(59, 61, 5.6, 7.4, true);
-    P.push(B3(2, 1.8, 61, 0x231B1A, 91, .9, 0)); solid(90, 92, -30, 31);
-    P.push(B3(6, 4, 3, 0x1A1413, 128, 2, -6.5), B3(6, 4, 3, 0x1A1413, 128, 2, 6.5)); solid(125, 134, -30, -5); solid(125, 134, 5, 31);
-    for (let i = 0; i < 10; i++) chain(10 + i * 12 + rn() * 6, -34 - rn() * 8, 4 + rn() * 8);
-    { const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, .4, 10, 40), new THREE.MeshStandardMaterial({ color: 0x141012, roughness: .7 })); ring.position.set(3, 2.6, 0); ring.rotation.y = Math.PI / 2; R0.add(ring);
-      const d = HU.backDisc = new THREE.Mesh(new THREE.CircleGeometry(2.1, 32), new THREE.MeshBasicMaterial({ color: 0xFF4A20, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false })); d.position.set(3, 2.6, 0); d.rotation.y = Math.PI / 2; R0.add(d); solid(2.2, 3.8, -2.8, 2.8); }
-    deco.push([R0, P]);
-    // ----- ring 1: the Ash Fields (a rift crossed by a crumbling crust) -----
-    const R1 = new THREE.Group(); g.add(R1); HU.rg.push(R1); P = [];
-    ground('ash', 136, 201, -42, 42, R1); ground('ash', 207, 294, -42, 42, R1); lava(201, 207, -46, 46, -6, R1); walk.push(R(140, 201, -40, 40), R(207, 290, -40, 40), R(201, 207, -24, 24));
-    P.push(B3(.6, 6, 92, 0x2A2522, 200.7, -3, 0), B3(.6, 6, 92, 0x2A2522, 207.3, -3, 0)); solid(136, 140, -42, 42); solid(136, 294, 40, 46); solid(136, 294, -46, -40);
-    for (let i = 0; i < 16; i++) { const x = 140 + rn() * 150, z = (rn() < .5 ? -1 : 1) * (33 + rn() * 8); if (Math.abs(x - 204) < 6) continue; P.push(C3(3 + rn() * 4, 1.2 + rn(), 0x4A4442, x, .3, z, 9, 1.5)); }
-    [[160, 15], [175, -20], [190, 25], [225, -15], [240, 18], [255, -28], [268, 8], [280, -12], [158, -8]].forEach(([x, z], i) => { const w = 6 + (i % 3) * 2, d = 5 + (i % 2) * 3, h = 4 + (i * 7) % 5, tl = (i % 2 ? 1 : -1) * .12;
-      P.push(B3(w, h, d, 0x3E3A3A, x, h / 2 - 1.2, z, 0, 0, tl), B3(w * .7, .3, d * .7, 0x2A2626, x, h - 1.1, z, 0, 0, tl)); for (let k = 0; k < 3; k++) P.push(B3(.8, 1, .1, 0x120C0C, x - w / 2 + 1.2 + k * 1.6, h * .55, z + d / 2 + .06, 0, 0, tl)); solid(x - w / 2, x + w / 2, z - d / 2, z + d / 2, true); });
-    P.push(B3(6, 4, 3, 0x2A2523, 288, 2, -6.5), B3(6, 4, 3, 0x2A2523, 288, 2, 6.5)); solid(285, 294, -40, -5); solid(285, 294, 5, 40);
-    for (let i = 0; i < 8; i++) chain(150 + i * 18, (i % 2 ? 1 : -1) * (28 + rn() * 10), 6 + rn() * 10);
-    { const cm = new THREE.MeshLambertMaterial({ color: 0x3A3331 }), N = 3 * 24, im = HU.tileIm = new THREE.InstancedMesh(new THREE.BoxGeometry(1.94, .5, 1.94), cm, N); im.userData.noPick = true; R1.add(im); const o3 = new THREE.Object3D();
-      for (let a = 0; a < 3; a++) for (let b = 0; b < 24; b++) { const x0 = 201 + a * 2, z0 = -24 + b * 2, t = { i: HU.tiles.length, x0, x1: x0 + 2, z0, z1: z0 + 2, st: 0, t: 0 }; HU.tiles.push(t); o3.position.set(x0 + 1, -.25, z0 + 1); o3.updateMatrix(); im.setMatrixAt(t.i, o3.matrix); }
-      const ct = tex(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(255,120,60,.6)'; c.lineWidth = 2; for (let i = 0; i < 9; i++) { let x = 64, y = 64; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 4; j++) { x += Math.cos(i * .7 + j) * 16; y += Math.sin(i * .7 + j * 1.3) * 16; c.lineTo(x, y); } c.stroke(); } });
-      HU.crack = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), new THREE.MeshBasicMaterial({ map: ct, transparent: true, depthWrite: false })); HU.crack.rotation.x = -Math.PI / 2; HU.crack.visible = false; R1.add(HU.crack); try { zMat(HU.crack.material); } catch (e) {} }
-    deco.push([R1, P]);
-    // ----- ring 2: the Chain Bridges (pillars of basalt over a lake of fire) -----
-    const R2 = new THREE.Group(); g.add(R2); HU.rg.push(R2); P = [];
-    lava(290, 460, -60, 60, -16, R2);
-    const PLAT = [[298, 318, -8, 8], [326, 340, -6, 6], [348, 364, -10, 10], [372, 388, -6, 6], [396, 412, -14, 14], [420, 452, -8, 8]];
-    PLAT.forEach(([x0, x1, z0, z1]) => { ground('chain', x0, x1, z0, z1, R2); P.push(B3(x1 - x0, 16, z1 - z0, 0x161110, (x0 + x1) / 2, -8.02, (z0 + z1) / 2)); walk.push(R(x0, x1, z0, z1)); });
-    P.push(B3(1.6, 2.2, 12, 0x1E1716, 380.8, 1.1, 0)); solid(380, 381.6, -6, 6);
-    [[401, -4], [408, 5], [399, 9]].forEach(([x, z]) => { P.push(C3(1.1, 5, 0x1E1716, x, 2.5, z, 8)); solid(x - 1.1, x + 1.1, z - 1.1, z + 1.1, true); });
-    P.push(B3(6, 4, 3, 0x1E1716, 450, 2, -5.5), B3(6, 4, 3, 0x1E1716, 450, 2, 5.5)); solid(447, 454, -9, -4); solid(447, 454, 4, 9);
-    for (let i = 0; i < 18; i++) chain(300 + rn() * 150, (rn() - .5) * 60, -10 + rn() * 14);
-    // two old chain bridges that go nowhere, for the look of the place
-    [[344, 18], [392, -22]].forEach(([x, z]) => P.push(B3(1.6, .12, 16, 0x3A2A20, x, -1.5, z, 0, .1)));
-    { const vent = new THREE.Mesh(new THREE.CircleGeometry(1.4, 20), new THREE.MeshBasicMaterial({ color: 0xFF6A20, transparent: true, opacity: .8 })); vent.rotation.x = -Math.PI / 2; vent.position.set(356, .02, 7); try { zMat(vent.material); } catch (e) {} R2.add(vent); HU.vent = vent; }
-    deco.push([R2, P]);
-    // ----- ring 3: the Furnace City (iron towers, three forges, the Wardens' streets) -----
-    const R3 = new THREE.Group(); g.add(R3); HU.rg.push(R3); P = []; HU.fwin = [];
-    ground('furn', 456, 644, -54, 54, R3); walk.push(R(460, 640, -50, 50)); solid(456, 460, -54, 54); solid(456, 644, 50, 56); solid(456, 644, -56, -50);
-    const winM = HU.winM = new THREE.MeshStandardMaterial({ color: 0x1A0A06, emissive: 0xFF5A1A, emissiveIntensity: 1.1 });
-    const winP = [];
-    for (const x of [478, 498, 518, 538, 558, 578, 598, 618]) for (const z of [-34, -14, 14, 34]) {
-      if (HU_FORGE.some(([fx, fz]) => Math.abs(fx - x) < 14 && Math.abs(fz - z) < 12)) continue;       const h = 14 + ((x * 3 + z * 7) % 17 + 17) % 17, w = 7; P.push(B3(w, h, w, 0x1B1716, x, h / 2, z), B3(w + .8, .6, w + .8, 0x2A221E, x, h + .3, z), C3(.6, 4, 0x221A18, x + 2, h + 2, z - 2, 8));
-      for (let y = 3; y < h - 2; y += 3.2) for (const s of [-1, 1]) if (((x + y * 3 + s * 5 + z) | 0) % 3) winP.push([x - 1.6 + (s > 0 ? 3.2 : 0), y, z + (z > 0 ? -w / 2 - .02 : w / 2 + .02)]);
-      solid(x - w / 2, x + w / 2, z - w / 2, z + w / 2, true); }
-    { const wg = new THREE.PlaneGeometry(.9, 1.3), wm = new THREE.InstancedMesh(wg, winM, winP.length), o3 = new THREE.Object3D(); winP.forEach(([x, y, z], i) => { o3.position.set(x, y, z); o3.rotation.set(0, z > 0 ? Math.PI : 0, 0); o3.updateMatrix(); wm.setMatrixAt(i, o3.matrix); }); wm.userData.noPick = true; R3.add(wm); try { zMat(winM); } catch (e) {} }
-    HU.forge = HU_FORGE.map(([x, z, s], i) => { P.push(B3(14, 12, 10, 0x231C1A, x, 6, z - s * 1), B3(16, 1, 12, 0x2E2420, x, 12.5, z - s), C3(1.4, 10, 0x2A201C, x - 4, 17, z - s * 2, 10), C3(1.4, 8, 0x2A201C, x + 4, 16, z - s * 2, 10)); solid(x - 7, x + 7, z - s - 5, z - s + 5, true);
-      const mouthM = new THREE.MeshBasicMaterial({ color: 0xFF7A2A }), mouth = new THREE.Mesh(new THREE.PlaneGeometry(6, 5), mouthM); mouth.position.set(x, 3, z - s + s * 5.03); mouth.rotation.y = s > 0 ? 0 : Math.PI; R3.add(mouth); try { zMat(mouthM); } catch (e) {}
-      const lever = new THREE.Group(); lever.position.set(x + 4.6, 0, z + s * 5.6); R3.add(lever); const lb = new THREE.Mesh(new THREE.BoxGeometry(.5, 1, .5), new THREE.MeshStandardMaterial({ color: 0x3A302A })); lb.position.y = .5; lever.add(lb);
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(.12, 1.2, .12), new THREE.MeshStandardMaterial({ color: 0xB8A070, metalness: .6, roughness: .4 })); arm.position.y = 1.1; arm.rotation.x = .7 * s; lever.add(arm);
-      const pl = new THREE.PointLight(0xFF6A20, lo ? 0 : 1.6, 26, 2); pl.position.set(x, 4, z + s * 7); R3.add(pl);
-      return { x, z, s, mouth, arm, pl, lx: x + 4.6, lz: z + s * 5.6 }; });
-    P.push(B3(6, 5, 3, 0x1E1716, 638, 2.5, -6.5), B3(6, 5, 3, 0x1E1716, 638, 2.5, 6.5), B3(1.2, 4, 8, 0x0E0B0A, 636, 2, 0)); solid(635, 644, -50, -5); solid(635, 644, 5, 50);
-    HU.seal = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshBasicMaterial({ color: 0xFF3A1A, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false })); HU.seal.position.set(635, 2, 0); HU.seal.rotation.y = Math.PI / 2; R3.add(HU.seal);
-    for (let i = 0; i < 12; i++) chain(470 + rn() * 165, (rn() - .5) * 90, 14 + rn() * 12);
-    deco.push([R3, P]);
-    // ----- ring 4: the Gate (steps down to the builders' gate) -----
-    const R4 = new THREE.Group(); g.add(R4); HU.rg.push(R4); P = [];
-    ground('gate', 652, 766, -18, 18, R4); walk.push(R(656, 760, -14, 14)); lava(652, 766, -40, -18, -10, R4); lava(652, 766, 18, 40, -10, R4); solid(652, 656, -18, 18); solid(652, 766, 14, 20); solid(652, 766, -20, -14);
-    for (let x = 676; x < 736; x += 4) P.push(B3(.25, .04, 28, 0x241A18, x, .02, 0));
-    for (let x = 664; x < 744; x += 12) for (const s of [-1, 1]) { P.push(B3(1.4, 7, 1.4, 0x151012, x, 3.5, s * 12.6), B3(1.8, .5, 1.8, 0x241A1A, x, 7.2, s * 12.6)); solid(x - .7, x + .7, s * 12.6 - .7, s * 12.6 + .7); }
-    { const gm = new THREE.MeshStandardMaterial({ color: 0x100C0E, roughness: .5 }), ring = new THREE.Mesh(new THREE.TorusGeometry(7, 1.1, 12, 56), gm); ring.position.set(752, 8, 0); ring.rotation.y = Math.PI / 2; R4.add(ring);
-      const pc = document.createElement('canvas'); pc.width = pc.height = 256; const pt = new THREE.CanvasTexture(pc); pt.encoding = THREE.sRGBEncoding; HU.gpc = pc; HU.gpt = pt;
-      const disc = HU.gDisc = new THREE.Mesh(new THREE.CircleGeometry(6.3, 48), new THREE.MeshBasicMaterial({ map: pt, transparent: true, side: THREE.DoubleSide, depthWrite: false })); disc.position.set(752, 8, 0); disc.rotation.y = Math.PI / 2; R4.add(disc);
-      P.push(B3(4, 1.2, 18, 0x1A1416, 752, .6, 0)); solid(750, 756, -9, 9); HU.gl = new THREE.PointLight(0xFF5A2A, lo ? 0 : 1.2, 40, 2); HU.gl.position.set(744, 6, 0); R4.add(HU.gl); }
-    for (let i = 0; i < 8; i++) chain(670 + rn() * 80, (rn() < .5 ? -1 : 1) * (20 + rn() * 10), 2 + rn() * 10);
-    deco.push([R4, P]);
-    deco.forEach(([grp, parts]) => decor(parts, grp));
-    // a worn mark where each wall can be climbed
-    { const mt = tex(64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(255,170,90,.8)'; c.lineWidth = 4; c.strokeRect(6, 6, w - 12, h - 12); c.beginPath(); c.moveTo(16, 44); c.lineTo(32, 20); c.lineTo(48, 44); c.stroke(); }), mm = new THREE.MeshBasicMaterial({ map: mt, transparent: true, depthWrite: false });
-      HU_CLIMB.forEach(([id, x0, x1], i) => [x0 - .02, x1 + .02].forEach((x, j) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.2), mm); m.position.set(x, .9, 0); m.rotation.y = j ? Math.PI / 2 : -Math.PI / 2; m.userData.noPick = true; HU.rg[i ? 2 : 0].add(m); })); }
-    // the chains
-    { const cm = new THREE.MeshLambertMaterial({ map: chainT, transparent: true, alphaTest: .4, side: THREE.DoubleSide }), im = new THREE.InstancedMesh(new THREE.PlaneGeometry(.45, 60), cm, CH.length * 2), o3 = new THREE.Object3D();
+    // the terrain: one mesh, coloured by region, lava glow in the low channels
+    { const N = HU.hn = lo ? 148 : 185, W = N + 1, s = 2 * HU_E / N, G = HU.hg = new Float32Array(W * W);
+      const geo = new THREE.PlaneGeometry(2 * HU_E, 2 * HU_E, N, N); geo.rotateX(-Math.PI / 2); const P = geo.attributes.position, col = new Float32Array(P.count * 3);
+      const C = hx => new THREE.Color(hx), QC = [C(0x3A302C), C(0x6A6260), C(0x4C3A36), C(0x4A423C)], GATE = C(0x2E2424), GLOW = C(0xB8401A), TOP = C(0x5A4E48), cc = new THREE.Color();
+      for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = -HU_E + i * s, z = -HU_E + j * s, h = G[j * W + i] = huRaw(x, z), k = j * W + i; P.setY(k, h);
+        const a = Math.atan2(z, x), r = Math.hypot(x, z); let sw = 0; cc.setRGB(0, 0, 0); HU_QH.forEach(([q], n) => { const w = Math.max(0, Math.cos(a - q)) ** 4 + 1e-4; sw += w; cc.r += QC[n].r * w; cc.g += QC[n].g * w; cc.b += QC[n].b * w; }); cc.multiplyScalar(1 / sw);
+        if (r < 76) cc.lerp(GATE, 1 - huSm(56, 76, r)); if (HU_MESA.some(m => x >= m[0] && x <= m[1] && z >= m[2] && z <= m[3])) cc.lerp(TOP, .6);
+        const low = (x > 56 && Math.abs(z) < 26) || (z > 56 && Math.abs(x) < 48) || (x < 0 && z < 0 && Math.min(x, z) < -318); if (low) cc.lerp(GLOW, (1 - huSm(4, 14, h)) * .85);
+        const n = Math.sin(x * 1.7 + z * .9) * .5 + .5; cc.multiplyScalar(.9 + n * .2); col[k * 3] = cc.r; col[k * 3 + 1] = cc.g; col[k * 3 + 2] = cc.b; }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+      const dt = tex(256, 256, (c, w, h) => { c.fillStyle = '#B4B0AC'; c.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { const v = 120 + rn() * 120 | 0; c.fillStyle = `rgba(${v},${v - 6},${v - 10},.45)`; c.fillRect(rn() * w, rn() * h, 1 + rn() * 3, 1 + rn() * 2); }
+        c.strokeStyle = 'rgba(40,32,30,.3)'; c.lineWidth = 2; for (let i = 0; i < 14; i++) { let x = rn() * w, y = rn() * h; c.beginPath(); c.moveTo(x, y); for (let q = 0; q < 5; q++) { x += (rn() - .5) * 50; y += (rn() - .5) * 50; c.lineTo(x, y); } c.stroke(); } });
+      dt.wrapS = dt.wrapT = THREE.RepeatWrapping; dt.repeat.set(92, 92);
+      const m = HU.ter = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: dt, vertexColors: true })); m.receiveShadow = true; m.userData.noPick = true; g.add(m); }
+    // lava: the sea off the Shore, the rift, the lake (always drawn; the glow carries far)
+    const lavaT = HU.lavaT = huLavaTex(), lavaM = new THREE.MeshBasicMaterial({ map: lavaT });
+    const lava = (x0, x1, z0, z1, y) => { const ge = new THREE.PlaneGeometry(x1 - x0, z1 - z0), uv = ge.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 18, uv.getY(i) * (z1 - z0) / 18);
+      const m = new THREE.Mesh(ge, lavaM); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.userData.noPick = true; g.add(m); return m; };
+    lava(-370, 0, -370, -326, 2.4); lava(-370, -326, -326, 0, 2.4); lava(56, 370, -26, 26, 9); lava(-48, 48, 56, 370, 8);
+    // the edges of the world, the lava sea, the rift, the lake, the ridge between the Shore and the Chain Bridges
+    solid(-370, -344, 0, 370); solid(344, 370, -370, 370); solid(-370, 370, 344, 370); solid(0, 370, -370, -344); solid(-370, -334, -370, 0); solid(-334, 0, -370, -334);
+    solid(61, 200, -23, 23); solid(206, 344, -23, 23);
+    solid(-46, 46, 61, 140); solid(-28, 46, 140, 154); solid(-46, 46, 154, 200); solid(-46, 46, 214, 344);
+    HU.gapS = {}; HU_GAP.forEach(([id, x0, x1, zc]) => { const z0 = id === 'o1' ? 140 : 200, z1 = id === 'o1' ? 154 : 214; const q = R(x0, x1, z0, z1); q.gap = id; sol.push(q); });
+    solid(-344, -63, -1.5, 1.5, true);
+    // the crater's rim, solid all round except the ramp in the south-east; the seal across the ramp until the forges are out
+    { const runs = (test, tag, cell) => { for (let z = -70; z < 70; z += cell) { let x0 = null; for (let x = -70; x <= 70; x += cell) { const on = x < 70 && test(x + cell / 2, z + cell / 2); if (on && x0 == null) x0 = x; if (!on && x0 != null) { const q = R(x0, x, z, z + cell); if (tag) q[tag] = 1; sol.push(q); x0 = null; } } } };
+      runs((x, z) => { const r = Math.hypot(x, z), al = (x + z) * Math.SQRT1_2, pp = (z - x) * Math.SQRT1_2; return r > 52 && r < 64 && !(Math.abs(pp) < 5.2 && al > 0); }, null, 2);
+      runs((x, z) => { const al = (x + z) * Math.SQRT1_2, pp = (z - x) * Math.SQRT1_2; return Math.abs(pp) < 5.6 && al > 61 && al < 65; }, 'seal', 1); }
+    // the mesas: walls all round (the climbs go over them)
+    HU_MESA.forEach(([x0, x1, z0, z1, top]) => { solid(x0 - .4, x1 + .4, z0 - .4, z0 + 1, true); solid(x0 - .4, x1 + .4, z1 - 1, z1 + .4, true); solid(x0 - .4, x0 + 1, z0, z1, true); solid(x1 - 1, x1 + .4, z0, z1, true);
+      const F = RG((x0 + x1) / 2, (z0 + z1) / 2).F, base = Math.min(huRaw(x0 - 3, z0 - 3), huRaw(x1 + 3, z1 + 3), huRaw(x0 - 3, z1 + 3), huRaw(x1 + 3, z0 - 3)) - 2, hh = top + .5 - base, my = base + hh / 2, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      F.push(B3(x1 - x0 + .8, hh, 1.4, 0x231B19, cx, my, z0), B3(x1 - x0 + .8, hh, 1.4, 0x231B19, cx, my, z1), B3(1.4, hh, z1 - z0, 0x1E1715, x0, my, cz), B3(1.4, hh, z1 - z0, 0x1E1715, x1, my, cz)); });
+    // the ridge
+    { const F = HU.reg.shore.F; for (let x = -344; x < -63; x += 8) { const b = Math.min(huRaw(x, -2.5), huRaw(x, 2.5), huRaw(x + 4, 0)) - 1, t = Math.max(huRaw(x, -2.5), huRaw(x, 2.5)) + 3.2; F.push(B3(8.3, t - b, 3, 0x1E1716, x + 4, (t + b) / 2, 0, 0, 0, (rn() - .5) * .05)); } }
+    // chains hanging from nothing: two crossed planes per chain, one instanced mesh for the whole world
+    const CH = []; for (let i = 0; i < (lo ? 50 : 110); i++) { const x = rr(-340, 340), z = rr(-340, 340); if (Math.hypot(x, z) < 80) continue; CH.push([x, z, huRaw(x, z) + 4 + rn() * 14]); }
+    { const chainT = tex(32, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#2A2422'; c.lineWidth = 5; for (let y = 0; y < h; y += 32) { c.beginPath(); c.ellipse(w / 2, y + 16, 9, 14, 0, 0, Math.PI * 2); c.stroke(); } c.strokeStyle = 'rgba(160,90,60,.5)'; c.lineWidth = 1.5; for (let y = 0; y < h; y += 32) { c.beginPath(); c.ellipse(w / 2 - 2, y + 14, 7, 11, 0, Math.PI, Math.PI * 1.6); c.stroke(); } });
+      chainT.wrapT = THREE.RepeatWrapping; chainT.repeat.set(1, 18); const cm = new THREE.MeshLambertMaterial({ map: chainT, transparent: true, alphaTest: .4, side: THREE.DoubleSide }), im = new THREE.InstancedMesh(new THREE.PlaneGeometry(.45, 60), cm, CH.length * 2), o3 = new THREE.Object3D();
       CH.forEach(([x, z, bot], i) => [0, Math.PI / 2].forEach((ry, j) => { o3.position.set(x, bot + 30, z); o3.rotation.set(0, ry + i, 0); o3.updateMatrix(); im.setMatrixAt(i * 2 + j, o3.matrix); })); im.userData.noPick = true; g.add(im); }
-    // the shades: faint, grey, drifting; one instanced body and head per ring
-    HU.rg.forEach((grp, ri) => { const [, , x0, x1] = HU_RINGS[ri], N = lo ? 6 : [12, 18, 6, 10, 8][ri], list = []; for (let i = 0; i < N; i++) { let x, z, k = 0; do { x = x0 + 6 + rn() * (x1 - x0 - 12); z = (rn() - .5) * (ri === 2 ? 10 : 50); } while (k++ < 20 && !huFree(x, z, sol)); list.push({ x, z, hx: x, hz: z, ph: rn() * 6, r: 2 + rn() * 4 }); }
-      HU_SHADE.forEach(([r, x, z]) => { if (r === ri) list.push({ x, z, hx: x, hz: z, ph: rn() * 6, r: .4, talk: 1 }); });
-      const b = new THREE.InstancedMesh(shadeBody, shadeM, list.length), h = new THREE.InstancedMesh(shadeHead, shadeM, list.length); b.userData.noPick = h.userData.noPick = true; grp.add(b, h); HU.shades[ri] = { b, h, list }; });
-    // the hemisphere light, the warm light that follows him
-    g.add(new THREE.AmbientLight(0x5A2A22, .55)); const hemi = HU.hemi = new THREE.HemisphereLight(0xD0583A, 0x2A0A08, 1.6); hemi.position.set(380, 50, 0); g.add(hemi);
+    // instanced props: one mesh per kind per region
+    const inst = (geo, mat, list, par) => { if (!list.length) return null; const im = new THREE.InstancedMesh(geo, mat, list.length), o3 = new THREE.Object3D(); list.forEach((q, i) => { o3.position.set(q[0], q[1], q[2]); o3.rotation.set(q[6] || 0, q[3] || 0, q[7] || 0); o3.scale.set(q[4], q[5], q[8] == null ? q[4] : q[8]); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); }); im.castShadow = im.receiveShadow = true; im.userData.noPick = true; par.add(im); return im; };
+    const free = (x, z, pad) => !sol.some(r => x + HU.x > r[0] - pad && x + HU.x < r[1] + pad && z + HU.z > r[2] - pad && z + HU.z < r[3] + pad);
+    const keepOff = (x, z) => [HU_RING, HU_BODY, HU_KNEEL, HU_FOOT].some(([a, b]) => Math.hypot(x - a, z - b) < 10) || HU_NOTE.some(([a, b]) => Math.hypot(x - a, z - b) < 5) || HU_SHADE.some(q => Math.hypot(x - q[1], z - q[2]) < 5);
+    // ----- the Shore: black rocks, the ring you came through, a ruined arch -----
+    { const rocks = []; for (let i = 0; i < (lo ? 60 : 130); i++) { const x = rr(-330, -20), z = rr(-330, -20), s = .5 + rn() * 2.2; if (Math.hypot(x, z) < 80 || keepOff(x, z) || !free(x, z, 1.5)) continue; rocks.push([x, huRaw(x, z) + s * .3, z, rn() * 3, s * 1.4, s, rn() * .3, rn() * .3, s]); if (s > 1.4) solid(x - s * .6, x + s * .6, z - s * .5, z + s * .5, true); }
+      inst(new THREE.DodecahedronGeometry(.6, 0), lam(0x1A1514), rocks, HU.reg.shore.near);
+      const [rx, rz] = HU_RING, ry = huRaw(rx, rz); const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, .4, 10, 40), new THREE.MeshStandardMaterial({ color: 0x141012, roughness: .7 })); ring.position.set(rx, ry + 2.6, rz); ring.rotation.y = Math.PI / 4; HU.reg.shore.far.add(ring);
+      const d = HU.backDisc = new THREE.Mesh(new THREE.CircleGeometry(2.1, 32), new THREE.MeshBasicMaterial({ color: 0x5A1A10, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false })); d.position.copy(ring.position); d.rotation.y = Math.PI / 4; HU.reg.shore.far.add(d); solid(rx - 2, rx + 2, rz - 2, rz + 2);
+      HU.ringL = new THREE.PointLight(0xFFD0A0, 0, 30, 2); HU.ringL.position.set(rx + 2, ry + 3, rz + 2); HU.reg.shore.far.add(HU.ringL);
+      const P = HU.reg.shore.P; [[-226, -238], [-238, -226]].forEach(([x, z], i) => { const y = huRaw(x, z); P.push(B3(2, i ? 4.2 : 6, 1.4, 0x2A2224, x, y + (i ? 2.1 : 3), z, Math.PI / 4)); solid(x - 1, x + 1, z - 1, z + 1, true); });
+      P.push(B3(1.2, 1.2, 12, 0x231C1E, -232, huRaw(-232, -232) + 6.2, -232, -Math.PI / 4, 0, .15)); }
+    // ----- the Ash Fields: buried buildings, ash mounds, the crust over the rift -----
+    { const F = HU.reg.ash.F, P = HU.reg.ash.P, mounds = [];
+      for (let i = 0, n = 0; i < 80 && n < (lo ? 11 : 19); i++) { const x = rr(70, 340), z = rr(-330, -70); if (Math.hypot(x - 150, z + 250) < 24 || x > 160 && x < 240 && z > -80 || Math.abs(z + 300) < 10 || keepOff(x, z) || !free(x, z, 4)) continue; n++;
+        const w = 6 + rn() * 5, d = 5 + rn() * 4, h = 5 + rn() * 6, tl = (rn() - .5) * .25, y = huRaw(x, z) - 1.4, ry = rn() * Math.PI;
+        F.push(B3(w, h, d, 0x3E3A3A, x, y + h / 2, z, ry, 0, tl)); P.push(B3(w * .7, .3, d * .7, 0x2A2626, x, y + h + .1, z, ry, 0, tl)); const c = Math.cos(ry), s = Math.sin(ry);
+        for (let k = 0; k < 3; k++) { const ox = -w / 2 + 1.2 + k * 1.6, oz = d / 2 + .06; P.push(B3(.8, 1, .1, 0x120C0C, x + ox * c + oz * s, y + h * .55, z - ox * s + oz * c, ry, 0, tl)); }
+        const e = Math.max(w, d) / 2 * .8; solid(x - e, x + e, z - e, z + e, true); }
+      for (let i = 0; i < (lo ? 24 : 50); i++) { const x = rr(66, 350), z = rr(-350, -30); if (!free(x, z, 1)) continue; const s = 2 + rn() * 4; mounds.push([x, huRaw(x, z) - .3, z, rn() * 3, s, .9 + rn() * .6, 0, 0, s]); }
+      inst(new THREE.CylinderGeometry(.4, 1, 1, 9), lam(0x4A4442), mounds, HU.reg.ash.near);
+      const cm = lam(0x3A3331), im = HU.tileIm = new THREE.InstancedMesh(new THREE.BoxGeometry(1.94, .5, 1.94), cm, 3 * 24); im.userData.noPick = true; HU.reg.ash.near.add(im); const o3 = new THREE.Object3D();
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 24; b++) { const x0 = 200 + a * 2, z0 = -24 + b * 2, t = { i: HU.tiles.length, x0, x1: x0 + 2, z0, z1: z0 + 2, st: 0, t: 0 }; HU.tiles.push(t); o3.position.set(x0 + 1, HU_C - .25, z0 + 1); o3.updateMatrix(); im.setMatrixAt(t.i, o3.matrix); }
+      const ct = tex(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(255,120,60,.6)'; c.lineWidth = 2; for (let i = 0; i < 9; i++) { let x = 64, y = 64; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 4; j++) { x += Math.cos(i * .7 + j) * 16; y += Math.sin(i * .7 + j * 1.3) * 16; c.lineTo(x, y); } c.stroke(); } });
+      HU.crack = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), zMat(new THREE.MeshBasicMaterial({ map: ct, transparent: true, depthWrite: false }))); HU.crack.rotation.x = -Math.PI / 2; HU.crack.visible = false; HU.reg.ash.near.add(HU.crack);
+      // the rift's banks, so the crust has edges to sit on
+      F.push(B3(10, 12, 1.4, 0x231B19, 203, HU_C - 6, -24.7), B3(10, 12, 1.4, 0x231B19, 203, HU_C - 6, 24.7)); }
+    // ----- the Chain Bridges: basalt columns, the pillars over the lake, the island -----
+    { const F = HU.reg.chain.F, P = HU.reg.chain.P, cols = [];
+      for (let i = 0; i < (lo ? 40 : 80); i++) { const x = rr(-340, -66), z = rr(30, 340); if (x > -76 && z > 120 && z < 230 || keepOff(x, z) || !free(x, z, 2.5) || x > -150 && x < -60 && z > 170 && z < 250) continue; const r = .8 + rn() * 1.6, h = 3 + rn() * 13; cols.push([x, huRaw(x, z) + h / 2 - .5, z, rn() * 3, r, h, 0, 0, r]); solid(x - r * .8, x + r * .8, z - r * .8, z + r * .8, true); }
+      inst(new THREE.CylinderGeometry(1, 1.08, 1, 6), lam(0x1E1716), cols, HU.reg.chain.far);
+      HU_PLAT.forEach(([x0, x1]) => F.push(B3(x1 - x0, HU_P - 6, 14, 0x161110, (x0 + x1) / 2, (HU_P + 6) / 2, 207)));
+      F.push(B3(12, 10, 14, 0x161110, -34, 11, 147)); P.push(B3(1.6, 2.2, 14, 0x1E1716, 5, HU_P + 1.1, 207)); solid(4.2, 5.8, 200, 214, true);
+      [[-8, 202], [-14, 212]].forEach(([x, z]) => { P.push(C3(.9, 4, 0x1E1716, x, HU_P + 2, z, 8)); solid(x - .9, x + .9, z - .9, z + .9, true); });
+      [[-20, 180], [22, 236]].forEach(([x, z]) => P.push(B3(1.6, .12, 18, 0x3A2A20, x, 13, z, 0, .1)));
+      const vent = HU.vent = new THREE.Mesh(new THREE.CircleGeometry(1.4, 20), zMat(new THREE.MeshBasicMaterial({ color: 0xFF6A20, transparent: true, opacity: .8 }))); vent.rotation.x = -Math.PI / 2; vent.position.set(-11, HU_P + .02, 211); HU.reg.chain.near.add(vent); }
+    // ----- the Furnace City: iron towers on a grid of streets, three forges in three districts, the quiet street -----
+    { const F = HU.reg.furn.F, P = HU.reg.furn.P, tw = [], winP = []; HU.winM = new THREE.MeshStandardMaterial({ color: 0x1A0A06, emissive: 0xFF5A1A, emissiveIntensity: 1.1 }); zMat(HU.winM);
+      for (const x of [120, 160, 200, 240, 280, 320]) for (const z of [120, 160, 200, 240, 280, 320]) {
+        if (HU_FORGE.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < 24) || Math.hypot(x - 335, z - 335) < 26 || Math.hypot(x, z) < 110) continue;
+        const h = 14 + ((x * 3 + z * 7) % 17 + 17) % 17, w = 10 + (x + z) % 3, y = huRaw(x, z) - .5; tw.push([x, y + h / 2, z, 0, w, h, 0, 0, w]);
+        P.push(B3(w + .8, .6, w + .8, 0x2A221E, x, y + h + .3, z), C3(.6, 4, 0x221A18, x + 2, y + h + 2, z - 2, 8)); solid(x - w / 2, x + w / 2, z - w / 2, z + w / 2, true);
+        for (let yy = 3; yy < h - 2; yy += 3.2) for (const sd2 of [-1, 1]) for (const f of [0, 1, 2, 3]) if (((x + yy * 3 + sd2 * 5 + z + f * 7) | 0) % 3 === 0) { const o = w / 2 + .03, a = f * Math.PI / 2, lx = sd2 * 2.2, px = x + Math.sin(a) * o + Math.cos(a) * lx, pz = z + Math.cos(a) * o - Math.sin(a) * lx; winP.push([px, y + yy, pz, a, 1, 1]); } }
+      inst(new THREE.BoxGeometry(1, 1, 1), lam(0x1B1716), tw, HU.reg.furn.far);
+      const wl = winP.slice(0, lo ? 600 : 1500); inst(new THREE.PlaneGeometry(.9, 1.3), HU.winM, wl, HU.reg.furn.near);
+      HU.forge = HU_FORGE.map(([x, z, name]) => { const y = huRaw(x, z); F.push(B3(14, 12, 10, 0x231C1A, x, y + 6, z + 1), B3(16, 1, 12, 0x2E2420, x, y + 12.5, z + 1), C3(1.4, 10, 0x2A201C, x - 4, y + 17, z + 3, 10), C3(1.4, 8, 0x2A201C, x + 4, y + 16, z + 3, 10)); solid(x - 7, x + 7, z - 4, z + 6, true);
+        const near = HU.reg.furn.near, mouthM = zMat(new THREE.MeshBasicMaterial({ color: 0xFF7A2A })), mouth = new THREE.Mesh(new THREE.PlaneGeometry(6, 5), mouthM); mouth.position.set(x, y + 3, z - 4.03); mouth.rotation.y = Math.PI; near.add(mouth);
+        const lever = new THREE.Group(); lever.position.set(x + 4.6, y, z - 5.6); near.add(lever); const lb = new THREE.Mesh(new THREE.BoxGeometry(.5, 1, .5), new THREE.MeshStandardMaterial({ color: 0x3A302A })); lb.position.y = .5; lever.add(lb);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(.12, 1.2, .12), new THREE.MeshStandardMaterial({ color: 0xB8A070, metalness: .6, roughness: .4 })); arm.position.y = 1.1; lever.add(arm);
+        const pl = new THREE.PointLight(0xFF6A20, lo ? 0 : 1.6, 26, 2); pl.position.set(x, y + 4, z - 7); near.add(pl);
+        return { x, z, name, mouth, arm, pl, lx: x + 4.6, lz: z - 5.6 }; });
+      for (let i = 0; i < 7; i++) { const z = 324 + i * 3.2; P.push(B3(.5, .4 + (i % 3) * .2, .5, 0x6A5E58, 330, huRaw(330, z) + .2, z, i), B3(.4, .3, .4, 0x5A6A58, 340, huRaw(340, z) + .15, z + 1.4, i * .7)); } }
+    // ----- the Gate: the crater, its pillars, the builders' gate in the middle, the seal on the ramp, the beam you can see from anywhere -----
+    { const F = HU.reg.gate.F, P = HU.reg.gate.P;
+      for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, x = Math.cos(a) * 40, z = Math.sin(a) * 40; if (Math.abs((z - x) * Math.SQRT1_2) < 8 && x + z > 0) continue; F.push(B3(1.6, 9, 1.6, 0x151012, x, 4.5, z, a), B3(2, .6, 2, 0x241A1A, x, 9.2, z, a)); solid(x - .9, x + .9, z - .9, z + .9, true); }
+      for (let k = 0; k < 9; k++) { const al = 47 + k * 4; P.push(B3(10.5, .06, .3, 0x241A18, al * Math.SQRT1_2, huRaw(al * Math.SQRT1_2, al * Math.SQRT1_2) + .04, al * Math.SQRT1_2, -Math.PI / 4)); }
+      const gm = new THREE.MeshStandardMaterial({ color: 0x100C0E, roughness: .5 }), ring = new THREE.Mesh(new THREE.TorusGeometry(7, 1.1, 12, 56), gm); ring.position.set(0, 8, 0); ring.rotation.y = Math.PI / 4; HU.reg.gate.far.add(ring);
+      const pc = document.createElement('canvas'); pc.width = pc.height = 256; const pt = new THREE.CanvasTexture(pc); pt.encoding = THREE.sRGBEncoding; HU.gpc = pc; HU.gpt = pt;
+      const disc = HU.gDisc = new THREE.Mesh(new THREE.CircleGeometry(6.3, 48), new THREE.MeshBasicMaterial({ map: pt, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false })); disc.position.set(0, 8, 0); disc.rotation.y = Math.PI / 4; HU.reg.gate.far.add(disc);
+      F.push(B3(18, 1.2, 4, 0x1A1416, 0, .6, 0, Math.PI / 4)); solid(-3, 3, -3, 3);
+      HU.gl = new THREE.PointLight(0xFF5A2A, lo ? 0 : 1.4, 60, 2); HU.gl.position.set(6, 6, 6); HU.reg.gate.far.add(HU.gl);
+      const bm = (r, o) => new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.4, 420, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xFF3A1A, transparent: true, opacity: o, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      HU.beam = new THREE.Group(); HU.beam.add(bm(5, .16), bm(1.6, .4)); HU.beam.position.set(0, 210, 0); HU.beam.children.forEach(m => m.userData.noPick = true); g.add(HU.beam);
+      const sm = new THREE.MeshBasicMaterial({ color: 0xFF3A1A, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false }), al = 63, sy = huRaw(al * Math.SQRT1_2, al * Math.SQRT1_2);
+      HU.seal = new THREE.Mesh(new THREE.PlaneGeometry(11, 5), sm); HU.seal.position.set(al * Math.SQRT1_2, sy + 2.5, al * Math.SQRT1_2); HU.seal.rotation.y = Math.PI / 4; HU.reg.gate.far.add(HU.seal); }
+    // the carvings (small stone tablets that glow faintly) and the marks on the ground at the hidden places
+    { const ct = tex(128, 160, (c, w, h) => { c.fillStyle = '#2A2220'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(255,150,80,.85)'; c.lineWidth = 3; c.strokeRect(10, 10, w - 20, h - 20); c.lineWidth = 2;
+        for (let y = 30; y < h - 24; y += 16) { c.beginPath(); for (let x = 22; x < w - 22; x += 12) { c.moveTo(x, y); c.lineTo(x + 3 + rn() * 5, y + (rn() - .5) * 6); } c.stroke(); } c.beginPath(); c.arc(w / 2, h - 30, 9, 0, Math.PI * 2); c.stroke(); c.strokeRect(w / 2 - 5, h - 35, 10, 10); });
+      const cm = new THREE.MeshStandardMaterial({ map: ct, emissive: 0xFFFFFF, emissiveMap: ct, emissiveIntensity: .35, roughness: .9 });
+      HU_NOTE.forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.15, .22), cm), y = huH(x, z); m.position.set(x, y + .5, z); m.rotation.set(-.12, Math.atan2(-x, -z), 0); m.castShadow = true; RG(x, z).near.add(m); solid(x - .3, x + .3, z - .3, z + .3); });
+      const ht = tex(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(255,190,120,.55)'; c.lineWidth = 3; c.beginPath(); c.arc(64, 64, 52, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.arc(64, 64, 30, 0, Math.PI * 2); c.stroke(); c.strokeRect(50, 50, 28, 28); }),
+        hm = zMat(new THREE.MeshBasicMaterial({ map: ht, transparent: true, depthWrite: false }));
+      HU_HID.forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), hm); m.rotation.x = -Math.PI / 2; m.position.set(x, huH(x, z) + .04, z); RG(x, z).near.add(m); }); }
+    // bake the static parts, region by region
+    Object.values(HU.reg).forEach(r => { decor(r.P, r.near); decor(r.F, r.far); r.P = r.F = null; });
+    // a worn mark at the foot of each wall that can be climbed
+    { const mt = tex(64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(255,170,90,.8)'; c.lineWidth = 4; c.strokeRect(6, 6, w - 12, h - 12); c.beginPath(); c.moveTo(16, 44); c.lineTo(32, 20); c.lineTo(48, 44); c.stroke(); }), mm = zMat(new THREE.MeshBasicMaterial({ map: mt, transparent: true, depthWrite: false }));
+      HU_CLIMB.forEach(([, A, B]) => [A, B].forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), mm); m.rotation.x = -Math.PI / 2; m.position.set(x, huH(x, z) + .05, z); RG(x, z).near.add(m); })); }
+    // the shades: faint, grey, drifting; one instanced body and head per region
+    { const body = new THREE.CylinderGeometry(.16, .34, 1.35, 8), head = new THREE.SphereGeometry(.17, 8, 6), sm = new THREE.MeshBasicMaterial({ color: 0xB8B4B0, transparent: true, opacity: .2, depthWrite: false });
+      const CNT = { shore: 14, ash: 18, chain: 8, furn: 12, gate: 6 };
+      Object.keys(HU_REG).forEach(k => { const [, x0, x1, z0, z1] = HU_REG[k], N = lo ? Math.ceil(CNT[k] / 2) : CNT[k], list = [];
+        for (let i = 0, n = 0; i < 200 && n < N; i++) { const x = rr(x0 + 20, x1 - 20), z = rr(z0 + 20, z1 - 20); if (huRegion(x, z) !== k || (k === 'gate' && Math.hypot(x, z) > 44) || !free(x, z, 1)) continue; n++; list.push({ x, z, hx: x, hz: z, ph: rn() * 6, r: 2 + rn() * 4 }); }
+        HU_SHADE.forEach((q, i) => { if (q[0] === k) list.push({ x: q[1], z: q[2], hx: q[1], hz: q[2], ph: rn() * 6, r: .4, talk: i }); });
+        const b = new THREE.InstancedMesh(body, sm, list.length), h = new THREE.InstancedMesh(head, sm, list.length); b.userData.noPick = h.userData.noPick = true; HU.reg[k].near.add(b, h); HU.shades[k] = { b, h, list }; }); }
+    // the lights: a dim red ambient, a hemisphere light, a warm light that follows him
+    g.add(new THREE.AmbientLight(0x5A2A22, .55)); const hemi = HU.hemi = new THREE.HemisphereLight(0xD0583A, 0x2A0A08, 1.5); hemi.position.set(0, 80, 0); g.add(hemi);
     HU.pl = new THREE.PointLight(0xFFB070, 1.4, 12, 2); g.add(HU.pl);
     // blocks: everything he builds, five instanced meshes in the build corner's colours (rufBlockMat)
     HU.bg = new THREE.BoxGeometry(.98, .98, .98); HU.blk = rufBlockMat.map(m => { const im = new THREE.InstancedMesh(HU.bg, m, 420); im.count = 0; im.userData.noPick = true; g.add(im); return im; });
-    // the Wardens: huge, slow, faceless, with a sight cone on the ground
+    // the Wardens: huge, slow, faceless, with a sight cone on the ground; their rounds cross from one region into the next
     const wm = new THREE.MeshStandardMaterial({ color: 0x18121A, roughness: .9 }), hm = new THREE.MeshStandardMaterial({ color: 0x3A3238, roughness: .35, metalness: .2 });
-    const warden = (ri, path) => { const w = new THREE.Group(); const robe = new THREE.Mesh(new THREE.ConeGeometry(1.3, 4.6, 10, 1, true), wm); robe.position.y = 2.3; w.add(robe);
+    const warden = path => { const w = new THREE.Group(); const robe = new THREE.Mesh(new THREE.ConeGeometry(1.3, 4.6, 10, 1, true), wm); robe.position.y = 2.3; w.add(robe);
       const sh = new THREE.Mesh(new THREE.BoxGeometry(2.4, .7, 1.1), wm); sh.position.y = 4.4; w.add(sh); const hd = new THREE.Mesh(new THREE.SphereGeometry(.55, 14, 10), hm); hd.scale.set(.85, 1.25, .9); hd.position.y = 5.3; w.add(hd);
       const aL = new THREE.Mesh(new THREE.CylinderGeometry(.18, .14, 3.4, 8), wm), aR = aL.clone(); aL.position.set(-1.2, 2.8, 0); aR.position.set(1.2, 2.8, 0); aL.rotation.z = .08; aR.rotation.z = -.08; w.add(aL, aR);
-      w.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.noPick = true; } }); HU.rg[ri].add(w);
-      const cone = new THREE.Mesh(new THREE.CircleGeometry(13, 22, Math.PI / 2 - .55, 1.1), new THREE.MeshBasicMaterial({ color: 0xFF3A2A, transparent: true, opacity: .16, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })); cone.rotation.x = -Math.PI / 2; const cp = new THREE.Group(); cp.position.y = .05; cp.add(cone); HU.rg[ri].add(cp);
-      HU.wd.push({ ri, g: w, cone: cp, path, i: 1, x: path[0][0], z: path[0][1], yaw: 0, cur: 0, wait: 0, look: 0, r: 13, half: .55 }); };
-    warden(1, [[232, -36], [232, 32], [262, 32], [262, -36]]);
-    warden(2, [[404, -11], [404, 11]]);
-    warden(3, [[470, 1], [532, 1]]); warden(3, [[528, -45], [528, 45]]); warden(3, [[568, 22], [628, 22], [628, -6], [568, -6]]);
-    // your body: lying on the black sand as if asleep, carried down at the end
+      w.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.noPick = true; } }); g.add(w);
+      const cone = new THREE.Mesh(new THREE.CircleGeometry(13, 22, Math.PI / 2 - .55, 1.1), new THREE.MeshBasicMaterial({ color: 0xFF3A2A, transparent: true, opacity: .16, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })); cone.rotation.x = -Math.PI / 2; const cp = new THREE.Group(); cp.add(cone); g.add(cp);
+      HU.wd.push({ g: w, cone: cp, path, i: 1, x: path[0][0], z: path[0][1], yaw: 0, cur: 0, wait: 0, look: 0, r: 13, half: .55 }); };
+    [[[-120, -200], [60, -200], [60, -120], [-120, -120]], [[170, -40], [240, -40]], [[100, -300], [300, -300]], [[90, 140], [340, 140]], [[220, 80], [220, 340]], [[220, 260], [260, 260], [260, 220], [220, 220]],
+      [[-140, 180], [-70, 180], [-70, 240], [-140, 240]], [[70, 100], [100, 70]], [[-30, -5], [-5, -30]]].forEach(warden);
+    // your body: lying on the black sand as if asleep, carried at the end
     try { const a = HU.body = avatar(curLook()); a.g.rotation.set(-Math.PI / 2, 0, Math.PI / 2); a.g.traverse(o => { if (o.isMesh) o.userData.noPick = true; }); BL.sc.add(a.g); a.g.visible = false; } catch (e) { HU.body = null; }
-    LVL.hell = { id: 'hell', y: HU.y, drive: false, rects: walk, solid: sol, exits: [] };
+    LVL.hell = { id: 'hell', y: HU.y, drive: false, rects: [R(-HU_E, HU_E, -HU_E, HU_E)], solid: sol, exits: [] };
     // what's already built from last time
-    HU.s.band.forEach(i => huBandTile(+i)); HU.s.br.forEach(id => { const G = HU_GAP.find(q => q[0] === id); if (!G) return; huBridgeBlocks(id).forEach(b => huPut(...b)); LVL.hell.rects.push([HU.x + G[1] - .2, HU.x + G[2] + .2, HU.z - 1.2, HU.z + 1.2]); }); HU.s.cl.forEach(id => huClimbBlocks(id).forEach(b => huPut(...b))); huForgeLook();
-    try { zRank(g); } catch (e) {}
+    HU.s.band.forEach(i => huBandTile(+i)); HU.s.br.forEach(id => huBridgeSet(id)); HU.s.cl.forEach(id => huClimbBlocks(id).forEach(b => huPut(...b))); huForgeLook();
+    huLay(g); huLay(sky); huLay(HU.emb); if (HU.body) huLay(HU.body.g);
     huHero(); return true;
   }
-  function huFree(x, z, sol){ return !(sol || (LVL.hell && LVL.hell.solid) || []).some(r => x + HU.x > r[0] - 1 && x + HU.x < r[1] + 1 && z + HU.z > r[2] - 1 && z + HU.z < r[3] + 1); }
-  // his model: the same blocky figure as the room's, in the skin he's wearing
+  // his model: the same blocky figure as the room's, in the skin he's wearing; and a second copy whose arms are his first-person view
   async function huHero(){
-    try { if (!window.ruAvatarModel) return; let sk = null; try { sk = await blkSkinImg(blkSkinId()); } catch (e) {} const [d, cp] = await window.ruAvatarImgs(); sk = sk || d; if (!sk) return;
-      const m = window.ruAvatarModel(THREE, sk, cp); m.root.scale.setScalar(1.15 / 32); m.root.traverse(o => { if (o.isMesh) { o.userData.noPick = true; o.castShadow = true; } }); m.root.visible = false; BL.sc.add(m.root);
-      if (HU.hero) { BL.sc.remove(HU.hero.root); disposeDeep(HU.hero.root); } HU.hero = m; } catch (e) { console.error(e); }
+    try { if (!window.ruAvatarModel) return; let sk = null; try { sk = await blkSkinImg(blkSkinId()); } catch (e) {} const [d, cp] = await window.ruAvatarImgs(); sk = sk || d; if (!sk || !HU.built) return;
+      const m = window.ruAvatarModel(THREE, sk, cp); m.root.scale.setScalar(1.15 / 32); m.root.traverse(o => { if (o.isMesh) { o.userData.noPick = true; o.castShadow = true; } }); m.root.visible = false; BL.sc.add(huLay(m.root));
+      if (HU.hero) { BL.sc.remove(HU.hero.root); disposeDeep(HU.hero.root); } HU.hero = m;
+      const a = window.ruAvatarModel(THREE, sk, null), fp = new THREE.Group(), inner = new THREE.Group(); inner.scale.setScalar(.92 / 32); inner.rotation.y = Math.PI; fp.add(inner);
+      [a.armR, a.armL].forEach(p => { a.root.remove(p); inner.add(p); p.traverse(o => { if (o.isMesh) { o.userData.noPick = true; o.frustumCulled = false; } }); }); disposeDeep(a.root);
+      fp.visible = false; BL.sc.add(huLay(fp)); if (HU.fp) { BL.sc.remove(HU.fp.g); disposeDeep(HU.fp.g); } HU.fp = { g: fp, inner, R: a.armR, L: a.armL }; } catch (e) { console.error(e); }
   }
   // ---------- blocks ----------
   function huPut(x, y, z){ const ci = HU.blkI++ % HU.blk.length, im = HU.blk[ci]; if (im.count >= 420) return; HU.o3 = HU.o3 || new THREE.Object3D(); HU.o3.position.set(x, y, z); HU.o3.rotation.set(0, 0, 0); HU.o3.updateMatrix(); im.setMatrixAt(im.count++, HU.o3.matrix); im.instanceMatrix.needsUpdate = true; }
-  function huBridgeBlocks(id){ const G = HU_GAP.find(q => q[0] === id); if (!G) return []; const out = []; for (let x = G[1] + .5; x < G[2]; x += 1) for (const z of [-.6, .4]) out.push([x, -.5, z]); return out; }
-  function huClimbBlocks(id){ const C = HU_CLIMB.find(q => q[0] === id); if (!C) return []; const x = C[1] - .5; return [[x, .5, -.5], [x, .5, .5], [x, 1.5, 0], [C[2] + .5, .5, 0]]; }
+  function huBridgeBlocks(id){ const G = HU_GAP.find(q => q[0] === id); if (!G) return []; const [, x0, x1, zc, h] = G, out = []; for (let x = x0 + .5; x < x1; x += 1) for (const dz of [-.5, .5]) out.push([x, h - .5, zc + dz]); return out; }
+  // a bridged gap: the gap's solid is split, leaving the bridge's width free
+  function huBridgeSet(id, noBlocks){ const L = LVL.hell, G = HU_GAP.find(q => q[0] === id); if (!L || !G) return; const k = L.solid.findIndex(q => q.gap === id); if (k < 0) return; const q = L.solid[k], zc = HU.z + G[3]; L.solid.splice(k, 1);
+    L.solid.push([q[0], q[1], q[2], zc - 1.2], [q[0], q[1], zc + 1.2, q[3]]); if (!noBlocks) huBridgeBlocks(id).forEach(b => huPut(...b)); }
+  function huClimbBlocks(id){ const C = HU_CLIMB.find(q => q[0] === id); if (!C) return []; const [, A, B] = C, dx = B[0] - A[0], dz = B[1] - A[1], d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d, y = huH(A[0], A[1]);
+    const at = (f, s) => [A[0] + ux * f - uz * s, A[1] + uz * f + ux * s]; const p1 = at(1.2, -.5), p2 = at(1.2, .5), p3 = at(1.2, 0); return [[p1[0], y + .5, p1[1]], [p2[0], y + .5, p2[1]], [p3[0], y + 1.5, p3[1]]]; }
   function huPlace(list, done){ let k = 0; HU.lock = Math.max(HU.lock, list.length * (reduce ? .02 : .09) + .4);
     const step = () => { if (k >= list.length) return done && done(); const [x, y, z] = list[k++]; huPut(x, y, z); tone(420 + (k % 6) * 60, .05, 'square', .02); setTimeout(step, reduce ? 20 : 90); }; step(); }
-  function huBandTile(i){ const t = HU.tiles[i]; if (!t) return; t.st = 3; huTileLook(t); for (const a of [.5, 1.5]) for (const b of [.5, 1.5]) huPut(t.x0 + a, -.5, t.z0 + b); huTileSolid(t, false); }
-  function huTileLook(t){ const o3 = HU.o3 || (HU.o3 = new THREE.Object3D()); o3.position.set(t.x0 + 1, t.st >= 2 ? -40 : -.25 - (t.st === 1 ? t.t * .2 : 0), t.z0 + 1); o3.rotation.set(t.st === 1 ? t.t * .1 : 0, 0, 0); o3.scale.setScalar(t.st >= 2 ? .001 : 1); o3.updateMatrix(); HU.tileIm.setMatrixAt(t.i, o3.matrix); HU.tileIm.instanceMatrix.needsUpdate = true; o3.scale.setScalar(1); }
+  function huBandTile(i){ const t = HU.tiles[i]; if (!t) return; t.st = 3; huTileLook(t); for (const a of [.5, 1.5]) for (const b of [.5, 1.5]) huPut(t.x0 + a, HU_C - .5, t.z0 + b); huTileSolid(t, false); }
+  function huTileLook(t){ const o3 = HU.o3 || (HU.o3 = new THREE.Object3D()); o3.position.set(t.x0 + 1, t.st >= 2 ? -40 : HU_C - .25 - (t.st === 1 ? t.t * .2 : 0), t.z0 + 1); o3.rotation.set(t.st === 1 ? t.t * .1 : 0, 0, 0); o3.scale.setScalar(t.st >= 2 ? .001 : 1); o3.updateMatrix(); HU.tileIm.setMatrixAt(t.i, o3.matrix); HU.tileIm.instanceMatrix.needsUpdate = true; o3.scale.setScalar(1); }
   function huTileSolid(t, on){ const L = LVL.hell; if (!L) return; const r = [HU.x + t.x0 + .36, HU.x + t.x1 - .36, HU.z + t.z0 + .36, HU.z + t.z1 - .36]; const k = L.solid.findIndex(q => q.hole === t.i); if (on && k < 0) { r.hole = t.i; L.solid.push(r); } if (!on && k >= 0) L.solid.splice(k, 1); }
   // cover: two blocks stacked in front of him (B or the Block button); the oldest goes when there are more than eight
   function huCover(){ if (!HU.on || huLocked() || HU.carry) return; const [hx, hz] = huHere(), fx = hx - Math.sin(yaw) * 1.3, fz = hz - Math.cos(yaw) * 1.3;
     if (!lvlValid(LVL.hell, HU.x + fx, HU.z + fz)) return say('No room for a block there.', 1400);
-    const g = new THREE.Group(); g.position.set(fx, 0, fz); g.rotation.y = yaw; [.5, 1.5].forEach((y, i) => { const m = new THREE.Mesh(HU.bg, rufBlockMat[(HU.cover.length + i) % rufBlockMat.length]); m.position.y = y; m.castShadow = true; m.userData.noPick = true; g.add(m); }); HU.g.add(g);
+    const g = new THREE.Group(), y = huH(fx, fz); g.position.set(fx, y, fz); g.rotation.y = yaw; [.5, 1.5].forEach((yy, i) => { const m = new THREE.Mesh(HU.bg, rufBlockMat[(HU.cover.length + i) % rufBlockMat.length]); m.position.y = yy; m.castShadow = true; m.userData.noPick = true; g.add(m); }); HU.g.add(huLay(g));
     const c = { g, x: fx, z: fz, r: [HU.x + fx - .5, HU.x + fx + .5, HU.z + fz - .5, HU.z + fz + .5] }; LVL.hell.solid.push(c.r); HU.cover.push(c);
     if (HU.cover.length > 8) { const o = HU.cover.shift(); HU.g.remove(o.g); const k = LVL.hell.solid.indexOf(o.r); if (k >= 0) LVL.hell.solid.splice(k, 1); }
     tone(520, .06, 'square', .03); tone(620, .06, 'square', .03); if (!HU.tip.cover) { HU.tip.cover = 1; huTalk(huSay('cover'), 3000); } }
   function huCoverClear(){ HU.cover.forEach(o => { HU.g.remove(o.g); const k = LVL.hell.solid.indexOf(o.r); if (k >= 0) LVL.hell.solid.splice(k, 1); }); HU.cover.length = 0; }
   // ---------- where he is ----------
   function huHere(){ const [mx, mz] = toMap(pos.x, pos.z); return [mx - HU.x, mz - HU.z]; }
-  function huRingAt(x){ let r = 0; HU_RINGS.forEach((q, i) => { if (x >= q[2] - 6) r = i; }); return r; }
-  function huPlaceAt(x, z, y){ const [lx, lz] = toLocal(HU.x + x, HU.z + z); pos.x = lx; pos.z = lz; pos.y = 1.6; if (y != null) yaw = y; pitch = -.12; }
+  function huPlaceAt(x, z, y){ const [lx, lz] = toLocal(HU.x + x, HU.z + z); pos.x = lx; pos.z = lz; pos.y = huH(x, z) + 1.6; vy = 0; grounded = true; if (y != null) yaw = y; pitch = -.12; }
   function huCheckpoint(x, z, y){ HU.s.cp = [x, z, y]; huSave(); }
-  // back to the last checkpoint: being seen, the heat, a fall. Nothing is lost but the cover blocks and the crust you didn't bridge.
+  // back to the last checkpoint: being seen, the heat, a fall. Nothing is lost but the cover blocks and the crust you didn't fill.
   function huReset(kind){ if (HU.busy) return; HU.busy = true; HU.lock = 1.2; tone(kind === 'seen' ? 110 : 160, .6, 'sawtooth', .05, kind === 'seen' ? 70 : 90);
-    fade(() => { const cp = HU.s.cp || HU_RINGS[HU.ring][4]; huPlaceAt(cp[0], cp[1], cp[2]); HU.heat = 0; HU.seen = 0; huCoverClear(); HU.tiles.forEach(t => { if (t.st === 1 || t.st === 2) { t.st = 0; t.t = 0; huTileLook(t); huTileSolid(t, false); } });
+    fade(() => { const cp = HU.s.cp || [HU_KNEEL[0], HU_KNEEL[1], 0]; huPlaceAt(cp[0], cp[1], cp[2]); HU.heat = 0; HU.seen = 0; huCoverClear(); HU.tiles.forEach(t => { if (t.st === 1 || t.st === 2) { t.st = 0; t.t = 0; huTileLook(t); huTileSolid(t, false); } });
       HU.wd.forEach(w => { w.x = w.path[0][0]; w.z = w.path[0][1]; w.i = 1; w.wait = 2; }); HU.busy = false; huTalk(huSay(kind), 3400); }, kind === 'seen' ? '#200404' : '#000000'); }
+  // ---------- first person or behind him (V, or the view button) ----------
+  function huView(){ HU.s.tp = !HU.s.tp; huSave(); try { povBtn.textContent = HU.s.tp ? '1st person' : '3rd person'; } catch (e) {} say(HU.s.tp ? 'Behind him. Press V to see through his eyes again.' : 'Through his eyes.', 1600); }
   // ---------- the way in: dying on the way through ----------
-  const huDieEl = document.createElement('div'); huDieEl.className = 'hudie'; huDieEl.setAttribute('aria-live', 'assertive'); huDieEl.innerHTML = '<p></p>'; document.body.appendChild(huDieEl);
+  const huFxEl = document.createElement('canvas'); huFxEl.className = 'hufx'; huFxEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(huFxEl);
+  const huCapEl = document.createElement('p'); huCapEl.className = 'hucap'; huCapEl.setAttribute('aria-live', 'assertive'); document.body.appendChild(huCapEl);
+  const huSkipEl = document.createElement('button'); huSkipEl.type = 'button'; huSkipEl.className = 'btn alt huskip'; huSkipEl.textContent = 'Skip'; huSkipEl.hidden = true; document.body.appendChild(huSkipEl);
   const huHud = document.createElement('div'); huHud.className = 'huhud'; huHud.hidden = true; document.body.appendChild(huHud);
   const huBtn = document.createElement('button'); huBtn.type = 'button'; huBtn.className = 'btn alt drvbtn'; huBtn.hidden = true; document.body.appendChild(huBtn);
   const huBlkBtn = document.createElement('button'); huBlkBtn.type = 'button'; huBlkBtn.className = 'btn alt hublk'; huBlkBtn.hidden = true; huBlkBtn.textContent = 'Block'; huBlkBtn.setAttribute('aria-label', 'Put a block down for cover'); document.body.appendChild(huBlkBtn);
-  { const st = document.createElement('style'); st.textContent = '.hudie{position:fixed;inset:0;z-index:95;background:rgba(122,120,118,0);pointer-events:none;display:flex;align-items:center;justify-content:center;transition:background 1.8s ease}.hudie.on{background:rgba(122,120,118,1);pointer-events:auto}.hudie.gone{transition:background 1.4s ease;background:rgba(122,120,118,0)}.hudie p{margin:0;padding:0 24px;max-width:30ch;text-align:center;color:#2A2826;font:600 clamp(20px,5vw,30px)/1.3 system-ui,sans-serif;opacity:0;transition:opacity 1.2s ease}.hudie.txt p{opacity:1}'
-      + '.huhud{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 112px);transform:translateX(-50%);z-index:39;width:max-content;max-width:min(420px,calc(100% - 32px));box-sizing:border-box;background:rgba(22,6,6,.82);color:#F3DCD2;border:1px solid rgba(255,100,60,.35);border-radius:12px;padding:7px 12px;font:13px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none}.huhud b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#FF9A6A}.huhud i{display:block;height:6px;margin-top:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.huhud i s{display:block;height:100%;background:linear-gradient(90deg,#FFB050,#FF3A1A)}'
-      + '.hublk{position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:200px;z-index:40}@media (pointer:fine){.hublk{bottom:64px}}@media (max-width:600px){.huhud{top:calc(env(safe-area-inset-top,0px) + 292px);font-size:12px;padding:6px 10px}}@media (prefers-reduced-motion:reduce){.hudie,.hudie p{transition:none}}'; document.head.appendChild(st); }
-  function huMute(off){ try { const m = out(), a = audio(); if (!m || !a) return; const v = muted ? 0 : off ? .05 : 1; m.gain.cancelScheduledValues(a.currentTime); m.gain.setValueAtTime(m.gain.value, a.currentTime); m.gain.linearRampToValueAtTime(v, a.currentTime + (off ? 1.8 : 1.2)); } catch (e) {} }
+  { const st = document.createElement('style'); st.textContent = '.hufx{position:fixed;inset:0;width:100%;height:100%;z-index:95;pointer-events:none;display:none}.hufx.on{display:block}'
+      + '.hucap{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22%);z-index:96;margin:0;padding:0 24px;text-align:center;color:#F6ECE6;font:600 clamp(20px,5vw,30px)/1.3 system-ui,sans-serif;text-shadow:0 2px 14px #000,0 0 3px #000;opacity:0;transition:opacity .9s ease;pointer-events:none}.hucap.on{opacity:1}'
+      + '.huskip{position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:97}'
+      + '.huhud{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 112px);transform:translateX(-50%);z-index:39;width:max-content;max-width:min(420px,calc(100% - 32px));box-sizing:border-box;background:rgba(22,6,6,.82);color:#F3DCD2;border:1px solid rgba(255,100,60,.35);border-radius:12px;padding:7px 12px;font:13px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none}.huhud b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#FF9A6A}.huhud small{display:block;margin-top:3px;font-size:11px;color:#C9AFA6}.huhud i{display:block;height:6px;margin-top:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.huhud i s{display:block;height:100%;background:linear-gradient(90deg,#FFB050,#FF3A1A)}'
+      + '.hublk{position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:200px;z-index:40}@media (pointer:fine){.hublk{bottom:64px}}@media (max-width:600px){.huhud{top:calc(env(safe-area-inset-top,0px) + 292px);font-size:12px;padding:6px 10px}}@media (prefers-reduced-motion:reduce){.hucap{transition:none}}'; document.head.appendChild(st); }
+  function huMute(off){ try { const m = out(), a = audio(); if (!m || !a) return; const v = muted ? 0 : off ? .35 : 1; m.gain.cancelScheduledValues(a.currentTime); m.gain.setValueAtTime(m.gain.value, a.currentTime); m.gain.linearRampToValueAtTime(v, a.currentTime + (off ? 1.8 : 1.2)); } catch (e) {} }
+  function huCap(txt){ huCapEl.textContent = txt || ''; huCapEl.classList.toggle('on', !!txt); }
+  // your hands go pale as the light takes you (the view hands' own colours, put back once you're through)
+  function huPale(k){ if (!HU.pale) { HU.pale = []; viewG.traverse(o => { const ms = o.isMesh ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m && m.color && !HU.pale.some(p => p[0] === m)) HU.pale.push([m, m.color.clone()]); }); }); }
+    const P = HU.palC || (HU.palC = new THREE.Color(0xE6E2DE)); HU.pale.forEach(([m, c]) => m.color.copy(c).lerp(P, k)); }
+  function huPaleBack(){ if (HU.pale) HU.pale.forEach(([m, c]) => m.color.copy(c)); HU.pale = null; }
+  // the full sequence's timings (seconds): light floods in, the fall, out of your body, he comes through, his eyes, control
+  const HU_DT = { flood: 2.6, fall: 6.4, lift: 9, him: 12.4, end: 14.4 };
   function hellEnter(){
-    if (HU.die || HU.on || EV || A) return; try { rosClose(); } catch (e) {} const again = HU.s.done > 0 && !huStarted(), resume = huStarted();
-    HU.die = { t0: performance.now(), again }; HU.s.n++; huSave(); huMute(true); tone(90, 2.2, 'sine', .05, 50);
-    if (again) huDieEl.querySelector('p').textContent = 'The ring is safe now. It only puts you to sleep. He goes down ahead of you anyway.';
-    else huDieEl.querySelector('p').textContent = 'You didn’t make it through.';
-    huDieEl.classList.remove('gone'); huDieEl.classList.add('on'); setTimeout(() => huDieEl.classList.add('txt'), reduce ? 200 : 1900);
-    setTimeout(() => huArrive(resume), reduce ? 2600 : 4600);
+    if (HU.die || HU.on || EV || A) return; try { rosClose(); } catch (e) {}
+    const mode = huStarted() ? 'resume' : HU.s.done > 0 ? 'again' : 'full';
+    HU.die = { t0: performance.now(), t: 0, mode, sw: false, beat: 0, emb: null, said: 0, end: mode === 'full' ? HU_DT.end : 3.6 }; HU.s.n++; huSave(); huMute(true);
+    huFxEl.width = Math.max(1, innerWidth); huFxEl.height = Math.max(1, innerHeight); huFxEl.classList.add('on'); huSkipEl.hidden = mode !== 'full';
+    if (mode === 'full') tone(90, 2.2, 'sine', .05, 50);
+    else { tone(70, 2.6, 'sine', .04, 50); huCap(mode === 'again' ? 'The ring is safe now. It only puts you to sleep. He goes down ahead of you anyway.' : 'You sink through the ring again. He’s where he left off.'); }
   }
-  function huArrive(resume){
-    if (!BL.sc) buildBlr(); huBuild();
+  function huSkip(){ const D = HU.die; if (!D || D.mode !== 'full' || D.t >= HU_DT.him) return; if (!D.sw) { D.sw = true; huArriveWorld('full'); } D.t0 = performance.now() - HU_DT.him * 1000; D.beat = 9; D.skip = true; huSkipEl.hidden = true; }
+  huSkipEl.addEventListener('click', e => { e.stopPropagation(); huSkip(); });
+  addEventListener('keydown', e => { if (HU.die && HU.die.mode === 'full' && (e.key === 'Escape' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); e.stopPropagation(); huSkip(); } }, true);
+  // the overlay for the first two shots, drawn on a canvas: the light flooding in, then the fall through red dark with embers and a slowing heartbeat
+  function huFxDraw(D, t){ const c = huFxEl.getContext('2d'), W = huFxEl.width, H = huFxEl.height; c.clearRect(0, 0, W, H);
+    if (D.mode !== 'full') { const a = t < 2.2 ? t / 2.2 : 1 - (t - 2.2) / 1.2; c.fillStyle = `rgba(18,6,6,${clamp(a, 0, 1)})`; c.fillRect(0, 0, W, H); return; }
+    if (t < HU_DT.flood) { const k = reduce ? 1 : t / HU_DT.flood, g = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * (.2 + k * .8)); g.addColorStop(0, `rgba(255,236,220,${Math.min(1, k * 1.4)})`); g.addColorStop(.45, `rgba(255,120,70,${k})`); g.addColorStop(1, `rgba(150,20,10,${k * k})`); c.fillStyle = g; c.fillRect(0, 0, W, H); return; }
+    let a = 1; if (t >= HU_DT.fall) a = reduce ? 0 : 1 - (t - HU_DT.fall) / .8; if (a <= 0) return;
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(10,2,2,${a})`); g.addColorStop(.6, `rgba(40,6,4,${a})`); g.addColorStop(1, `rgba(90,14,6,${a})`); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    if (!D.emb) { D.emb = []; for (let i = 0; i < 90; i++) D.emb.push({ x: Math.random() * W, y: Math.random() * H, s: 1 + Math.random() * 2.5, v: .5 + Math.random() }); }
+    const sp = reduce ? 0 : Math.max(.08, 1 - (t - HU_DT.flood) / 4.2) * H * .9; D.emb.forEach(e => { e.y -= e.v * sp * (D.dt || .016); if (e.y < -4) { e.y = H + 4; e.x = Math.random() * W; } c.fillStyle = `rgba(255,${120 + e.v * 60 | 0},60,${.75 * a})`; c.fillRect(e.x, e.y, e.s, e.s * (reduce ? 1 : 3)); });
+    const pulse = D.pulse || 0; if (pulse > 0) { c.fillStyle = `rgba(160,20,10,${pulse * .35 * a})`; c.fillRect(0, 0, W, H); } }
+  // the shots: where the camera is, where he is and what he's doing, second by second
+  function huDieStep(now){ const D = HU.die, t = (now - D.t0) / 1000; D.dt = Math.min(.05, Math.max(0, t - D.t)); D.t = t; const full = D.mode === 'full';
+    if (!D.sw && t >= (full ? HU_DT.flood : 2.2)) { D.sw = true; huArriveWorld(D.mode); }
+    if (full && t < HU_DT.flood) huPale(reduce ? 1 : t / HU_DT.flood);
+    // the heartbeat: four beats, slower and quieter, then nothing
+    const BEATS = [2.9, 3.75, 4.75, 6]; while (full && D.beat < BEATS.length && t >= BEATS[D.beat]) { const v = .09 - D.beat * .018; tone(58, .14, 'sine', v); setTimeout(() => tone(50, .12, 'sine', v * .7), 190); D.pulse = 1; D.beat++; }
+    D.pulse = Math.max(0, (D.pulse || 0) - D.dt * 2.5); huFxDraw(D, t);
+    if (full && t >= HU_DT.him && D.said < 1) { D.said = 1; huCap('You didn’t make it through.'); huTalk(HU_SAY.wake[huTemp()][0], 3400); }
+    if (full && t >= 9 && !D.flash) { D.flash = 1; HU.flash = 1; tone(140, .9, 'triangle', .05, 320); }
+    if (t >= D.end) huDieEnd();
+  }
+  function huDieEnd(){ const D = HU.die; if (!D) return; HU.die = null; huFxEl.classList.remove('on'); huSkipEl.hidden = true; huMute(false); HU.ch = null; HU.kneel = false; HU.lock = .4; huPaleBack();
+    const [kx, kz] = HU_KNEEL; if (D.mode !== 'resume') { huPlaceAt(kx, kz, 0); pitch = -.5; }
+    setTimeout(() => huCap(''), D.mode === 'full' ? 2600 : 200);
+    const T = huTempName(), W = D.mode === 'full' ? HU_SAY.wake[huTemp()].slice(1) : HU_SAY[D.mode === 'again' ? 'again' : 'back'][huTemp()].slice(0, D.mode === 'again' ? 2 : 1);
+    W.forEach((l, i) => setTimeout(() => { if (HU.on) huTalk(l, 3000); }, 600 + i * 2900));
+    setTimeout(() => { if (!HU.on) return; showCard('Hell Unleashed', 'He’s been watching you. Down here, he acts like you taught him.', `Temperament: ${T}`, 6400); tone(196, .9, 'triangle', .04);
+      if (!HU.tip.move) { HU.tip.move = 1; setTimeout(() => { if (HU.on) say(fine ? 'You’re Rayan’s character now, seeing through his eyes. WASD to walk, V to see him from behind, E to use things, B for a block of cover. The red light is the gate.' : 'You’re Rayan’s character now, seeing through his eyes. Walk with the stick; the view button shows him from behind. The red light is the gate.', 6400); }, 6600); } }, 900 + W.length * 2900); }
+  // into the world: the level, the fog, the camera's layer, where he starts
+  function huArriveWorld(mode){
+    if (!BL.sc) buildBlr(); huBuild(); huPaleBack();
     web.p = null; try { drawWeb(); } catch (e) {} walkTarget = null; exitTelescope(); inWorld = true; zone = 'blr'; vy = 0; falling = false; grounded = true; SW.on = false; SW.roof = 0; blrRebase(0, 0, 0);
-    BL.off.y = HU.y; BL.mapG.position.y = -HU.y; BL.lvl = LVL.hell; HU.on = true; HU.g.visible = true; HU.sky.visible = HU.emb.visible = true; BL.sc.fog.near = 18; BL.sc.fog.far = 150;
-    closePanel(); dock.classList.remove('on'); hotEl.hidden = false; $('#worldBack').hidden = false; $('#worldBack').textContent = 'Leave Hell Unleashed'; jumpBtn.hidden = fine; uiZone();
-    const cp = resume && HU.s.cp || HU_RINGS[resume ? HU.s.r : 0][4]; HU.ring = resume ? HU.s.r : 0; if (!resume) { HU.s.cp = null; HU.s.carry = false; }
-    HU.carry = !!HU.s.carry; huPlaceAt(cp[0], cp[1], cp[2]); HU.heat = 0; HU.seen = 0; HU.said = {}; HU.lock = resume ? 1.5 : 7.5; HU.kneel = !resume;
+    BL.off.y = HU.y; BL.mapG.position.y = -HU.y; BL.lvl = LVL.hell; HU.on = true; HU.g.visible = true; HU.sky.visible = HU.emb.visible = true; camera.layers.set(6);
+    closePanel(); dock.classList.remove('on'); hotEl.hidden = false; $('#worldBack').hidden = false; $('#worldBack').textContent = 'Leave Hell Unleashed'; jumpBtn.hidden = fine; uiZone(); try { povBtn.textContent = HU.s.tp ? '1st person' : '3rd person'; } catch (e) {}
+    const resume = mode === 'resume'; if (!resume) { HU.s.cp = null; HU.s.carry = false; HU.s.rv = ['shore']; huSave(); }
+    HU.carry = !!HU.s.carry; const cp = resume && HU.s.cp || [HU_KNEEL[0], HU_KNEEL[1], 0]; huPlaceAt(cp[0], cp[1], cp[2]); pitch = resume ? -.1 : -.5;
+    HU.heat = HU.seen = 0; HU.said = {}; HU.lock = 0; HU.kneel = mode === 'full'; HU.rg = huRegion(cp[0], cp[1]); HU.flash = 0;
     if (HU.body) { HU.body.g.visible = true; huBodyRest(); }
-    huDieEl.classList.remove('txt'); setTimeout(() => { huDieEl.classList.add('gone'); huDieEl.classList.remove('on'); HU.die = null; huMute(false); }, 500);
-    const T = huTempName();
-    setTimeout(() => { showCard('Hell Unleashed', 'He’s been watching you. Down here, he acts like you taught him.', `Temperament: ${T}`, 6400); tone(196, .9, 'triangle', .04); }, 1400);
-    if (resume) setTimeout(() => huTalk(huSay('back', 0), 3600), 7900);
-    else { const W = HU_SAY[HU.s.done > 0 ? 'again' : 'wake'][huTemp()]; W.forEach((l, i) => setTimeout(() => { if (HU.on) huTalk(l, 3000); }, 6500 + i * 2900)); setTimeout(() => { HU.kneel = false; if (HU.on && !HU.tip.move) { HU.tip.move = 1; say(fine ? 'You’re playing as Rayan’s character now. Walk with WASD, E to use things, B to put a block down for cover.' : 'You’re playing as Rayan’s character now. Walk with the stick; the buttons appear when there’s something to do.', 5200); } }, 6500 + W.length * 2900); }
   }
-  // where the body lies: on the Shore by the ring, or at the top of the Gate's steps once he's gone back for it
-  function huBodyRest(){ if (!HU.body) return; const at = HU.s.r >= 4 && !HU.carry ? [668, 3] : [14, -2.2]; if (HU.carry) return; const [lx, lz] = toLocal(HU.x + at[0], HU.z + at[1]); HU.body.g.position.set(lx, .18, lz); HU.body.g.rotation.set(-Math.PI / 2, 0, Math.PI / 2); }
+  // where the body lies: on the Shore by the ring, or at the foot of the crater's ramp once he's gone back for it
+  function huBodyRest(){ if (!HU.body || HU.carry) return; const at = HU.s.g ? HU_FOOT : HU_BODY, [lx, lz] = toLocal(HU.x + at[0], HU.z + at[1]); HU.body.g.position.set(lx, huH(at[0], at[1]) + .18, lz); HU.body.g.rotation.set(-Math.PI / 2, 0, Math.PI / 2); HU.body.g.scale.setScalar(1); }
   // leaving partway: back in the storm drain, just short of the light, with progress kept
-  function huOff(){ HU.on = false; HU.cine = null; HU.lock = 0; if (HU.g) HU.g.visible = false; if (HU.sky) HU.sky.visible = HU.emb.visible = false; if (HU.hero) HU.hero.root.visible = false; if (HU.body) HU.body.g.visible = false;
-    huHud.hidden = huBtn.hidden = huBlkBtn.hidden = true; HU.near = null; huCoverClear(); BL.off.y = 0; BL.mapG.position.y = 0; BL.lvl = null; if (BL.sc) { BL.sc.fog.near = 35; BL.sc.fog.far = 170; } try { BLC.sky.visible = true; } catch (e) {} HU.s.carry = HU.carry; huSave(); }
-  function huLeave(msg){ if (!HU.on || HU.busy) return; HU.busy = true; HU.lock = 3;
-    fade(() => { huOff(); HU.busy = false; enterTwr('sew', [-11.5, 0], -Math.PI / 2); setTimeout(() => say(msg || 'The ring lets go. You’re standing in the storm drain again, just short of the light, as if you never stepped through. He’s still beside you. Whatever was started down there is waiting.', 5600), 1400); }, '#200404'); }
-  // ---------- the rings ----------
-  function huRingGo(i){ if (HU.busy) return; HU.busy = true; HU.lock = 1.6; tone(150, .9, 'triangle', .04, 110);
-    fade(() => { HU.ring = i; HU.s.r = Math.max(HU.s.r, i); const st = HU_RINGS[i][4]; HU.s.cp = st.slice(); huSave(); huPlaceAt(st[0], st[1], st[2]); huCoverClear(); HU.heat = 0; HU.busy = false; huBodyRest();
-      showCard('Hell Unleashed', HU_RINGS[i][1], ['', 'The second ring', 'The third ring', 'The fourth ring', 'The bottom'][i], 3400);
-      if (i === 4 && !HU.carry) setTimeout(() => say('He goes back up for you. It takes a long time. He doesn’t complain.', 4400), 400);
-      setTimeout(() => huTalk(huSay(HU_RINGS[i][0], 0), 4200), i === 4 ? 5200 : 2600); }, '#000000'); }
-  function huForgeLook(){ if (!HU.forge) return; const off = HU.s.f.filter(Boolean).length; HU.forge.forEach((F, i) => { const o = HU.s.f[i]; F.mouth.material.color.setHex(o ? 0x1A0806 : 0xFF7A2A); F.pl.intensity = o || lowFx ? 0 : 1.6; F.arm.rotation.x = (o ? -.7 : .7) * F.s; });
-    HU.winM.emissiveIntensity = [1.1, .7, .35, .06][off]; if (HU.seal) HU.seal.visible = off < 3; HU.dim = off; }
+  function huOff(){ HU.on = false; HU.cine = null; HU.lock = 0; HU.ch = null; if (HU.g) HU.g.visible = false; if (HU.sky) HU.sky.visible = HU.emb.visible = false; if (HU.hero) HU.hero.root.visible = false; if (HU.fp) HU.fp.g.visible = false; if (HU.body) HU.body.g.visible = false;
+    huHud.hidden = huBtn.hidden = huBlkBtn.hidden = true; HU.near = null; huCoverClear(); BL.off.y = 0; BL.mapG.position.y = 0; BL.lvl = null; camera.layers.set(0); if (BL.sc) { BL.sc.fog.near = 35; BL.sc.fog.far = 170; } try { BLC.sky.visible = true; } catch (e) {}
+    try { povBtn.textContent = tpv ? '1st person' : '3rd person'; } catch (e) {} HU.s.carry = HU.carry; huSave(); }
+  function huLeave(msg){ if (!HU.on || HU.busy || HU.die) return; HU.busy = true; HU.lock = 3;
+    fade(() => { huOff(); HU.busy = false; enterTwr('sew', [-11.5, 0], -Math.PI / 2); setTimeout(() => say(msg || 'You’re standing in the storm drain again, just short of the light, as if you never stepped through. He’s still beside you. Whatever was started down there is waiting.', 5600), 1400); }, '#200404'); }
+  // ---------- what he does ----------
+  function huForgeLook(){ if (!HU.forge) return; const off = HU.s.f.filter(Boolean).length; HU.forge.forEach((F, i) => { const o = HU.s.f[i]; F.mouth.material.color.setHex(o ? 0x1A0806 : 0xFF7A2A); F.pl.intensity = o || lowFx ? 0 : 1.6; F.arm.rotation.x = o ? .7 : -.7; });
+    HU.winM.emissiveIntensity = [1.1, .7, .35, .06][off]; const L = LVL.hell; if (HU.seal) HU.seal.visible = off < 3; if (L && off >= 3) for (let k = L.solid.length - 1; k >= 0; k--) if (L.solid[k].seal) L.solid.splice(k, 1); HU.dim = off; }
   function huForge(i){ if (HU.s.f[i] || HU.busy) return; HU.lock = 1.4; tone(90, 1.2, 'sawtooth', .05, 50);
-    setTimeout(() => { HU.s.f[i] = true; const F = HU.forge[i]; huCheckpoint(F.lx, F.z + F.s * 20, F.s > 0 ? Math.PI : 0); huForgeLook(); const n = HU.s.f.filter(Boolean).length;
-      tone(220, .4, 'triangle', .04); if (n < 3) huTalk(huSay('forge', n - 1), 3600); else { huTalk(huSay('dark', 0), 4400); setTimeout(() => say('The seal on the way down has gone dark. The gate has its power.', 3600), 4600); } }, reduce ? 50 : 1100); }
-  function huClimb(C){ const [id, x0, x1] = C, [hx, hz] = huHere(), fwd = hx < x0, from = fwd ? x0 - .9 : x1 + .9, to = fwd ? x1 + .9 : x0 - .9;
-    const go = () => { HU.cine = { k: 'hop', t: 0, d: reduce ? .1 : .9, a: [from, hz], b: [to, hz] }; tone(560, .1, 'triangle', .03); };
+    setTimeout(() => { HU.s.f[i] = true; const F = HU.forge[i]; huCheckpoint(F.lx, F.z - 20, 0); huForgeLook(); const n = HU.s.f.filter(Boolean).length; showCard('Hell Unleashed', `The forge in ${F.name} is out`, `${n} of 3`, 3000);
+      tone(220, .4, 'triangle', .04); if (n < 3) huTalk(huSay('forge', n - 1), 3600); else { huTalk(huSay('dark', 0), 4400); setTimeout(() => say('The seal on the crater’s ramp has gone dark. The gate has its power. Follow the red light down.', 4200), 4600); } }, reduce ? 50 : 1100); }
+  function huClimb(C){ const [id, A, B] = C, [hx, hz] = huHere(), fromA = Math.hypot(hx - A[0], hz - A[1]) < Math.hypot(hx - B[0], hz - B[1]), a = fromA ? A : B, b = fromA ? B : A;
+    const go = () => { HU.cine = { k: 'hop', t: 0, d: reduce ? .1 : .9, a, b, ya: huH(a[0], a[1]), yb: huH(b[0], b[1]) }; tone(560, .1, 'triangle', .03); };
     if (!HU.s.cl.includes(id)) { HU.s.cl.push(id); huSave(); huPlace(huClimbBlocks(id), () => { huTalk(huSay('climb'), 2400); go(); }); } else go(); }
-  function huBridge(G){ HU.s.br.push(G[0]); huSave(); const L = LVL.hell; L.rects.push([HU.x + G[1] - .2, HU.x + G[2] + .2, HU.z - 1.2, HU.z + 1.2]); huPlace(huBridgeBlocks(G[0]), () => huTalk(huSay('bridge'), 2600)); }
+  function huBridge(G){ if (HU.s.br.includes(G[0])) return; HU.s.br.push(G[0]); huSave(); huBridgeSet(G[0], true); huPlace(huBridgeBlocks(G[0]), () => huTalk(huSay('bridge'), 2600)); }
   function huBandFix(){ const holes = HU.tiles.filter(t => t.st === 2); if (!holes.length) return; holes.forEach(t => { if (!HU.s.band.includes(t.i)) HU.s.band.push(t.i); }); huSave(); HU.lock = 1; holes.forEach(t => { t.st = 3; huTileLook(t); huTileSolid(t, false); });
-    huPlace(holes.flatMap(t => [[t.x0 + .5, -.5, t.z0 + .5], [t.x0 + 1.5, -.5, t.z0 + .5], [t.x0 + .5, -.5, t.z0 + 1.5], [t.x0 + 1.5, -.5, t.z0 + 1.5]]), () => huTalk(huSay('bridge'), 2600)); }
+    huPlace(holes.flatMap(t => [[t.x0 + .5, HU_C - .5, t.z0 + .5], [t.x0 + 1.5, HU_C - .5, t.z0 + .5], [t.x0 + .5, HU_C - .5, t.z0 + 1.5], [t.x0 + 1.5, HU_C - .5, t.z0 + 1.5]]), () => huTalk(huSay('bridge'), 2600)); }
   function huLift(){ HU.carry = true; HU.s.carry = true; huSave(); HU.lock = 1.4; tone(260, .5, 'triangle', .04); huTalk(huSay('lift', 0), 3600); }
+  // the first time down into the crater with the forges out: he goes back up to the Shore for you
+  function huFetch(){ if (HU.busy) return; HU.busy = true; HU.lock = 2; HU.s.g = true; huSave(); say('He goes back up for you, all the way to the Shore. It takes a long time. He doesn’t complain.', 4600);
+    fade(() => { huBodyRest(); huCheckpoint(HU_FOOT[0] - 3, HU_FOOT[1] - 3, Math.PI * .75); huPlaceAt(HU_FOOT[0] - 3, HU_FOOT[1] - 3, Math.PI * .75); HU.busy = false; setTimeout(() => huTalk(huSay('gate', 0), 4200), 1200); }, '#000000'); }
+  function huFind(kind, i){ const F = HU.s.fd, list = F[kind]; if (list.includes(i)) return false; list.push(i); huSave(); return true; }
+  function huRead(i){ const [, , title, text] = HU_NOTE[i]; showCard('A carving', title, text, 7200); tone(330, .5, 'sine', .02, 300);
+    if (huFind('n', i)) try { PHX.notes = PHX.notes || []; PHX.notes.push({ t: `Hell Unleashed, a carving (${title}): “${text}”`, ts: Date.now() }); PHX.notes = PHX.notes.slice(-30); phxSave(); setTimeout(() => say(`The carving goes into your Notes (${HU.s.fd.n.length} of ${HU_NOTE.length}).`, 2600), 7400); } catch (e) {} }
   // the end: through the gate, and awake in the storm drain
-  function huFinish(){ if (HU.cine) return; HU.cine = { k: 'end', t: 0, d: 9.5 }; HU.lock = 12; tone(130, 3, 'sine', .05, 260); const [trait, line] = huTrait();
+  function huFinish(){ if (HU.cine) return; const [hx, hz] = huHere(); HU.cine = { k: 'end', t: 0, d: 9.5, a: [hx, hz] }; HU.lock = 12; tone(130, 3, 'sine', .05, 260); const [trait, line] = huTrait();
     setTimeout(() => huTalk(line, 6000), 2200); setTimeout(() => showCard('What he picked up from you', trait[0].toUpperCase() + trait.slice(1), 'He always brings you back. How he talks on the way is up to you.', 5600), 3400);
-    setTimeout(() => fade(() => { const woke = huSay('woke', 0); HU.s.done++; HU.s.r = 0; HU.s.cp = null; HU.s.f = [false, false, false]; HU.s.br = []; HU.s.cl = []; HU.s.band = []; HU.s.carry = false; HU.carry = false; huSave(); huOff(); HU.built = false; huDispose();
-      try { PHX.notes = PHX.notes || []; PHX.notes.push({ t: `Hell Unleashed: the portal under the tower killed me on the way through. Rayan’s character went down five rings alone, shut three forges and carried me through the builders’ gate. I woke up in the storm drain. He says he picked up ${trait} from me.`, ts: Date.now() }); PHX.notes = PHX.notes.slice(-30); phxSave(); } catch (e) {}
+    setTimeout(() => fade(() => { const woke = huSay('woke', 0); HU.s.done++; HU.s.cp = null; HU.s.f = [false, false, false]; HU.s.br = []; HU.s.cl = []; HU.s.band = []; HU.s.rv = []; HU.s.g = false; HU.s.carry = false; HU.carry = false; huSave(); huOff(); HU.built = false; huDispose();
+      try { PHX.notes = PHX.notes || []; PHX.notes.push({ t: `Hell Unleashed: the portal under the tower killed me on the way through. Rayan’s character crossed the whole place alone, shut three forges and carried me through the builders’ gate. I woke up in the storm drain. He says he picked up ${trait} from me.`, ts: Date.now() }); PHX.notes = PHX.notes.slice(-30); phxSave(); } catch (e) {}
       enterTwr('sew', [-11.5, 0], -Math.PI / 2); setTimeout(() => { say('You wake on the wet brick of the storm drain, coughing. The ring behind you has gone quiet, its light slow and steady. Rayan’s character is sitting beside you.', 5600); secret('hellgate'); }, 1500);
       setTimeout(() => { try { if (rufWhere() && RUF.m && RUF.m.root.parent) rufSay(woke, 5200); else huTalk(woke, 4200); } catch (e) { huTalk(woke, 4200); } }, 7400); }, '#FFFFFF'), 8200); }
-  function huDispose(){ try { if (HU.g) { BL.mapG.remove(HU.g); disposeDeep(HU.g); } if (HU.sky) { BL.sc.remove(HU.sky); disposeDeep(HU.sky); } if (HU.emb) { BL.sc.remove(HU.emb); disposeDeep(HU.emb); } if (HU.hero) { BL.sc.remove(HU.hero.root); disposeDeep(HU.hero.root); } if (HU.body) { BL.sc.remove(HU.body.g); disposeDeep(HU.body.g); } } catch (e) {}
-    Object.assign(HU, { g: null, rg: [], hero: null, body: null, wd: [], tiles: [], cover: [], shades: [], sky: null, emb: null, forge: null }); LVL.hell = null; }
+  function huDispose(){ try { if (HU.g) { BL.mapG.remove(HU.g); disposeDeep(HU.g); } [HU.sky, HU.emb, HU.hero && HU.hero.root, HU.fp && HU.fp.g, HU.body && HU.body.g].forEach(o => { if (o) { BL.sc.remove(o); disposeDeep(o); } }); } catch (e) {}
+    Object.assign(HU, { g: null, reg: {}, hero: null, fp: null, body: null, wd: [], tiles: [], cover: [], shades: {}, sky: null, emb: null, forge: null, hg: null, beam: null }); LVL.hell = null; }
   // ---------- every frame ----------
   function huStep(dt, now){
-    if (!HU.on) return; const here = inWorld && zone === 'blr' && BL.lvl === LVL.hell && LVL.hell; if (!here) { if (!HU.busy && !HU.die) { huOff(); } return; }
-    const t = now / 1000; HU.lock = Math.max(0, HU.lock - dt); const [hx, hz] = huHere(); const ri = huRingAt(hx); if (ri !== HU.ring && !HU.busy) HU.ring = ri;
-    // streaming: only the ring you're in (and its neighbours, under the fog) is drawn
-    HU.rg.forEach((grp, i) => grp.visible = Math.abs(i - HU.ring) <= 1 && hx > HU_RINGS[i][2] - 170 && hx < HU_RINGS[i][3] + 170);
-    if (HU.sky) { HU.sky.position.copy(camera.position); HU.emb.position.set(camera.position.x, 0, camera.position.z); if (!reduce) { const p = HU.emb.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (.6 + (i % 5) * .25); if (y > 22) y = 0; p.setY(i, y); } p.needsUpdate = true; } }
+    if (!HU.on) return; const here = inWorld && zone === 'blr' && BL.lvl === LVL.hell && LVL.hell; if (!here) { if (!HU.busy && !HU.die) huOff(); return; }
+    const t = now / 1000; HU.lock = Math.max(0, HU.lock - dt); const [hx, hz] = huHere();
+    // stand on the ground (jumps still arc; you only snap down once you reach it again)
+    if (!HU.cine) { const gy = huH(hx, hz) + 1.6; if (pos.y <= gy || grounded && pos.y - gy < .6) { pos.y = gy; vy = 0; grounded = true; } }
+    // streaming: each region's detail only near it; silhouettes always
+    Object.entries(HU.reg).forEach(([k, r]) => { const [, x0, x1, z0, z1] = HU_REG[k], d = Math.hypot(Math.max(x0 - hx, 0, hx - x1), Math.max(z0 - hz, 0, hz - z1)); r.near.visible = d < (lowFx ? 90 : 130); });
+    // the region you're in: the first visit is a checkpoint, a card and a line from him
+    const rg = huRegion(hx, hz); if (rg !== HU.rg && !HU.die && !HU.busy && !HU.cine) { HU.rg = rg; if (!HU.s.rv.includes(rg)) { HU.s.rv.push(rg); huCheckpoint(hx, hz, yaw); showCard('Hell Unleashed', HU_REG[rg][0], rg === 'gate' ? 'The lowest point' : 'A new region', 3200); if (HU_SAY[rg]) setTimeout(() => huTalk(huSay(rg, 0), 4200), 2400); } }
+    if (HU.sky) { HU.sky.position.copy(camera.position); HU.emb.position.set(camera.position.x, camera.position.y - 4, camera.position.z); if (!reduce) { const p = HU.emb.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (.6 + (i % 5) * .25); if (y > 22) y = 0; p.setY(i, y); } p.needsUpdate = true; } }
     if (HU.lavaT && !reduce) { HU.lavaT.offset.x = (t * .012) % 1; HU.lavaT.offset.y = (t * .007) % 1; }
-    if (HU.backDisc) HU.backDisc.material.opacity = .28 + (reduce ? 0 : Math.sin(t * 2) * .08);
+    HU.flash = Math.max(0, (HU.flash || 0) - dt * .9); if (HU.backDisc) { HU.backDisc.material.opacity = .14 + HU.flash * .8 + (reduce ? 0 : Math.sin(t * 2) * .03); HU.ringL.intensity = HU.flash * 4; }
     if (HU.vent) HU.vent.material.opacity = .6 + (reduce ? 0 : Math.sin(t * 5) * .2);
-    if (HU.pl) { HU.pl.position.set(hx, 2.2, hz); HU.pl.intensity = [1.4, 1.4, 1.4, 1.4 + (HU.dim || 0) * .3, 1.6][HU.ring]; }
-    if (HU.hemi) HU.hemi.intensity = HU.ring === 3 ? [1.6, 1.2, .85, .55][HU.dim || 0] : HU.ring === 4 ? 1.1 : 1.6;
+    if (HU.pl) { HU.pl.position.set(hx, huH(hx, hz) + 2.2, hz); HU.pl.intensity = 1.4 + (rg === 'furn' ? (HU.dim || 0) * .3 : 0); }
+    if (HU.hemi) HU.hemi.intensity = rg === 'furn' ? [1.5, 1.15, .85, .6][HU.dim || 0] : rg === 'gate' ? 1.1 : 1.5;
+    if (HU.beam) { const k = (HU.dim || 0) >= 3 ? 1.6 : 1; HU.beam.children[0].material.opacity = .14 * k + (reduce ? 0 : Math.sin(t * 1.3) * .03); HU.beam.children[1].material.opacity = .36 * k; }
     // the gate's light: dull until the forges are out, bright when you carry them in
-    if (HU.gpc && HU.ring >= 3 && (!HU.gt0 || t - HU.gt0 > (reduce ? .5 : .05))) { HU.gt0 = t; huGateDraw(reduce ? t * .2 : t, HU.cine && HU.cine.k === 'end' ? Math.min(1, HU.cine.t / 4) : 0); }
-    if (HU.gl) HU.gl.intensity = lowFx ? 0 : HU.cine && HU.cine.k === 'end' ? 1.2 + HU.cine.t * .8 : (HU.dim || 0) >= 3 ? 1.6 : .6;
-    huShades(dt, t, hx, hz); huWardens(dt, t, hx, hz);
+    if (HU.gpc && (!HU.gt0 || t - HU.gt0 > (reduce ? .5 : .05)) && Math.hypot(hx, hz) < 240) { HU.gt0 = t; huGateDraw(reduce ? t * .2 : t, HU.cine && HU.cine.k === 'end' ? Math.min(1, HU.cine.t / 4) : 0); }
+    if (HU.gl) HU.gl.intensity = lowFx ? 0 : HU.cine && HU.cine.k === 'end' ? 1.4 + HU.cine.t * .8 : (HU.dim || 0) >= 3 ? 1.8 : .7;
+    huShades(dt, t, hx, hz, rg); huWardens(dt, t, hx, hz);
     // scripted moments: the hop over a wall, the ending
-    if (HU.cine) { const C = HU.cine; C.t += dt; if (C.k === 'hop') { const k = Math.min(1, C.t / C.d); huPlaceAt(C.a[0] + (C.b[0] - C.a[0]) * k, C.a[1] + (C.b[1] - C.a[1]) * k); HU.hop = Math.sin(k * Math.PI) * 2.3; if (k >= 1) { HU.cine = null; HU.hop = 0; } }
-      else if (C.k === 'end') { const k = Math.min(1, C.t / 3.2); huPlaceAt(740 + 7 * k, 0, -Math.PI / 2); } }
+    if (HU.cine) { const C = HU.cine; C.t += dt; if (C.k === 'hop') { const k = Math.min(1, C.t / C.d); huPlaceAt(C.a[0] + (C.b[0] - C.a[0]) * k, C.a[1] + (C.b[1] - C.a[1]) * k); pos.y = C.ya + (C.yb - C.ya) * k + 1.6 + Math.sin(k * Math.PI) * 2.3; if (k >= 1) { HU.cine = null; pos.y = C.yb + 1.6; } }
+      else if (C.k === 'end') { const k = Math.min(1, C.t / 3.2); huPlaceAt(C.a[0] * (1 - k), C.a[1] * (1 - k), Math.atan2(C.a[0], C.a[1])); } }
     huHeroStep(dt, t, hx, hz);
-    if (HU.busy || HU.cine) { huBtn.hidden = true; huBlkBtn.hidden = true; return huHudDraw(hx, hz); }
+    if (HU.busy || HU.cine || HU.die) { huBtn.hidden = true; huBlkBtn.hidden = true; huHud.hidden = true; return; }
     // heat, the crumbling crust
     const inHeat = HU_HEAT.some(([x, z, r], i) => (i >= 3 || !HU.s.f[i]) && Math.hypot(hx - x, hz - z) < r);
     HU.heat = clamp(HU.heat + (inHeat ? dt / 6 : -dt / 3), 0, 1); if (HU.heat > .45 && !HU.tip.heat) { HU.tip.heat = 1; say('It’s getting hot. Don’t stay near the fire too long.', 2600); } if (HU.heat >= 1) return huReset('hot');
-    if (HU.ring === 1) { let on = null; HU.tiles.forEach(T => { const over = hx > T.x0 - .3 && hx < T.x1 + .3 && hz > T.z0 - .3 && hz < T.z1 + .3; if (T.st === 0 && over && hx > T.x0 && hx < T.x1 && hz > T.z0 && hz < T.z1) { T.st = 1; T.t = 0; tone(140, .25, 'sawtooth', .025, 90); if (!HU.tip.crust) { HU.tip.crust = 1; say('The crust is cracking under him. Keep moving!', 2200); } }
-        if (T.st === 1) { T.t += dt; huTileLook(T); if (over) on = T; if (T.t > .85) { T.st = 2; huTileLook(T); huTileSolid(T, true); tone(70, .5, 'sawtooth', .04); if (over) return; } } else if (T.st === 2 && over) on = 'hole'; });
-      if (HU.crack) { const c = HU.tiles.find(T => T.st === 1); HU.crack.visible = !!c; if (c) HU.crack.position.set(c.x0 + 1, .03, c.z0 + 1); }
-      if (on === 'hole' || HU.tiles.some(T => T.st === 2 && hx > T.x0 - .3 && hx < T.x1 + .3 && hz > T.z0 - .3 && hz < T.z1 + .3)) return huReset('fall'); }
+    if (hx > 196 && hx < 210 && Math.abs(hz) < 27) { let on = null; HU.tiles.forEach(T => { const over = hx > T.x0 - .3 && hx < T.x1 + .3 && hz > T.z0 - .3 && hz < T.z1 + .3; if (T.st === 0 && over && hx > T.x0 && hx < T.x1 && hz > T.z0 && hz < T.z1) { T.st = 1; T.t = 0; tone(140, .25, 'sawtooth', .025, 90); if (!HU.tip.crust) { HU.tip.crust = 1; say('The crust is cracking under him. Keep moving!', 2200); } }
+        if (T.st === 1) { T.t += dt; huTileLook(T); if (over) on = T; if (T.t > .85) { T.st = 2; huTileLook(T); huTileSolid(T, true); tone(70, .5, 'sawtooth', .04); } } else if (T.st === 2 && over) on = 'hole'; });
+      if (HU.crack) { const c = HU.tiles.find(T => T.st === 1); HU.crack.visible = !!c; if (c) HU.crack.position.set(c.x0 + 1, HU_C + .03, c.z0 + 1); }
+      if (on === 'hole') return huReset('fall'); }
+    // the first time down into the crater with the forges out, he goes back for you
+    if (HU.s.f.every(Boolean) && !HU.s.g && Math.hypot(hx, hz) < 48) return huFetch();
     // what's in reach
     let act = null; const near = (x, z, r) => Math.hypot(hx - x, hz - z) < r;
-    if (HU.ring === 0 && near(4.5, 0, 3)) act = ['Go back up through the ring', () => huLeave()];
-    else if (HU.ring === 0 && hx > 122 && Math.abs(hz) < 5) act = ['Climb down to the Ash Fields', () => huRingGo(1)];
-    else if (HU.ring === 1 && hx > 282 && Math.abs(hz) < 5) act = ['Climb down to the Chain Bridges', () => huRingGo(2)];
-    else if (HU.ring === 2 && hx > 444 && Math.abs(hz) < 5) act = ['Climb down to the Furnace City', () => huRingGo(3)];
-    else if (HU.ring === 3 && hx > 628 && Math.abs(hz) < 5) act = HU.s.f.every(Boolean) ? ['Climb down to the Gate', () => huRingGo(4)] : ['The way down is sealed. Shut the three forges', () => say(`The seal glows with the forges’ heat. ${3 - HU.s.f.filter(Boolean).length} still burning.`, 2600)];
-    else if (HU.ring === 4 && !HU.carry && near(668, 3, 2.4)) act = ['Pick them up', huLift];
-    else if (HU.ring === 4 && HU.carry && hx > 738) act = ['Carry them through the gate', huFinish];
-    if (!act) { const C = HU_CLIMB.find(([, x0, x1]) => Math.abs(hz) < 3 && (Math.abs(hx - x0 + .9) < 1.2 || Math.abs(hx - x1 - .9) < 1.2)); if (C) act = [HU.s.cl.includes(C[0]) ? 'Climb over' : 'Stack blocks and climb over', () => huClimb(C)]; }
-    if (!act && HU.ring === 2) { const G = HU_GAP.find(([id, x0]) => !HU.s.br.includes(id) && Math.abs(hx - x0) < 1.8 && Math.abs(hz) < 3); if (G) act = ['Build a bridge across', () => huBridge(G)]; }
-    if (!act && HU.ring === 1 && HU.tiles.some(T => T.st === 2) && !HU.tiles.some(T => T.st === 1) && (Math.abs(hx - 199.5) < 2.5 || Math.abs(hx - 208.5) < 2.5)) act = ['Fill the holes with blocks', huBandFix];
-    if (!act && HU.ring === 3 && HU.forge) { const i = HU.forge.findIndex((F, k) => !HU.s.f[k] && Math.hypot(hx - F.lx, hz - F.lz) < 1.8); if (i >= 0) act = ['Pull the lever to shut the forge', () => huForge(i)]; }
+    if (near(HU_RING[0], HU_RING[1], 4.6)) act = ['Touch the ring', () => say('The ring is cold and dark. It won’t take you back up; only the gate at the bottom can do that. Go home, in the menu, leaves for now and keeps what he’s done.', 5200)];
+    else if (HU.s.g && !HU.carry && near(HU_FOOT[0], HU_FOOT[1], 2.6)) act = ['Pick them up', huLift];
+    else if (HU.carry && Math.hypot(hx, hz) < 9) act = ['Carry them through the gate', huFinish];
+    if (!act) { const i = HU_NOTE.findIndex(([x, z]) => near(x, z, 2.4)); if (i >= 0) act = ['Read the carving', () => huRead(i)]; }
+    if (!act) { const C = HU_CLIMB.find(([, A, B]) => near(A[0], A[1], 1.5) || near(B[0], B[1], 1.5)); if (C) act = [HU.s.cl.includes(C[0]) ? 'Climb over' : 'Stack blocks and climb over', () => huClimb(C)]; }
+    if (!act) { const G = HU_GAP.find(([id, x0, x1, zc]) => !HU.s.br.includes(id) && Math.abs(hz - zc) < 3 && (Math.abs(hx - x0) < 1.8 || Math.abs(hx - x1) < 1.8)); if (G) act = ['Build a bridge across', () => huBridge(G)]; }
+    if (!act && HU.tiles.some(T => T.st === 2) && !HU.tiles.some(T => T.st === 1) && hx > 197 && hx < 209 && Math.abs(Math.abs(hz) - 25.5) < 2.5) act = ['Fill the holes with blocks', huBandFix];
+    if (!act && HU.forge) { const i = HU.forge.findIndex((F, k) => !HU.s.f[k] && Math.hypot(hx - F.lx, hz - F.lz) < 1.8); if (i >= 0) act = ['Pull the lever to shut the forge', () => huForge(i)]; }
+    if (!act && !HU.s.f.every(Boolean)) { const al = (hx + hz) * Math.SQRT1_2; if (Math.abs((hz - hx) * Math.SQRT1_2) < 6 && al > 64 && al < 70) act = ['The seal', () => say(`The seal glows with the forges’ heat. ${3 - HU.s.f.filter(Boolean).length} still burning.`, 2600)]; }
     if (HU.lock > 0 || HU.kneel) act = null;
     HU.near = act; huBtn.hidden = !act; if (act) huBtn.textContent = act[0] + (fine ? ' (E)' : '');
-    huBlkBtn.hidden = fine || HU.carry || HU.kneel || ![1, 2, 3].includes(HU.ring);
-    // the shades who talk
-    HU.shades[HU.ring] && HU.shades[HU.ring].list.forEach((S, i) => { if (!S.talk) return; const def = HU_SHADE.find(q => q[0] === HU.ring && q[1] === S.hx && q[2] === S.hz); const k = HU.ring + ':' + i;
-      if (def && !HU.said[k] && Math.hypot(hx - S.x, hz - S.z) < 3.4) { HU.said[k] = 1; const known = huTemp() >= 3; say(`A shade: “${known ? def[4] : def[3]}”`, 4600); tone(330, .6, 'sine', .015, 300); setTimeout(() => huTalk(pickA(HU_SAY[known ? 'known' : 'shade'][huTemp()]), 2600), 4800); } });
-    huHudDraw(hx, hz);
+    huBlkBtn.hidden = fine || HU.carry || HU.kneel || rg === 'shore';
+    // hidden places and the shades who talk
+    HU_HID.forEach(([x, z, r, name, text], i) => { if (near(x, z, r) && huFind('h', i)) { showCard('A hidden place', name, `${text} (${HU.s.fd.h.length} of ${HU_HID.length})`, 5200); tone(660, .3, 'triangle', .03); tone(880, .4, 'triangle', .03); } });
+    const S = HU.shades[rg]; S && S.list.forEach(s => { if (s.talk == null || HU.said[s.talk] || !near(s.x, s.z, 3.4)) return; HU.said[s.talk] = 1; const def = HU_SHADE[s.talk], known = huTemp() >= 3; huFind('sh', s.talk);
+      say(`A shade: “${known ? def[4] : def[3]}”`, 4800); tone(330, .6, 'sine', .015, 300); setTimeout(() => huTalk(pickA(HU_SAY[known ? 'known' : 'shade'][huTemp()]), 2600), 5000); });
+    huHudDraw(hx, hz, rg);
   }
-  function huHudDraw(hx, hz){ const r = HU_RINGS[HU.ring], f = HU.s.f.filter(Boolean).length;
-    const goal = HU.kneel ? 'Your body lies on the sand. He kneels beside it.' : HU.ring === 0 ? 'Head down the beach, away from the ring, and climb down' : HU.ring === 1 ? 'Cross the crust over the rift without stopping. Keep out of the Warden’s sight' : HU.ring === 2 ? 'Bridge the gaps between the pillars' : HU.ring === 3 ? (f < 3 ? `Shut the forges: ${f} of 3. Keep out of the Wardens’ sight` : 'The way down is open, at the far end') : HU.carry ? 'Carry them down the steps, into the gate' : 'Pick up your body at the top of the steps';
+  function huHudDraw(hx, hz, rg){ const f = HU.s.f.filter(Boolean).length, F = HU.s.fd;
+    const goal = f < 3 ? `Shut the three forges in the Furnace City: ${f} of 3.${rg === 'shore' || rg === 'ash' || rg === 'chain' ? ' The red light is the gate; the city is past it, to the south-east.' : ''}` : !HU.s.g ? 'The seal is open. Go down the ramp into the gate’s crater.' : HU.carry ? 'Carry them to the gate in the middle of the crater.' : 'Pick up your body at the foot of the ramp.';
     const ht = HU.heat > .02 ? `<i role="img" aria-label="Heat ${Math.round(HU.heat * 100)}%"><s style="width:${Math.round(HU.heat * 100)}%"></s></i>` : '';
-    const sn = HU.seen > .02 ? '<span style="color:#FF7A5A">A Warden is turning towards him…</span>' : '';
-    const h = `<b>Hell Unleashed · ${r[1]}</b>${goal}${sn ? '<br>' + sn : ''}${ht}`; if (huHud.dataset.h !== h) { huHud.dataset.h = h; huHud.innerHTML = h; } huHud.hidden = !!HU.kneel || xCard.classList.contains('on'); }
+    const sn = HU.seen > .02 ? '<br><span style="color:#FF7A5A">A Warden is turning towards him…</span>' : '';
+    const fd = `<small>Carvings ${F.n.length}/${HU_NOTE.length} · Hidden places ${F.h.length}/${HU_HID.length} · Shades ${F.sh.length}/${HU_SHADE.length}</small>`;
+    const h = `<b>Hell Unleashed · ${HU_REG[rg][0]}</b>${goal}${sn}${ht}${fd}`; if (huHud.dataset.h !== h) { huHud.dataset.h = h; huHud.innerHTML = h; } huHud.hidden = xCard.classList.contains('on'); }
   function huGateDraw(t, k){ const c = HU.gpc.getContext('2d'), W = 256, on = (HU.dim || 0) >= 3; c.clearRect(0, 0, W, W); const g = c.createRadialGradient(W / 2, W / 2, 6, W / 2, W / 2, W / 2);
-    g.addColorStop(0, k ? `rgba(255,255,${200 + k * 55},1)` : on ? 'rgba(255,220,150,.95)' : 'rgba(120,40,20,.7)'); g.addColorStop(.4, k ? `rgba(255,${200 + k * 50},${160 + k * 90},.95)` : on ? 'rgba(230,110,40,.9)' : 'rgba(60,10,8,.85)'); g.addColorStop(.85, 'rgba(20,4,4,.95)'); g.addColorStop(1, 'rgba(10,2,2,0)'); c.fillStyle = g; c.fillRect(0, 0, W, W);
+    g.addColorStop(0, k ? `rgba(255,255,${200 + k * 55},1)` : on ? 'rgba(255,220,150,.95)' : 'rgba(170,50,26,.8)'); g.addColorStop(.4, k ? `rgba(255,${200 + k * 50},${160 + k * 90},.95)` : on ? 'rgba(230,110,40,.9)' : 'rgba(90,14,8,.85)'); g.addColorStop(.85, 'rgba(20,4,4,.95)'); g.addColorStop(1, 'rgba(10,2,2,0)'); c.fillStyle = g; c.fillRect(0, 0, W, W);
     c.save(); c.translate(W / 2, W / 2); for (let i = 0; i < 6; i++) { c.rotate(t * (on ? .4 : .1) + i); c.strokeStyle = `rgba(255,${on ? 200 : 90},${on ? 140 : 60},${on ? .3 : .12})`; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 28 + i * 15, 0, 2); c.stroke(); } c.restore(); HU.gpt.needsUpdate = true; }
-  function huShades(dt, t, hx, hz){ const S = HU.shades[HU.ring]; if (!S) return; const o3 = HU.o3s || (HU.o3s = new THREE.Object3D());
-    S.list.forEach((s, i) => { if (!reduce) { s.x = s.hx + Math.sin(t * .13 + s.ph) * s.r; s.z = s.hz + Math.cos(t * .11 + s.ph * 1.7) * s.r; } const bob = reduce ? 0 : Math.sin(t * .8 + s.ph) * .06, fy = Math.atan2(hx - s.x, hz - s.z);
-      o3.position.set(s.x, .7 + bob, s.z); o3.rotation.set(0, fy, 0); o3.updateMatrix(); S.b.setMatrixAt(i, o3.matrix); o3.position.y = 1.55 + bob; o3.updateMatrix(); S.h.setMatrixAt(i, o3.matrix); }); S.b.instanceMatrix.needsUpdate = S.h.instanceMatrix.needsUpdate = true; }
+  function huShades(dt, t, hx, hz, rg){ const o3 = HU.o3s || (HU.o3s = new THREE.Object3D());
+    [rg, rg === 'gate' ? null : 'gate'].forEach(k => { const S = k && HU.shades[k]; if (!S || !HU.reg[k].near.visible) return;
+      S.list.forEach((s, i) => { if (!reduce) { s.x = s.hx + Math.sin(t * .13 + s.ph) * s.r; s.z = s.hz + Math.cos(t * .11 + s.ph * 1.7) * s.r; } const bob = reduce ? 0 : Math.sin(t * .8 + s.ph) * .06, fy = Math.atan2(hx - s.x, hz - s.z), y = huH(s.x, s.z);
+        o3.position.set(s.x, y + .7 + bob, s.z); o3.rotation.set(0, fy, 0); o3.updateMatrix(); S.b.setMatrixAt(i, o3.matrix); o3.position.y = y + 1.55 + bob; o3.updateMatrix(); S.h.setMatrixAt(i, o3.matrix); }); S.b.instanceMatrix.needsUpdate = S.h.instanceMatrix.needsUpdate = true; }); }
   // the Wardens: walk their rounds slowly, stop and look about, and see along a cone that cover, buildings and pillars block
   function huSight(w, hx, hz){ const dx = hx - w.x, dz = hz - w.z, d = Math.hypot(dx, dz); if (d > w.r || d < .01) return false; const fa = Math.atan2(-dx, -dz), da = Math.atan2(Math.sin(fa - w.cur), Math.cos(fa - w.cur)); if (Math.abs(da) > w.half) return false;
     const cov = HU.cover.map(c => [c.x - .5, c.x + .5, c.z - .5, c.z + .5]); for (let s = .9; s < d - .5; s += .4) { const x = w.x + dx * s / d, z = w.z + dz * s / d; if (HU.los.some(r => x > r[0] && x < r[1] && z > r[2] && z < r[3]) || cov.some(r => x > r[0] && x < r[1] && z > r[2] && z < r[3])) return false; } return true; }
   function huWardens(dt, t, hx, hz){ let seeing = false;
-    HU.wd.forEach(w => { if (w.ri !== HU.ring) return;
-      if (w.wait > 0) { w.wait -= dt; w.look = reduce ? 0 : Math.sin((2.4 - w.wait) * 1.6) * .7; } else { const [tx, tz] = w.path[w.i % w.path.length], dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz); if (d < .1) { w.i = (w.i + 1) % w.path.length; w.wait = 2.4; } else { const s = Math.min(d, 1.05 * dt); w.x += dx / d * s; w.z += dz / d * s; const want = Math.atan2(-dx, -dz); w.yaw += Math.atan2(Math.sin(want - w.yaw), Math.cos(want - w.yaw)) * Math.min(1, dt * 3); } w.look *= .9; }
-      const f = w.yaw + w.look; w.cur = w.cur + Math.atan2(Math.sin(f - w.cur), Math.cos(f - w.cur)) * Math.min(1, dt * 4);
-      w.g.position.set(w.x, reduce ? 0 : Math.abs(Math.sin(t * 1.4 + w.x)) * .06, w.z); w.g.rotation.y = w.cur; w.cone.position.set(w.x, .05, w.z); w.cone.rotation.y = w.cur;
-      const sees = !HU.cine && !HU.busy && !HU.kneel && huSight(w, hx, hz); if (sees) seeing = true; w.cone.children[0].material.opacity = sees ? .38 : .16; });
+    HU.wd.forEach(w => { if (w.wait > 0) { w.wait -= dt; w.look = reduce ? 0 : Math.sin((2.4 - w.wait) * 1.6) * .7; } else { const [tx, tz] = w.path[w.i % w.path.length], dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz); if (d < .1) { w.i = (w.i + 1) % w.path.length; w.wait = 2.4; } else { const s = Math.min(d, 1.05 * dt); w.x += dx / d * s; w.z += dz / d * s; const want = Math.atan2(-dx, -dz); w.yaw += Math.atan2(Math.sin(want - w.yaw), Math.cos(want - w.yaw)) * Math.min(1, dt * 3); } w.look *= .9; }
+      const f = w.yaw + w.look; w.cur = w.cur + Math.atan2(Math.sin(f - w.cur), Math.cos(f - w.cur)) * Math.min(1, dt * 4); const vis = Math.hypot(w.x - hx, w.z - hz) < 220; w.g.visible = w.cone.visible = vis; if (!vis) return;
+      const y = huH(w.x, w.z); w.g.position.set(w.x, y + (reduce ? 0 : Math.abs(Math.sin(t * 1.4 + w.x)) * .06), w.z); w.g.rotation.y = w.cur; w.cone.position.set(w.x, y + .06, w.z); w.cone.rotation.y = w.cur;
+      const sees = !HU.cine && !HU.busy && !HU.kneel && !HU.die && huSight(w, hx, hz); if (sees) seeing = true; w.cone.children[0].material.opacity = sees ? .38 : .16; });
     HU.seen = seeing ? HU.seen + dt / .45 : Math.max(0, HU.seen - dt * 1.5); if (HU.seen >= 1) { HU.seen = 0; huReset('seen'); } }
-  // his model, where you are: walking, building, kneeling, carrying
-  function huHeroStep(dt, t, hx, hz){ const H = HU.hero; if (!H) return; H.root.visible = true; const last = HU.last || [hx, hz], sp = Math.hypot(hx - last[0], hz - last[1]) / Math.max(dt, 1e-3); HU.last = [hx, hz];
-    HU.mv += (clamp(sp / 4, 0, 1) - HU.mv) * Math.min(1, dt * 8); const mv = reduce ? 0 : HU.mv, sw = Math.sin(t * 11) * .8 * mv, build = HU.lock > 0 && !HU.cine && !HU.busy && !HU.kneel;
-    H.root.position.set(pos.x, pos.y - 1.6 + (HU.hop || 0) - (HU.kneel ? .2 : 0), pos.z); H.root.rotation.y = yaw + Math.PI;
-    H.legR.rotation.x = HU.kneel ? -1.5 : sw; H.legL.rotation.x = HU.kneel ? 0 : -sw;
-    H.armR.rotation.x = HU.carry ? -1.35 : build ? -1.3 + (reduce ? 0 : Math.sin(t * 12) * .3) : HU.kneel ? -.7 : -sw; H.armL.rotation.x = HU.carry ? -1.35 : build ? -1 : HU.kneel ? -.4 : sw;
-    H.head.rotation.x = HU.kneel ? .5 : 0; if (H.cape) H.cape.rotation.x = .12 + mv * .5;
+  // his model: walking, building, carrying; in the death sequence, where the shot puts him (HU.ch)
+  function huHeroStep(dt, t, hx, hz){ const H = HU.hero; if (!H) return; const C = HU.ch, cin = !!C, last = HU.last || [hx, hz], sp = cin ? C.sp || 0 : Math.hypot(hx - last[0], hz - last[1]) / Math.max(dt, 1e-3); HU.last = [hx, hz];
+    HU.mv += (clamp(sp / 4, 0, 1) - HU.mv) * Math.min(1, dt * 8); const mv = reduce ? 0 : HU.mv, sw = Math.sin(t * (cin && C.run ? 14 : 11)) * .8 * mv, build = !cin && HU.lock > 0 && !HU.cine && !HU.busy && !HU.kneel, kneel = cin ? C.pose === 'kneel' : HU.kneel;
+    const fpv = !HU.s.tp && !(HU.cine && HU.cine.k === 'end'); H.root.visible = cin ? !!C.show : !fpv;
+    if (cin) { const [lx, lz] = toLocal(HU.x + C.x, HU.z + C.z); H.root.position.set(lx, huH(C.x, C.z) - (kneel ? .2 : 0), lz); H.root.rotation.set(C.pose === 'stumble' ? C.tilt || 0 : 0, C.yaw + Math.PI, 0); }
+    else { H.root.position.set(pos.x, pos.y - 1.6, pos.z); H.root.rotation.set(0, yaw + Math.PI, 0); }
+    H.legR.rotation.x = kneel ? -1.5 : sw; H.legL.rotation.x = kneel ? 0 : -sw;
+    H.armR.rotation.x = HU.carry ? -1.35 : build ? -1.3 + (reduce ? 0 : Math.sin(t * 12) * .3) : kneel ? -.9 : C && C.pose === 'stumble' ? -1.6 : -sw; H.armL.rotation.x = HU.carry ? -1.35 : build ? -1 : kneel ? -.9 : C && C.pose === 'stumble' ? -1.6 : sw;
+    H.head.rotation.set(kneel ? .5 : 0, C && C.look || 0, 0); if (H.cape) H.cape.rotation.x = .12 + mv * .5;
     // the body, across his arms
-    if (HU.body && HU.carry) { const f = [-Math.sin(yaw), -Math.cos(yaw)], q = [Math.cos(yaw) * .7, -Math.sin(yaw) * .7]; HU.body.g.position.set(pos.x + f[0] * .45 + q[0], pos.y - 1.6 + .62 + (HU.hop || 0), pos.z + f[1] * .45 + q[1]); HU.body.g.rotation.set(0, yaw, Math.PI / 2); HU.body.g.scale.setScalar(.8); } else if (HU.body) HU.body.g.scale.setScalar(1); }
-  // the camera: behind and above him, steered by the same look controls
+    if (HU.body && HU.carry) { const f = [-Math.sin(yaw), -Math.cos(yaw)], q = [Math.cos(yaw) * .7, -Math.sin(yaw) * .7]; HU.body.g.position.set(pos.x + f[0] * .45 + q[0], pos.y - 1.6 + .62, pos.z + f[1] * .45 + q[1]); HU.body.g.rotation.set(0, yaw, Math.PI / 2); HU.body.g.scale.setScalar(.8); } }
+  // his first-person arms: low in the view, swinging as he walks; chopping while he builds, out in front while he carries, reaching down when he kneels
+  function huArms(t){ const F = HU.fp; if (!F) return; F.g.visible = true; F.g.position.copy(camera.position); F.g.quaternion.copy(camera.quaternion);
+    const f = clamp(camera.aspect * .75, .55, 1), mv = reduce ? 0 : HU.mv, sw = Math.sin(t * 11) * .12 * mv, build = HU.lock > 0 && !HU.cine && !HU.busy && !HU.kneel && !HU.die, reach = HU.kneel || HU.die;
+    F.inner.position.set(0, reach ? -.74 : -.82, reach ? -.12 : -.2); F.R.position.x = -6 * f; F.L.position.x = 6 * f;
+    F.R.rotation.set(HU.carry ? -1.5 : build ? -1.45 + (reduce ? 0 : Math.sin(t * 12) * .35) : reach ? -1.35 : -1.4 + sw, 0, HU.carry ? .3 : reach ? .22 : .12);
+    F.L.rotation.set(HU.carry ? -1.5 : build ? -1.1 : reach ? -1.35 : -1.4 - sw, 0, HU.carry ? -.3 : reach ? -.22 : -.12); }
+  // the camera: through his eyes (the default), or behind and above him; the death sequence's shots
   function huCam(now){
-    if (HU.die && !HU.on) { const k = clamp((now - HU.die.t0) / 1800, 0, 1); if (!reduce) { camera.position.y -= k * k * 1.25; camera.rotation.z = k * .55; } return; }
-    if (!HU.on || !LVL.hell || BL.lvl !== LVL.hell) return; viewG.visible = false; const H = HU.hero, bx = pos.x, bz = pos.z, by = pos.y - 1.6 + (HU.hop || 0);
-    if (HU.cine && HU.cine.k === 'end') { const k = HU.cine.t; const a = -Math.PI / 2 + .9 + k * (reduce ? 0 : .06); camera.position.set(bx + Math.sin(a) * 7 + 2, by + 2.4 + k * .15, bz + Math.cos(a) * 7); camera.lookAt(bx + 4, by + 2.2, bz); return; }
-    if (HU.kneel) { camera.position.set(bx + 2.2, by + 1.3, bz + 2.6); camera.lookAt(bx - .8, by + .4, bz - 1); return; }
-    const d = 3.3, h = clamp(1.5 - pitch * 2.6, .6, 4.2); camera.position.set(bx + Math.sin(yaw) * d, by + h, bz + Math.cos(yaw) * d); camera.lookAt(bx - Math.sin(yaw) * 1.6, by + .9 + pitch * 1.5, bz - Math.cos(yaw) * 1.6);
-    if (H) H.root.visible = true; }
+    if (HU.die) { try { huDieStep(now); } catch (e) { console.error(e); HU.die && huDieEnd(); } }
+    if (HU.die && !HU.on) { const D = HU.die; if (D.mode === 'full' && !reduce) { const k = clamp(D.t / HU_DT.flood, 0, 1); camera.position.y -= k * k * .4; camera.rotation.z = k * .18; } return; }
+    if (!HU.on || !LVL.hell || BL.lvl !== LVL.hell) return; viewG.visible = false; const t = now / 1000, bx = pos.x, bz = pos.z, by = pos.y - 1.6;
+    const D = HU.die, F = HU.fp; if (F) F.g.visible = false;
+    if (D && D.mode === 'full' && D.t < HU_DT.him) return huShot(D, t);
+    if (D && D.mode === 'full') HU.ch = null;
+    if (HU.cine && HU.cine.k === 'end') { const k = HU.cine.t, a = Math.atan2(HU.cine.a[0], HU.cine.a[1]) + .5 + k * (reduce ? 0 : .05), [cx, cz] = toLocal(HU.x, HU.z); camera.position.set(cx + Math.sin(a) * 14, 3 + k * .2, cz + Math.cos(a) * 14); camera.lookAt(cx, 5, cz); return; }
+    if (!HU.s.tp || HU.kneel) { const bob = reduce || HU.cine ? 0 : Math.sin(t * 10) * .03 * HU.mv; camera.position.set(bx, by + (HU.kneel ? .78 : 1.02) + bob, bz); camera.rotation.set(HU.kneel ? -.85 : pitch, yaw, 0); huArms(t); return; }
+    const d = 3.3, h = clamp(1.5 - pitch * 2.6, .6, 4.2), cx = bx + Math.sin(yaw) * d, cz = bz + Math.cos(yaw) * d, [mx, mz] = toMap(cx, cz), gy = huH(mx - HU.x, mz - HU.z) + .4;
+    camera.position.set(cx, Math.max(by + h, gy), cz); camera.lookAt(bx - Math.sin(yaw) * 1.6, by + .9 + pitch * 1.5, bz - Math.cos(yaw) * 1.6); }
+  // the death sequence's shots in the world (after the fall): out of your body, then him coming through
+  function huShot(D, t){ const L = (x, z) => toLocal(HU.x + x, HU.z + z), [bx, bz] = HU_BODY, chest = [bx - .8, bz], cy = huH(bx, bz) + .3, s = D.t;
+    if (s < HU_DT.lift) { const k = reduce ? 1 : huSm(HU_DT.fall, HU_DT.lift - .3, s), [lx, lz] = L(chest[0] + k * 3, chest[1] + k * 3), up = Math.max(1, 1.1 / camera.aspect); camera.position.set(lx, cy + .6 + k * 6.4 * up, lz); const [tx, tz] = L(chest[0], chest[1]); camera.lookAt(tx, cy, tz); if (!reduce) camera.rotation.z += Math.sin(s * .7) * .02; HU.ch = { show: false, x: HU_RING[0], z: HU_RING[1], yaw: 0 }; return; }
+    // the wide shot: the ring spits him out, he stumbles, sees you, runs over and kneels
+    const mid = [(HU_RING[0] + bx) / 2, (HU_RING[1] + bz) / 2], wd = 7 * Math.max(1, 1.25 / camera.aspect), [cx, cz] = L(mid[0] + wd + (reduce ? 0 : (s - 9) * .25), mid[1] - wd), my = huH(mid[0], mid[1]); camera.position.set(cx, my + 3.4 + (wd - 7) * .3, cz); const [tx, tz] = L(mid[0], mid[1]); camera.lookAt(tx, my + .9, tz);
+    const st = [HU_RING[0] + 3, HU_RING[1] + 3], ry = -3 * Math.PI / 4, [kx, kz] = HU_KNEEL;
+    if (reduce) { HU.ch = s < 10.6 ? { show: true, x: st[0] + 1, z: st[1] + 1, yaw: ry, pose: 'stand' } : { show: true, x: kx, z: kz, yaw: 0, pose: 'kneel' }; return; }
+    if (s < 9.8) { const k = (s - 9) / .8; HU.ch = { show: true, x: st[0] + k * 1.5, z: st[1] + k * 1.5, yaw: ry, pose: 'stumble', tilt: Math.sin(k * Math.PI) * .55, sp: 2 }; }
+    else if (s < 10.3) HU.ch = { show: true, x: st[0] + 1.5, z: st[1] + 1.5, yaw: ry, pose: 'stand', look: Math.sin((s - 9.8) / .5 * Math.PI) * .5, sp: 0 };
+    else if (s < 11.6) { const k = (s - 10.3) / 1.3, sx = st[0] + 1.5, sz = st[1] + 1.5; HU.ch = { show: true, x: sx + (kx - sx) * k, z: sz + (kz - sz) * k, yaw: Math.atan2(-(kx - sx), -(kz - sz)), pose: 'run', run: 1, sp: 6 }; }
+    else HU.ch = { show: true, x: kx, z: kz, yaw: 0, pose: 'kneel', sp: 0 }; }
   // the fog, the sky and the city's own lights, while you're down here (gfxRender calls this every frame)
-  function huFog(){ if (!HU.on) return; BL.sc.fog.color.setRGB(.13, .03, .02); try { BLC.sky.visible = false; BLC.sun.intensity = .05; BLC.hemi.intensity = .15; } catch (e) {} }
+  function huFog(){ if (!HU.on) return; BL.sc.fog.color.setRGB(.13, .03, .02); BL.sc.fog.near = 40; BL.sc.fog.far = lowFx ? 240 : 330; try { BLC.sky.visible = false; BLC.sun.intensity = .05; BLC.hemi.intensity = .15; } catch (e) {} }
   huBtn.addEventListener('click', e => { e.stopPropagation(); if (HU.near) HU.near[1](); });
   huBlkBtn.addEventListener('click', e => { e.stopPropagation(); huCover(); });
-  addEventListener('keydown', e => { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !HU.on) return; const k = e.key.toLowerCase(); if (k === 'e' && HU.near) HU.near[1](); if (k === 'b' && [1, 2, 3].includes(HU.ring)) huCover(); });
+  addEventListener('keydown', e => { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !HU.on || HU.die) return; const k = e.key.toLowerCase(); if (k === 'e' && HU.near) HU.near[1](); if (k === 'b' && HU.rg !== 'shore') huCover(); });
   // ---------- up in the city: he reacts out loud when your profile changes tier, up or down ----------
   const HU_TEMPER_UP = { 1: 'You keep doing that. I’m starting to think it’s normal.', 2: 'People step away from you now. I’ve started doing it too, a little.', 3: 'When you hit someone now, I don’t look away any more. I don’t know if that’s good.' };
   const HU_TEMPER_DOWN = { 2: 'You walked away from trouble today. I noticed.', 1: 'It’s quieter round you lately. I like quiet.', 0: 'You helped them. I’ll remember that.' };
