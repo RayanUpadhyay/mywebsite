@@ -12420,10 +12420,10 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (sc === BL.sc && BL.sc.fog && GFX.cur) { BL.sc.fog.color.copy(GFX.cur.fog); GFX.sunCol.value.copy(GFX.cur.glow); if (post) { BL.sc.fog.color.convertSRGBToLinear(); GFX.sunCol.value.convertSRGBToLinear(); } }
     if (post) { renderer.getSize(GFX.sz); if (GFX.sz.x !== GFX.w || GFX.sz.y !== GFX.h) { GFX.w = GFX.sz.x; GFX.h = GFX.sz.y; GFX.comp.setSize(GFX.w, GFX.h); }
       GFX.rp.scene = GFX.ao.scene = sc; GFX.rp.camera = GFX.ao.camera = camera; GFX.ao.enabled = GFX.aoOn; GFX.rp.enabled = !GFX.aoOn; GFX.bloom.strength = sc === BL.sc && GFX.cur ? GFX.cur.bloom * .9 : .35; if (GFX.grade) GFX.grade.uniforms.uWarm.value = sc === BL.sc && GFX.cur ? clamp(GFX.cur.sunI / 1.65, 0, 1) * .7 : .25;
-      GFX.comp.render();
+      GFX.comp.render(); cabRender();
       // too slow? drop the ambient occlusion first, then the whole effect chain
       const t = performance.now(); if (GFX.last) { GFX.fps.push(t - GFX.last); if (GFX.fps.length > 90) { const ms = GFX.fps.reduce((a, b) => a + b) / GFX.fps.length; GFX.fps.length = 0; if (ms > 26 && GFX.aoOn) GFX.aoOn = false; else if (ms > 31) GFX.noPost = true; } } GFX.last = t;
-    } else { renderer.render(sc, camera); GFX.last = 0; }
+    } else { renderer.render(sc, camera); cabRender(); GFX.last = 0; }
     renderer.toneMapping = THREE.NoToneMapping; renderer.toneMappingExposure = 1;
   }
   // once per frame in the city: ease the palette, and push it into the sky, lights, windows and roads
@@ -12624,7 +12624,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const drvCss = document.createElement('style'); drvCss.textContent = '.drvbtn{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:40}.drvhud{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:40;background:rgba(11,13,20,.8);color:#fff;padding:6px 14px;border-radius:999px;font:700 15px/1.2 system-ui,sans-serif;letter-spacing:.02em}'; document.head.appendChild(drvCss);
   function driveNear(){ if (!inWorld || zone !== 'blr' || EV || A || BL.cine || (BL.lvl ? !BL.lvl.drive : Math.abs(BL.off.y) > .01) || !BLC.built || DRV.lock) return null; const [mx, mz] = toMap(pos.x, pos.z); let best = null, bd = 1e9; BLC.parked.forEach(p => { if (FLOOD.on ? !FLOAT[p.type] : Math.abs((p.y || 0) - BL.off.y) > .5 || !p.g.visible) return; const d = Math.hypot(p.x - mx, p.z - mz) - p.L / 2; if (d < 3.6 && d < bd) { bd = d; best = p; } }); return best; }
   function getIn(p){ DRV.on = true; DRV.p = p; DRV.spd = 0; DRV.tpv = tpv; tpv = false; walkTarget = null; BLC.cam = null; tone(180, .35, 'sawtooth', .03, 260); say(`You get into ${p.name}. ${fine ? 'W and S to drive, A and D to steer, H for the horn, V to change the view, E to get out.' : 'Use the stick to drive. Tap Get out when you’re done.'} Keep left.`, 4600); }
-  function getOut(quiet){ const p = DRV.p; DRV.on = false; DRV.p = null; DRV.spd = 0; tpv = DRV.tpv || false; drvHud.hidden = true; if (!p) return; if (!quiet) try { rufPark(p); } catch (e) {}
+  function getOut(quiet){ const p = DRV.p; DRV.on = false; DRV.p = null; DRV.spd = 0; DRV.st = 0; tpv = DRV.tpv || false; drvHud.hidden = true; if (!p) return; p.g.visible = true; if (!quiet) try { rufPark(p); } catch (e) {}
     if (!quiet) { const lx = Math.cos(p.h), lz = -Math.sin(p.h); for (const s of [1, -1, 0]) { const x = p.x + lx * s * (p.W / 2 + 1), z = p.z + lz * s * (p.W / 2 + 1), [ax, az] = toLocal(x, z); if (s === 0 || blrValid(ax, az)) { pos.x = ax; pos.z = az; break; } } say('You get out.', 1400); } pos.y = 1.6; }
   function carHorn(){ const p = DRV.p; tone(p && (p.type === 'bus' || p.type === 'truck') ? 240 : p && p.type === 'scooter' ? 620 : 420, .35, 'square', .04); setTimeout(() => tone(p && p.type === 'auto' ? 520 : 400, .25, 'square', .035), 160); }
   addEventListener('keydown', e => { if (e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || EV || A) return; const k = e.key.toLowerCase();
@@ -12640,7 +12640,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     nitroBtn.hidden = !p.nitro || fine;
     if (f > 0) DRV.spd += (DRV.spd < 0 ? M.acc * 2.2 : M.acc) * f * dt; else if (f < 0) DRV.spd -= (DRV.spd > 0 ? M.acc * 2.2 : M.acc * .6) * -f * dt; else DRV.spd *= Math.max(0, 1 - dt * .45);
     DRV.spd = clamp(DRV.spd, -M.max * .3, M.max); if (Math.abs(DRV.spd) < .05 && !f) DRV.spd = 0;
-    p.h -= s * M.turn * dt * clamp(DRV.spd / 5, -1, 1);
+    DRV.st = s; p.h -= s * M.turn * dt * clamp(DRV.spd / 5, -1, 1);
     const fx = Math.sin(p.h), fz = Math.cos(p.h), nx = p.x + fx * DRV.spd * dt, nz = p.z + fz * DRV.spd * dt, lx = fz, lz = -fx;
     const ok = [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]].every(([a, b]) => { const [ax, az] = toLocal(nx + fx * b * p.L / 2 + lx * a * p.W / 2, nz + fz * b * p.L / 2 + lz * a * p.W / 2); return blrValid(ax, az) && !inLake(...toMap(ax, az), .3) && !PILLARS.some(q => Math.hypot(ax - q.x, az - q.z) < q.r); });
     const hit = [...BLC.cars, ...BLC.parked].find(o => o !== p && (!FLOOD.on || FLOAT[o.type]) && Math.hypot(o.x - nx, o.z - nz) < (o.L + p.L) * .32 + .9);
@@ -12661,7 +12661,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function vehCam(dt, v){
     const fx = Math.sin(v.h), fz = Math.cos(v.h), sx = Math.cos(v.h), sz = -Math.sin(v.h);
     if (DRV.fp) { const [eye, fwd, side, near] = FPV[v.type] || FPV.car; camera.position.set(v.x + fx * fwd + sx * side, v.y0 + eye, v.z + fz * fwd + sz * side); camera.lookAt(camera.position.x + fx * 10, v.y0 + eye - .35, camera.position.z + fz * 10);
-      if (Math.abs(camera.near - near) > .001) { camera.near = near; camera.updateProjectionMatrix(); } viewG.visible = false; return; }
+      if (Math.abs(camera.near - near) > .001) { camera.near = near; camera.updateProjectionMatrix(); } viewG.visible = false; try { cabStep(dt, v.type, v.spd || 0, v.st || 0); } catch (e) { CAB.on = false; } if (v.g) v.g.visible = CAB.kind !== 'two'; return; }
+    if (v.g) v.g.visible = true;
     const [b0, up] = CHASE[v.type] || [5, 2.8], back = v.L / 2 + b0, cy = v.y0 + up;
     // pull in (and drop a little) rather than end up inside a building or a wall
     let d = back; for (let k = 1; k <= 14; k++) { const t = back * k / 14; if (v.blocked(v.x - fx * t, v.z - fz * t, cy)) { d = Math.max(v.L / 2 + 1.2, t - 1); break; } }
@@ -12670,10 +12671,90 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   }
   function driveCam(dt){
     const p = DRV.p; if (!p) return; const [lx, lz] = toLocal(p.x, p.z);
-    vehCam(dt, { x: lx, z: lz, y0: (p.y || 0) - BL.off.y, h: p.h, type: p.type, L: p.L, blocked: (x, z, y) => BL.lvl || FLOOD.on ? !blrValid(x, z) : bTop(...toMap(x, z)) > y + BL.off.y - .4 });
+    vehCam(dt, { x: lx, z: lz, y0: (p.y || 0) - BL.off.y, h: p.h, type: p.type, L: p.L, g: p.g, spd: DRV.spd, st: DRV.st || 0, blocked: (x, z, y) => BL.lvl || FLOOD.on ? !blrValid(x, z) : bTop(...toMap(x, z)) > y + BL.off.y - .4 });
   }
   function xcCam(dt){ const c = XC.drv; if (!c) return;
-    vehCam(dt, { x: c.g.position.x, z: c.g.position.z, y0: c.g.position.y, h: c.hd, type: c.kind, L: c.L || 4.2, blocked: (x, z, y) => xcTopAt(x, z) > y - .4 });
+    vehCam(dt, { x: c.g.position.x, z: c.g.position.z, y0: c.g.position.y, h: c.hd, type: c.kind, L: c.L || 4.2, g: c.g, spd: c.v, st: c.st || 0, blocked: (x, z, y) => xcTopAt(x, z) > y - .4 });
+  }
+  // ---------- the driver's cabin ----------
+  // In the driver's seat you see a dashboard, a steering wheel that turns with your steering, a speedometer whose needle
+  // follows your speed and mirrors; on two wheels, handlebars and a small speedometer. It's its own little scene drawn on
+  // top of the view after the depth is cleared (cabRender, from gfxRender), in camera space, so neither the near clip
+  // (set past the vehicle's own windscreen) nor the vehicle's body can hide it. Boats and the raft have none.
+  const CAB = { sc: null, cam: null, kind: '', g: null, wheel: null, needle: [], on: false, st: 0, spd: 0, mirL: null, mirR: null, mirC: null };
+  const CAB_TYPE = t => /^(scooter|scooterR|moto|bike)$/.test(t) ? 'two' : t === 'auto' ? 'auto' : t === 'bus' ? 'bus' : t === 'truck' ? 'truck' : t === 'van' ? 'van' : /^(boat|raft)$/.test(t) ? '' : 'car';
+  // [dash colour, trim colour, top speed on the dial (km/h), wheel radius, wheel tilt from upright]
+  const CAB_LOOK = { car: [0x24262C, 0x8A8F99, 200, .19, .42], van: [0x2E3138, 0x9AA0A8, 160, .21, .62], truck: [0x3A3328, 0xB8A27A, 120, .23, .95], bus: [0x3B4250, 0xC9CFD8, 100, .25, 1.05], auto: [0x1F3A2A, 0xF2C230, 80, 0, 0], two: [0x16181D, 0xB9C4CF, 120, 0, 0] };
+  function cabDial(max, small){
+    return tex(256, 256, (g, w, h) => { const cx = w / 2, cy = h / 2, R = w / 2 - 6; g.clearRect(0, 0, w, h);
+      const gr = g.createRadialGradient(cx, cy, 8, cx, cy, R); gr.addColorStop(0, '#20242C'); gr.addColorStop(1, '#0B0D11'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+      g.strokeStyle = '#9AA0A8'; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, R - 2, 0, 7); g.stroke();
+      const a0 = Math.PI * .75, span = Math.PI * 1.5, step = max <= 100 ? 10 : 20;
+      for (let v = 0; v <= max; v += step / 2) { const a = a0 + span * v / max, big = v % step === 0, r1 = R - 12, r2 = big ? R - 34 : R - 24; g.strokeStyle = v >= max * .8 ? '#FF5A3C' : '#EEF1F5'; g.lineWidth = big ? 5 : 3;
+        g.beginPath(); g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); g.stroke();
+        if (big && !small) { g.fillStyle = '#EEF1F5'; g.font = '700 22px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(v), cx + Math.cos(a) * (R - 56), cy + Math.sin(a) * (R - 56)); } }
+      g.fillStyle = '#9AA0A8'; g.font = '700 20px sans-serif'; g.textAlign = 'center'; g.fillText('km/h', cx, cy + R * .52); }); }
+  // a mirror: a soft sky over a road going away (it doesn't reflect the scene, it reads as a mirror)
+  function cabMirrorTex(){ return CAB.mtex || (CAB.mtex = tex(128, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#A9C6DE'); gr.addColorStop(.55, '#DCE6EE'); gr.addColorStop(.56, '#6A6E78'); gr.addColorStop(1, '#3A3D44'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#F2F2F2'; for (let k = 0; k < 4; k++) g.fillRect(w / 2 - 1 - k * .5, h * .58 + k * 7, 2 + k, 4); g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(w * .4, 0); g.lineTo(0, h * .7); g.fill(); })); }
+  function cabBuild(kind){
+    if (!CAB.sc) { CAB.sc = new THREE.Scene(); CAB.cam = new THREE.PerspectiveCamera(70, 1, .02, 5); CAB.hemi = new THREE.HemisphereLight(0xFFFFFF, 0x30343C, .9); CAB.sun = new THREE.DirectionalLight(0xFFFFFF, .7); CAB.sun.position.set(-.3, 1, .4); CAB.sc.add(CAB.hemi, CAB.sun); }
+    if (CAB.g) { CAB.sc.remove(CAB.g); disposeDeep(CAB.g); } CAB.kind = kind; CAB.needle = []; CAB.wheel = null; CAB.mirL = CAB.mirR = CAB.mirC = null; CAB.pil = []; if (!kind) { CAB.g = null; return; }
+    const [dc, tc, max, wr, tilt] = CAB_LOOK[kind], g = new THREE.Group(); CAB.g = g; CAB.sc.add(g); CAB.max = max;
+    const dash = mat(dc, { roughness: .85 }), trim = mat(tc, { roughness: .4, metalness: .5 }), black = mat(0x111215, { roughness: .6 }), mirM = new THREE.MeshBasicMaterial({ map: cabMirrorTex() });
+    const dial = (r, x, y, z, small, parent = g) => { const d = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ map: cabDial(max, small), transparent: true })); d.position.set(x, y, z); parent.add(d);
+      const n = new THREE.Group(); n.position.set(x, y, z + .002); parent.add(n); const nd = new THREE.Mesh(new THREE.PlaneGeometry(r * .07, r * .8), new THREE.MeshBasicMaterial({ color: 0xFF5A3C })); nd.position.y = r * .4; n.add(nd);
+      const hub = new THREE.Mesh(new THREE.CircleGeometry(r * .1, 12), new THREE.MeshBasicMaterial({ color: 0x9AA0A8 })); hub.position.z = .001; n.add(hub); CAB.needle.push(n); return d; };
+    if (kind === 'two') {
+      // handlebars with grips and levers, the headlamp nacelle and a small round speedometer on it
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .62, 10), trim); bar.rotation.z = Math.PI / 2; bar.position.set(0, -.34, -.5); g.add(bar);
+      [-1, 1].forEach(sd => { const gp = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .13, 10), black); gp.rotation.z = Math.PI / 2; gp.position.set(sd * .31, -.34, -.5); g.add(gp);
+        const lv = box(.11, .008, .016, trim, sd * .26, -.325, -.54, g); lv.rotation.y = sd * .35; box(.03, .03, .03, black, sd * .2, -.33, -.5, g); });
+      const nac = new THREE.Mesh(new THREE.SphereGeometry(.1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), dash); nac.rotation.x = -Math.PI / 2 - .5; nac.position.set(0, -.33, -.6); nac.scale.set(1.15, 1, .7); g.add(nac);
+      const pod = new THREE.Group(); pod.position.set(0, -.27, -.58); pod.rotation.x = -.75; g.add(pod); const rim = new THREE.Mesh(new THREE.CylinderGeometry(.064, .066, .03, 24), black); rim.rotation.x = Math.PI / 2; rim.position.z = -.016; pod.add(rim); dial(.058, 0, 0, .001, true, pod);
+      return;
+    }
+    // the dashboard: a long top, a padded front, and the trim strip
+    const W = kind === 'auto' ? 1.3 : 2.6, top = box(W, .06, .5, dash, -.25, -.23, -1.02, g); top.rotation.x = .12; box(W, .2, .06, dash, -.25, -.33, -.8, g).rotation.x = -.25; box(W, .012, .02, trim, -.25, -.245, -.79, g);
+    // the instrument cluster: a hood over the dial(s)
+    const cl = new THREE.Group(); cl.position.set(0, -.158, -.9); cl.rotation.x = -.2; g.add(cl); box(.36, .14, .1, dash, 0, 0, -.03, cl); box(.38, .02, .16, dash, 0, .075, .0, cl);
+    dial(.06, kind === 'auto' ? 0 : -.07, -.005, .022, false, cl); if (kind !== 'auto') { const fd = new THREE.Mesh(new THREE.CircleGeometry(.045, 24), new THREE.MeshBasicMaterial({ map: tex(128, 128, (c, w, h) => { c.fillStyle = '#0B0D11'; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill(); c.strokeStyle = '#9AA0A8'; c.lineWidth = 4; c.beginPath(); c.arc(64, 64, 58, 0, 7); c.stroke(); c.fillStyle = '#EEF1F5'; c.font = '700 22px sans-serif'; c.textAlign = 'center'; c.fillText('E', 30, 92); c.fillText('F', 98, 92); c.fillStyle = '#3CE87A'; c.fillRect(54, 28, 20, 26); }), transparent: true })); fd.position.set(.09, -.005, .022); cl.add(fd); }
+    if (kind === 'auto') {
+      // the auto is steered with handlebars too, under its dash, with the meter box on the right
+      const hb = new THREE.Group(); hb.position.set(0, -.36, -.56); g.add(hb); CAB.wheel = hb; hb.userData.axis = 'y';
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, .56, 10), trim); bar.rotation.z = Math.PI / 2; hb.add(bar);
+      [-1, 1].forEach(sd => { const gp = new THREE.Mesh(new THREE.CylinderGeometry(.021, .021, .12, 10), black); gp.rotation.z = Math.PI / 2; gp.position.x = sd * .28; hb.add(gp); });
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(.02, .025, .3, 8), black); col.position.set(0, -.45, -.66); col.rotation.x = .5; g.add(col);
+      box(.12, .08, .06, mat(0x16181D), .32, -.16, -.86, g); box(.1, .03, .005, glowM(0xFF4A2A, { emissiveIntensity: .8 }), .32, -.15, -.828, g);
+      return;
+    }
+    // the steering wheel: rim, three spokes and a hub, on a column
+    const big = kind === 'bus' || kind === 'truck', sw = new THREE.Group(); sw.position.set(0, big ? -.36 : -.43, big ? -.66 : -.6); sw.rotation.x = -tilt; g.add(sw); CAB.wheel = new THREE.Group(); sw.add(CAB.wheel); CAB.wheel.userData.axis = 'z';
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(wr, wr * .1, 10, 36), black); CAB.wheel.add(rim);
+    [0, Math.PI * .8, -Math.PI * .8].forEach(a => { const sp = box(wr * .14, wr * .92, .012, black, Math.sin(a) * wr * .46, -Math.cos(a) * wr * .46, 0, CAB.wheel); sp.rotation.z = a; });
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(wr * .28, wr * .3, .04, 20), mat(0x1A1B1F, { roughness: .5 })); hub.rotation.x = Math.PI / 2; CAB.wheel.add(hub); box(wr * .2, wr * .06, .005, trim, 0, 0, .022, CAB.wheel);
+    const colm = new THREE.Mesh(new THREE.CylinderGeometry(.03, .04, .4, 10), black); colm.rotation.x = Math.PI / 2; colm.position.z = -.2; sw.add(colm);
+    // mirrors: the rear-view one in the middle of the windscreen (left of you: right-hand drive) and one on each side
+    const mm = (w, h, x, y, z, ry) => { const f = new THREE.Group(); f.position.set(x, y, z); f.rotation.y = ry; g.add(f); box(w + .025, h + .025, .02, black, 0, 0, -.012, f); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mirM); f.add(m); return f; };
+    CAB.mirC = mm(.26, .07, -.38, .19, -.75, .25); box(.012, .08, .012, black, -.38, .25, -.76, g);
+    // the windscreen's frame: a pillar at each side (leaning in at the top) and the roof's edge, with the side mirrors at the pillars' feet
+    CAB.pil = [-1, 1].map(sd => { const pg = new THREE.Group(); pg.position.set(sd, 0, -.85); g.add(pg); const pl = box(.075, 1.3, .06, dash, 0, .35, 0, pg); pl.rotation.z = -sd * .32; return pg; });
+    box(3.2, .12, .3, dash, 0, .62, -.85, g); box(3.2, .01, .02, trim, 0, .555, -.71, g);
+    CAB.mirL = mm(.16, .11, -1, -.1, -.95, .5); CAB.mirR = mm(.16, .11, 1, -.1, -.95, -.5);
+  }
+  // each frame while driving in first person: follow the main camera's lens, steer the wheel, set the needle, place the side mirrors
+  function cabStep(dt, type, spd, st){
+    const kind = CAB_TYPE(type); if (kind !== CAB.kind) cabBuild(kind); CAB.on = !!kind; if (!kind) return;
+    const c = CAB.cam; if (c.fov !== camera.fov || c.aspect !== camera.aspect) { c.fov = camera.fov; c.aspect = camera.aspect; c.updateProjectionMatrix(); }
+    CAB.st += (st - CAB.st) * Math.min(1, dt * 6); CAB.spd = Math.abs(spd) * 3.6;
+    if (CAB.wheel) { if (CAB.wheel.userData.axis === 'y') CAB.wheel.rotation.y = CAB.st * .45; else CAB.wheel.rotation.z = -CAB.st * 1.9; }
+    const a = clamp(CAB.spd / CAB.max, 0, 1.02); CAB.needle.forEach(n => n.rotation.z = Math.PI * .75 - Math.PI * 1.5 * a);
+    // side mirrors sit just inside the screen's edges, whatever its shape
+    const hw = Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .9; if (CAB.mirL) { CAB.mirL.position.x = -hw * .8; CAB.mirR.position.x = hw * .8; CAB.pil.forEach((pg, i) => pg.position.x = (i ? 1 : -1) * hw * .97); }
+    if (GFX.cur) { const k = clamp(GFX.cur.sunI / 1.65, .25, 1); CAB.hemi.intensity = .45 + .55 * k; CAB.sun.intensity = .2 + .6 * k; }
+  }
+  function cabRender(){
+    if (!CAB.on || !CAB.g) return; CAB.on = false; const ac = renderer.autoClear, tm = renderer.toneMapping; renderer.autoClear = false; renderer.clearDepth(); renderer.toneMapping = THREE.NoToneMapping; renderer.render(CAB.sc, CAB.cam); renderer.autoClear = ac; renderer.toneMapping = tm;
   }
   // walking into traffic: you get nudged out of the way
   function carShove(v){ if (Math.abs((v.y || 0) - BL.off.y) > .5 || !v.g.visible || pos.y > 2.6) return; const [mx, mz] = toMap(pos.x, pos.z), rx = mx - v.x, rz = mz - v.z, fx = v.fx != null ? v.fx : Math.sin(v.h), fz = v.fz != null ? v.fz : Math.cos(v.h), al = rx * fx + rz * fz, sd = rx * fz - rz * fx;
@@ -17575,12 +17656,12 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   }
   // ---------- driving: get in any car, auto or scooter, drive with WASD / the joystick, get out with E ----------
   function xcDrive(c){ if (XC.drv || XC.air || XC.roof) return; XC.drv = c; c.driven = true; BLC.cam = null; XC.tpv = tpv; tpv = false; if (c.dv) c.dv.visible = false; c.v = 0; c.hd = c.g.rotation.y; tone(300, .2, 'sawtooth', .03, 220); say(`You get into ${VNAME[c.kind] || 'the vehicle'}. ${fine ? 'WASD to drive, V to change the view, E to get out.' : 'Joystick to drive, the view button to change the view, Get out to stop.'}`, 3600); }
-  function xcExitCar(){ const c = XC.drv; if (!c) return; XC.drv = null; tpv = XC.tpv || false; c.driven = false; if (c.dv) c.dv.visible = true; const sx = c.g.position.x + Math.cos(c.hd) * 2.6, sz = c.g.position.z - Math.sin(c.hd) * 2.6;
+  function xcExitCar(){ const c = XC.drv; if (!c) return; XC.drv = null; c.g.visible = true; c.st = 0; tpv = XC.tpv || false; c.driven = false; if (c.dv) c.dv.visible = true; const sx = c.g.position.x + Math.cos(c.hd) * 2.6, sz = c.g.position.z - Math.sin(c.hd) * 2.6;
     pos.set(sx, 1.6, sz); if (!xcValid(pos.x, pos.z)) xcClear(); c.ax = Math.abs(Math.sin(c.hd)) > .7 ? 'x' : 'z'; c.dir = c.ax === 'x' ? Math.sign(Math.sin(c.hd)) || 1 : Math.sign(Math.cos(c.hd)) || 1; const near = XC_L.reduce((a, l) => Math.abs(l - (c.ax === 'x' ? c.g.position.z : c.g.position.x)) < Math.abs(a - (c.ax === 'x' ? c.g.position.z : c.g.position.x)) ? l : a, 0); c.line = near; c.s = c.ax === 'x' ? c.g.position.x : c.g.position.z; tone(200, .15, 'sine', .03); }
   function xcDriveStep(dt){
     const c = XC.drv, f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + (-joy.y || 0), st = (keys.a || keys.arrowleft ? 1 : 0) - (keys.d || keys.arrowright ? 1 : 0) - (joy.x || 0);
     const max = c.kind === 'scooter' ? 18 : c.kind === 'auto' ? 13 : c.kind === 'bus' ? 12 : 22; c.v += (f * (f > 0 ? 9 : 14)) * dt; c.v *= Math.pow(.6, dt); c.v = Math.max(-6, Math.min(max, c.v));
-    c.hd += st * dt * 1.7 * Math.min(1, Math.abs(c.v) / 5) * Math.sign(c.v || 1);
+    c.st = -st; c.hd += st * dt * 1.7 * Math.min(1, Math.abs(c.v) / 5) * Math.sign(c.v || 1);
     const nx = c.g.position.x + Math.sin(c.hd) * c.v * dt, nz = c.g.position.z + Math.cos(c.hd) * c.v * dt;
     if (xcBlocked(nx, nz, 0, 1.1) || xcInWater(nx, nz) || Math.abs(nx) > XC_B || Math.abs(nz) > XC_B) { if (Math.abs(c.v) > 8) { tone(90, .2, 'square', .05, 50); EV0shake(); } c.v *= -.3; } else c.g.position.set(nx, 0, nz);
     c.g.rotation.y = c.hd;
