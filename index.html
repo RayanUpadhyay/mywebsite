@@ -9814,7 +9814,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   const HEAT = { lv: 0, cool: 0, cd: 0, cops: [], spawnT: 0, siren: 0, el: null };
   HEAT.el = document.createElement('div'); HEAT.el.className = 'heathud'; HEAT.el.hidden = true; document.body.appendChild(HEAT.el);
   { const s = document.createElement('style'); s.textContent = '.heathud{position:fixed;left:50%;top:calc(132px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;background:rgba(14,16,22,.85);color:#fff;border-radius:999px;padding:6px 14px;font:700 13px/1.2 system-ui,sans-serif;pointer-events:none;white-space:nowrap}.heathud i{font-style:normal;color:#5AA0FF;letter-spacing:2px;margin-right:6px}.heathud.flash i{color:#FF3C3C}'; document.head.appendChild(s); }
-  function heatAdd(n, why){ if (EV || A || SG.active && !newTL()) return; const now = performance.now(); if (now < HEAT.cd) return; HEAT.cd = now + 3000; const was = HEAT.lv; HEAT.lv = clamp(HEAT.lv + n, 0, 5); HEAT.cool = 0; if (HEAT.lv > was) { say(`${why} The police are on their way.`, 3000); tone(880, .15, 'square', .04); setTimeout(() => tone(660, .15, 'square', .04), 160); } }
+  function heatAdd(n, why){ if (EV || A || SG.active && !newTL()) return; const now = performance.now(); if (now < HEAT.cd) return; HEAT.cd = now + 3000; const was = HEAT.lv; HEAT.lv = clamp(HEAT.lv + n + (crimTier() >= 3 && n > 0 ? 1 : 0), 0, 5); HEAT.cool = 0; if (HEAT.lv > was) { crimAdd(HEAT.lv - was, String(why || 'Wanted').replace(/\.$/, '')); say(`${why} The police are on their way.`, 3000); tone(880, .15, 'square', .04); setTimeout(() => tone(660, .15, 'square', .04), 160); } }
   function heatDown(n){ HEAT.lv = Math.max(0, HEAT.lv - n); HEAT.cool = 0; }
   function copSpawn(){ if (!VT.police) VT.police = () => [[...carBody(0xF4F4F4, false), [gB(1.84, .2, 4.22), 0x1E3A8A, 0, .62, 0], [gB(1.1, .14, .32), 0x16181D, 0, 1.56, -.3], [gB(.5, .1, .03), 0x1E3A8A, 0, 1.0, 2.12]], carLights, 4.2, 1.8, 15]; const [mx, mz] = toMap(pos.x, pos.z), N = (BLC.nodes || []).filter(n => { const d = Math.hypot(n.x - mx, n.z - mz); return d > 60 && d < 130; }); if (!N.length) return;
     const n = N[Math.random() * N.length | 0], v = makeVehicle('police', 0, BLC.carG); v.x = n.x; v.z = n.z; v.h = Math.atan2(mx - n.x, mz - n.z); v.node = n; v.tgt = null; v.sp = 0; v.stuck = 0; v.near = 0;
@@ -9822,7 +9822,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     HEAT.cops.push(v); }
   function copsClear(){ HEAT.cops.forEach(v => { if (v.g.parent) v.g.parent.remove(v.g); }); HEAT.cops = []; }
   const roadOK = (x, z) => blrValid(...toLocal(x, z)) && !PILLARS.some(q => Math.hypot(toLocal(x, z)[0] - q.x, toLocal(x, z)[1] - q.z) < q.r);
-  function busted(){ if (JAIL.rec >= 3 || armedRecently()) { const gun = armedRecently(); HEAT.lv = 0; copsClear(); if (DRV.on) getOut(true); if (gun) { const w = wName(held); hold(null, true); ARMED.last = -1e9; ARMED.t = 0; ARMED.calls = 0; JAIL.rec = Math.max(JAIL.rec, 3); jailSave(); setTimeout(() => say(`Arrested for carrying ${w === 'Hands free' ? 'a weapon' : 'the ' + w} in public. They let you keep it, holstered.`, 4200), 400); } return jailGo(); } const lost = Math.min(JOB.rep, 15); JOB.rep -= lost; jobSave(); HEAT.lv = 0; copsClear(); if (DRV.on) getOut(true);
+  function busted(){ if (JAIL.rec >= 3 || armedRecently()) { const gun = armedRecently(); HEAT.lv = 0; copsClear(); if (DRV.on) getOut(true); if (gun) { const w = wName(held); hold(null, true); ARMED.last = -1e9; ARMED.t = 0; ARMED.calls = 0; JAIL.rec = Math.max(JAIL.rec, 3); jailSave(); setTimeout(() => say(`Arrested for carrying ${w === 'Hands free' ? 'a weapon' : 'the ' + w} in public. They let you keep it, holstered.`, 4200), 400); } crimAdd(3, 'Arrested'); return jailGo(); } crimAdd(2, 'Picked up by the police'); const lost = Math.min(JOB.rep, 15); JOB.rep -= lost; jobSave(); HEAT.lv = 0; copsClear(); if (DRV.on) getOut(true);
     fade(() => say(`Busted. You spend an hour explaining that you’re one of the good guys.${lost ? ` Reputation -${lost}.` : ''}`, 4600), '#0B0D14'); tone(220, .5, 'sawtooth', .05, 110); }
   function heatStep(dt, now){
     try { armedStep(); wwBtnSync(); } catch (e) {}
@@ -9832,7 +9832,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (!inB) { if (HEAT.cops.length) copsClear(); if (HEAT.lv && (HEAT.cool += dt * 2) > 14) heatDown(1); return; }
     if (!HEAT.lv) { if (HEAT.cops.length) copsClear(); return; }
     const [mx, mz] = toMap(pos.x, pos.z), want = Math.min(3, HEAT.lv);
-    if (HEAT.cops.length < want && (HEAT.spawnT -= dt) <= 0) { HEAT.spawnT = 3; copSpawn(); }
+    if (HEAT.cops.length < want && (HEAT.spawnT -= dt) <= 0) { HEAT.spawnT = crimTier() >= 2 ? 1.8 : 3; copSpawn(); }
     let close = false;
     HEAT.cops.forEach(v => {
       const tx = DRV.on && DRV.p ? DRV.p.x : mx, tz = DRV.on && DRV.p ? DRV.p.z : mz, d = Math.hypot(tx - v.x, tz - v.z); if (d < 45) close = true;
@@ -9847,7 +9847,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       if (DRV.on && d < 4 && Math.abs(DRV.spd) > 2) { DRV.spd *= .4; if (now > (v.ram || 0)) { v.ram = now + 1500; tone(70, .3, 'sawtooth', .05, 40); say('The police ram you!', 1200); } }
       if (d < 3.6 && (!DRV.on || Math.abs(DRV.spd) < 1.5) && pos.y < 3) { v.near += dt; if (v.near > (DRV.on ? 2 : .6)) return busted(); } else v.near = 0;
     });
-    if (!close && (HEAT.cool += dt) > 16) heatDown(1);
+    if (!close && (HEAT.cool += dt) > 16 + crimTier() * 4) heatDown(1);
     if (close && now > HEAT.siren) { HEAT.siren = now + 900; tone(760, .4, 'sine', .015, 980); setTimeout(() => tone(980, .4, 'sine', .015, 760), 450); }
   }
   // ---------- day and night, and festival nights ----------
@@ -9927,7 +9927,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
 .phbody{flex:1;overflow:auto;padding:4px 14px 12px;position:relative}.cardprev{display:block;font-style:normal;font-size:13px;opacity:.85;margin-top:8px;max-width:520px}.phtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px;border-top:1px solid #222}.phtabs button{background:#16181D;border:0;color:#C8CDD6;border-radius:12px;padding:7px 2px;font:700 11px/1.2 system-ui,sans-serif;cursor:pointer}.phtabs button.on{background:#FFC93C;color:#16181D}
 .phone canvas{width:100%;aspect-ratio:1;border-radius:14px;background:#2A2C30;touch-action:none;display:block}.phrow{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}.phrow button,.phcard button{background:#2A2D33;color:#fff;border:0;border-radius:999px;padding:7px 12px;font:700 12px/1.2 system-ui,sans-serif;cursor:pointer}.phrow button.y,.phcard button.y{background:#FFC93C;color:#16181D}.phrow button:disabled,.phcard button:disabled{opacity:.4;cursor:default}
 .phcard{background:#16181D;border-radius:14px;padding:10px 12px;margin:8px 0}.phcard b{display:block}.phcard small{color:#9AA3AD;display:block}.phleg{font-size:11px;color:#9AA3AD;display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px}.phleg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}`; document.head.appendChild(s); }
-  const PH_TABS = [['map', 'Map'], ['season', 'Season'], ['story', 'Story'], ['jobs', 'Jobs'], ['upg', 'Upgrades'], ['contacts', 'Contacts'], ['rayan', 'Rayan'], ['camera', 'Camera'], ['home', ''], ['msgs', 'Messages'], ['feed', 'Flock'], ['weather', 'Weather'], ['bank', 'Bank'], ['homes', 'Homes'], ['settings', 'Settings'], ['notes', 'Notes'], ['calendar', 'Calendar'], ['photos', 'Photos'], ['explore', 'Explore'], ['lock', '']];
+  const PH_TABS = [['map', 'Map'], ['season', 'Season'], ['story', 'Story'], ['jobs', 'Jobs'], ['upg', 'Upgrades'], ['contacts', 'Contacts'], ['rayan', 'Rayan'], ['camera', 'Camera'], ['home', ''], ['msgs', 'Messages'], ['feed', 'Flock'], ['weather', 'Weather'], ['bank', 'Bank'], ['homes', 'Homes'], ['settings', 'Settings'], ['notes', 'Notes'], ['calendar', 'Calendar'], ['photos', 'Photos'], ['explore', 'Explore'], ['record', 'Record'], ['lock', '']];
   phEl.querySelector('#phTabs').innerHTML = PH_TABS.map(([k, n]) => `<button type="button" data-t="${k}">${n}</button>`).join('');
   phEl.querySelector('#phTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) phShow(b.dataset.t); });
   phEl.querySelector('#phTabs [data-t="story"]').hidden = true; // shown once a story has been started (see phoneOpen)
@@ -9971,7 +9971,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // things that happen whether or not a season file is loaded: Amma, the unknown number, and the feed noticing you
   function phxRules(){
     const F = PHX.fl, S = (() => { try { return seasonGet(); } catch (e) { return {}; } })(), s1 = S.s1 || {}, s2 = S.s2 || {}, s3 = S.s3 || {}, h = cityHour(), once = (k, fn) => { if (!F[k]) { F[k] = 1; phxSave(); fn(); } };
-    once('sam', () => { PHX.th.sam = [['Sam', 'yo are you alive', nowS() - 36e5, 0], ['Sam', 'text me back i have GOSSIP', nowS() - 35e5, 0]]; phxSave(); });
+    once('sam', () => { PHX.th.sam = [['Sam', 'yo are you alive', nowS() - 36e5, 0], ['Sam', 'text me back i have GOSSIP', nowS() - 35e5, 0]].concat(PHX.th.sam || []); phxSave(); });
     once('hi', () => { const had = PHX.th.amma || []; PHX.th.amma = [['Mum', 'Did you eat?', nowS() - 864e5, 0], ['Mum', 'And don’t stay out late.', nowS() - 864e5 + 6e4, 0], ...had]; PHX.rd.amma = 2; phxSave(); });
     if (s1.intro) once('meteor', () => setTimeout(() => phMsg('amma', 'Something fell in the sea!! It’s on every channel. Stay away from the beach, I mean it.'), 4000));
     if (s1.scanner || s1.keeper) once('keeper', () => setTimeout(() => phMsg('unknown', 'You’ll know what it’s for when you need to. Keep it charged.'), 9000));
@@ -10021,7 +10021,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       : has('what do i do', 'what should i do', 'help', 'hint', ' tip', 'stuck', 'where do i go', 'what now', 'what next') ? 'hint' : has('whats coming', 'what is coming', 'next season', 'future', 'whats next', 'what happens next', 'coming next', 'spoiler', 'tease') ? 'tease'
       : has(' wyd', 'what are you doing', 'whatcha', 'what you up to', 'what u doing') ? 'wyd' : has('where are you', ' wya', 'where r u', 'where you at') ? 'where' : has('food', 'eat', 'hungry', 'dinner', 'lunch', 'breakfast') ? 'food'
       : has('love you', 'luv u', 'love u', '<3', 'miss you') ? 'love' : has('thank', ' thx', ' ty ') ? 'thanks' : has('sorry', 'my bad', 'apolog') ? 'sorry' : has(' bye', 'gtg', 'goodnight', 'good night', ' gn ', 'later', ' cya') ? 'bye'
-      : has('police', 'cops', 'jail', 'arrest', 'record') ? 'cops' : has('flood', 'water', 'shark', 'meteor', 'rock', 'island', 'marigold', 'flower', 'racket', 'reyes', 'brine', 'salvager', 'keeper') ? 'lore'
+      : has('police', 'cops', 'jail', 'arrest', 'record', 'profile', 'wanted', 'reputation', 'bulletin') ? 'cops' : has('flood', 'water', 'shark', 'meteor', 'rock', 'island', 'marigold', 'flower', 'racket', 'reyes', 'brine', 'salvager', 'keeper') ? 'lore'
       : has('joke', 'funny', 'bored', 'lol', 'lmao', 'haha') ? 'fun' : has('stupid', 'idiot', 'shut up', 'hate you', 'dumb') ? 'rude' : has('home', 'coming', 'on my way', 'omw') ? 'home' : has('weather', 'rain', 'hot', 'cold') ? 'weather'
       : /\?\s*$/.test(raw.trim()) ? 'q' : 'any';
     if (!n && (I === 'tease' || I === 'lore')) return txReply(th, '?');  // seasons off: nothing to tease, nothing happened
@@ -10031,7 +10031,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       hint: ['Do your homework, then come home. That’s what you should do.', 'Ask your friends, I don’t know about your games. But be home by ten.'], tease: ['The neighbours say the electricity people have been on the poles all week. If the power goes, there are candles in the second drawer.'],
       wyd: [night ? 'Lying awake waiting for my child to come home.' : 'Making dal. Your favourite. Well, it was your favourite when you were six.'], where: ['At home, where I always am. Where are YOU is the question.'],
       food: ['There’s dal and rice in the fridge. Heat it properly, not thirty seconds.', 'You’re hungry because you skipped breakfast. I saw.'], love: ['❤️ Love you too. Now come home.'], thanks: ['Thank me by coming home on time.'], sorry: ['Hmm. We’ll talk at home.'],
-      bye: ['Go. Be careful. Text me when you’re home.'], cops: [heat ? 'Mrs Novak said she saw police cars outside the bakery and you running. Please tell me she’s wrong.' : 'Why are you asking about police?? What did you do??'],
+      bye: ['Go. Be careful. Text me when you’re home.'], cops: [heat ? 'Mrs Novak said she saw police cars outside the bakery and you running. Please tell me she’s wrong.' : crimTier() >= 3 ? 'I had to switch the TV off because your face was on it. We will talk at home.' : crimTier() >= 2 ? 'Aunty downstairs showed me something on her phone. About you. Explain.' : 'Why are you asking about police?? What did you do??'],
       lore: [flood ? 'We’re on the fourth floor, we’re dry. Stay on a roof. Do NOT go in that water.' : n >= 3 ? 'The flower people came to the building again. Everyone pays. Don’t get involved, I mean it.' : 'They keep showing that meteor on TV. Stay away from the beach.'],
       fun: ['A joke? Your marks in maths. That’s the joke.'], rude: ['Excuse me? Say that again and see what happens.'], home: ['Good. Food will be hot. Shoes off at the door.'], weather: [night ? 'It’s cold at night now. Take a jacket.' : 'It’s nice out. Still, take a jacket.'],
       q: ['Ask me when you’re home. I can’t type long things, my thumbs.'], any: ['Okay. Come home soon.', 'Hmm. Are you eating properly?', 'Did you call your grandmother back?']
@@ -10047,7 +10047,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       hi: ['yoooo', 'hey hey', 'FINALLY\nok so you will not believe what happened at school'], how: ['surviving. barely. you?', 'tired. stayed up till 3 watching people fall off things'], who: ['its sam?? did you lose your phone again'],
       hint: [txHint()], tease: [TEASE_SAM[nxt] || 'nothing yet. suspiciously quiet'], wyd: [night ? 'lying in bed scrolling flock. someone posted their ₹600 prime again lmao' : 'pretending to study. you?'], where: ['home. obviously. its ' + (night ? 'late' : 'too hot to go out')],
       food: ['the momo place near the metro reopened. we HAVE to go', 'i just had cereal for dinner. no regrets'], love: ['ew. ily too i guess'], thanks: ['you owe me chai'], sorry: ['youre fine lol'], bye: ['later', 'gn dont do anything stupid'],
-      cops: [heat ? 'bro why are you on mg road watch AGAIN 😭' : 'you get arrested and i am NOT bailing you out. ok maybe once'], lore: [flood ? 'were on the roof w the neighbours. someone brought a guitar. help' : n >= 3 ? 'everyone at school is scared of the flower guys. my cousin says reyes is in on it' : 'the meteor thing is insane. theres an island now?? since when do we get islands'],
+      cops: [heat ? 'bro why are you on mg road watch AGAIN 😭' : crimTier() >= 3 ? 'ur on the bulletin. my mum asked if we are still friends. i said no (we are)' : crimTier() >= 2 ? 'people at school are saying stuff about you. lay low for a bit??' : 'you get arrested and i am NOT bailing you out. ok maybe once'], lore: [flood ? 'were on the roof w the neighbours. someone brought a guitar. help' : n >= 3 ? 'everyone at school is scared of the flower guys. my cousin says reyes is in on it' : 'the meteor thing is insane. theres an island now?? since when do we get islands'],
       fun: ['why did the auto driver go to therapy. too many issues with his meter', 'go on flock theres a guy fighting a pigeon live'], rude: ['wow ok', 'say less 😐'], home: ['text when ur back'], weather: ['its ' + (night ? 'freezing' : 'boiling') + ' why do we live here'],
       q: ['no idea tbh', 'ask ur mum lol', 'thats a ' + nm + ' question'], any: ['lol', 'fr', 'wait what', 'ok but same', 'facts']
     }[I] || ['lol']);
@@ -10064,7 +10064,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
         who: ['I’m Rayan’s character, here to welcome you to his site. I’m not Rayan. Technically the better-looking one.'],
         hint: [hint], tease: ['No spoilers. I don’t even know what’s in the next room.'], wyd: [RUF.on ? 'Following you. It’s my whole thing.' : 'Standing very still on the shelf. It’s harder than it looks.'],
         where: [there + '.'], food: ['I don’t eat. I do stare at the fridge in the city sometimes.'], love: ['❤️ Right back at you.'], thanks: ['Any time. I don’t go anywhere anyway.'],
-        sorry: ['All good.'], bye: ['Bye! I’ll be on the shelf. Or behind you.'], cops: ['I’m a cube. I can’t bail you out. Pay at the green button.'],
+        sorry: ['All good.'], bye: ['Bye! I’ll be on the shelf. Or behind you.'], cops: [crimTier() >= 2 ? 'People step away from us in the street now. If you stay out of trouble for a while, they forget. I checked.' : 'I can’t bail you out. Pay at the green button.'],
         lore: [n ? 'Ask the unknown number. They know more than me. They know more than everyone.' : '?'],
         fun: ['Why don’t I ever get lost? I always know which block I’m on.', 'Knock knock. Who’s there? A cube. A cube who? A cube-ious visitor. Sorry.', 'I tried to sit on the beanbag. It’s round. I am not. It went fine actually.', 'My skin was made from Rayan’s photo. If I look tired, blame the photo.'],
         rude: ['Rude. I’m telling Rayan.'], home: ['I’ll be by the door. Well, near it.'], weather: ['It’s always the same weather on the shelf.'],
@@ -10299,7 +10299,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       + `<div class="phhours">${[0, 1, 2, 3, 4, 5].map(i => { const x = (Math.floor(h) + i * 2) % 24; return `<span><small>${i ? String(x).padStart(2, '0') : 'Now'}</small><b>${x >= 6 && x < 18 ? cond[0] : '🌙'}</b>${temp(x)}°</span>`; }).join('')}</div>`;
   }
   // the home screen
-  const APPS = [['msgs', 'Messages', '💬', '#34C759'], ['feed', 'Flock', '🐦', '#1D9BF0'], ['map', 'Maps', '🗺', '#E8B82E'], ['season', 'Season', '☄', '#FF7A2A'], ['camera', 'Camera', '📷', '#5A5E68'], ['weather', 'Weather', '⛅', '#3C8CE0'], ['bank', 'Bank', '₹', '#0B6E4F'], ['homes', 'Homes', '🏠', '#C8862E'], ['explore', 'Explore', '🧭', '#8C7BFF'], ['photos', 'Photos', '🖼', '#FF9F40'], ['calendar', 'Calendar', '📅', '#FF3B30'], ['notes', 'Notes', '📝', '#D9A42E'], ['settings', 'Settings', '⚙', '#6A6E78'], ['jobs', 'Jobs', '💼', '#6B3FA0'], ['upg', 'Upgrades', '⬆', '#1F7A45'], ['contacts', 'Contacts', '👥', '#8A8F99'], ['rayan', 'Rayan', 'R', '#16181D'], ['story', 'Story', '📖', '#B8862E']];
+  const APPS = [['msgs', 'Messages', '💬', '#34C759'], ['feed', 'Flock', '🐦', '#1D9BF0'], ['map', 'Maps', '🗺', '#E8B82E'], ['season', 'Season', '☄', '#FF7A2A'], ['camera', 'Camera', '📷', '#5A5E68'], ['weather', 'Weather', '⛅', '#3C8CE0'], ['bank', 'Bank', '₹', '#0B6E4F'], ['homes', 'Homes', '🏠', '#C8862E'], ['explore', 'Explore', '🧭', '#8C7BFF'], ['photos', 'Photos', '🖼', '#FF9F40'], ['calendar', 'Calendar', '📅', '#FF3B30'], ['notes', 'Notes', '📝', '#D9A42E'], ['settings', 'Settings', '⚙', '#6A6E78'], ['record', 'Record', '🚨', '#B8202A'], ['jobs', 'Jobs', '💼', '#6B3FA0'], ['upg', 'Upgrades', '⬆', '#1F7A45'], ['contacts', 'Contacts', '👥', '#8A8F99'], ['rayan', 'Rayan', 'R', '#16181D'], ['story', 'Story', '📖', '#B8862E']];
   function phHomeScreen(B){
     const h = cityHour(), d = new Date(), stOn = storyStarted(), un = phUnreadAll(), apps = APPS.filter(([k]) => k !== 'story' || stOn);
     B.innerHTML = `<div class="phlock"><b>${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}</b><small>${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</small></div>`
@@ -10316,6 +10316,11 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   const tog = (k, on) => `<button type="button" class="phtog${on ? ' on' : ''}" data-tog="${k}" aria-pressed="${!!on}"><i></i></button>`;
   function phMoreApps(t, B){
     if (t === 'explore') return phExplore(B);
+    if (t === 'record') { const k = crimTier(), T = CRIM_T[k], nx = CRIM_T[k + 1], lo = T[0], hi = nx ? nx[0] : 60, pct = Math.round(clamp((CRIM.p - lo) / (hi - lo), 0, 1) * 100), col = ['#1F7A45', '#D9A42E', '#E0702A', '#C8202E'][k];
+      B.innerHTML = `<div class="phcard"><b>Your profile</b><div class="phset"><span>${T[1]}<small>${T[2]}</small></span><em style="color:${col}">${'●'.repeat(k + 1)}${'○'.repeat(3 - k)}</em></div><div class="phbar" role="img" aria-label="${Math.round(CRIM.p)} points${nx ? ', ' + nx[1] + ' at ' + nx[0] : ''}"><i style="width:${Math.max(2, pct)}%;background:${col}"></i></div><small>${Math.round(CRIM.p)} points${nx ? ` · ${nx[1]} at ${nx[0]}` : ' · as bad as it gets'}. It fades by a point every two and a half minutes without trouble, and by two an hour while you’re away.</small></div>`
+        + `<div class="phcard"><b>Right now</b><div class="phset"><span>Police<small>${HEAT.lv ? 'Wanted' : 'Not looking for you'}</small></span><em>${'★'.repeat(HEAT.lv) || '—'}</em></div><div class="phset"><span>Jail record<small>Bail clears it. At 3 an arrest means a cell.</small></span><em>${JAIL.rec}</em></div><div class="phset"><span>Bail would cost<small>More the worse your profile is</small></span><em>${inr(bailCost())}</em></div></div>`
+        + `<div class="phcard"><b>What changes</b>${CRIM_T.slice(1).map((q, i) => `<div class="phset"><span>${q[1]} · ${q[0]}+<small>${q[2]}</small></span><em>${k >= i + 1 ? '✓' : ''}</em></div>`).join('')}</div>`
+        + `<div class="phcard"><b>Recent</b>${CRIM.log.length ? CRIM.log.map(e => `<div class="phset"><span>${esc(e.w)}<small>${ago(e.t) === 'now' ? 'just now' : ago(e.t) + ' ago'}</small></span><em>+${e.n}</em></div>`).join('') : '<small>Nothing on file.</small>'}</div>`; return true; }
     if (t === 'lock') { const h = cityHour(), d = new Date(), un = phUnreadAll(), nf = (() => { try { return fkUnseen(); } catch (e) { return 0; } })();
       B.innerHTML = `<div class="phlockscr"><small>${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</small><b>${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}</b>${un ? `<div class="phnote">💬 ${un} new message${un > 1 ? 's' : ''}</div>` : ''}${nf ? `<div class="phnote">🐦 ${nf} new on Flock</div>` : ''}${PHX.set.dnd ? '<div class="phnote">🌙 Do Not Disturb is on</div>' : ''}<button type="button" class="phunlock" data-unlock>Tap to unlock</button></div>`;
       B.querySelector('[data-unlock]').onclick = () => { tone(1320, .04, 'sine', .02); phShow('home'); }; return true; }
@@ -12879,7 +12884,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const svcBox = document.createElement('div'); svcBox.className = 'game'; svcBox.setAttribute('role', 'dialog'); svcBox.innerHTML = '<div class="gbox svcbox"></div>'; document.body.appendChild(svcBox);
   function svcOpen(kind){
     const M = kind.startsWith('home:') ? homeMenu(kind.slice(5)) : kind.startsWith('bus:') ? busMenu(+kind.slice(4)) : kind === 'atm' ? atmMenu() : MENUS[kind]; if (!M) return; if (document.pointerLockElement) document.exitPointerLock();
-    const draw = () => { const L = M.items(); svcBox.querySelector('.gbox').innerHTML = `<div class="ghead"><h2 class="display">${esc(M.title)}</h2><button class="close" type="button" data-sv="x" aria-label="Close">✕</button></div><p class="psub">${esc(M.sub)} You have <b>${bal()}</b>.</p>`
+    const draw = () => { const mul = crimMult(kind), no = kind === 'guns' && crimTier() >= 3, cl = crimShopLine(kind), L = M.items().map(it => Object.assign({}, it, it.p && mul !== 1 ? { p: Math.round(it.p * mul / 10) * 10 } : {}, no && !it.own ? { tag: 'Refused' } : {})); svcBox.querySelector('.gbox').innerHTML = `<div class="ghead"><h2 class="display">${esc(M.title)}</h2><button class="close" type="button" data-sv="x" aria-label="Close">✕</button></div><p class="psub">${esc(M.sub)} You have <b>${bal()}</b>.</p>${cl ? `<p class="gmsg">${esc(cl)}</p>` : ''}`
       + L.map((it, i) => `<div class="prow"><b>${esc(it.n)}<br><small>${esc(it.d)}</small></b><button class="btn" type="button" data-sv="${i}" ${it.own || it.tag ? 'disabled' : ''}>${it.tag || (it.own ? 'Owned' : it.p ? inr(it.p) : 'Free')}</button></div>`).join('')
       + (kind === 'bar' && DRUNK.l > .3 ? `<p class="gmsg">${DRUNK.l >= 4.5 ? 'The bartender slides you a glass of water instead.' : DRUNK.l >= 3 ? 'You’re properly drunk.' : DRUNK.l >= 1.5 ? 'You’re tipsy.' : 'You feel a little warm.'}</p>` : ''); svcBox._L = L; };
     svcBox._M = M; svcBox._draw = draw; draw(); svcBox.classList.add('on');
@@ -14163,7 +14168,48 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const JAIL = { rec: 0, until: 0, at: null, built: false, el: null, decay: 0, stage: 0, bar: 0, look: 0, lt: 6, keys: false, inT: 0 };
   try { JAIL.rec = Math.max(0, Math.min(20, +localStorage.getItem('ru-record') || 0)); } catch (e) {}
   const jailSave = () => { try { localStorage.setItem('ru-record', String(JAIL.rec)); } catch (e) {} };
-  function jailRec(n){ JAIL.rec = Math.min(20, JAIL.rec + n); JAIL.decay = 0; jailSave(); if (JAIL.rec >= 5 && !JAIL.told) { JAIL.told = true; say('You’re building a record. Keep this up and the police won’t just let you go.', 3600); } }
+  function jailRec(n){ JAIL.rec = Math.min(20, JAIL.rec + n); JAIL.decay = 0; jailSave(); crimAdd(n, n >= 2 ? 'A knockout in the street' : 'Hit someone in the street'); if (JAIL.rec >= 5 && !JAIL.told) { JAIL.told = true; say('You’re building a record. Keep this up and the police won’t just let you go.', 3600); } }
+  // ---------- your criminal profile: what the city remembers about you ----------
+  // Separate from the jail record (JAIL.rec, which bail wipes): this is the city's memory. Offences add points (a punch 1, a knockout 2,
+  // every police star 1, an arrest 3, a breakout 5, bail 1), and it fades by a point every 150 seconds without trouble, and by two
+  // points an hour while you're away. Four tiers: Clean, Known to the police, Troublemaker, Notorious. Pedestrians (crimGreet, crimFlee),
+  // shop counters (crimPrice, svcOpen), the police (heatAdd, heatStep, bail) and your contacts (crimRise, txReply) all react to the tier,
+  // and the phone's Record app shows it. Saved as ru-profile.
+  const CRIM_T = [[0, 'Clean', 'Nobody looks twice at you.'], [4, 'Known to the police', 'Patrols slow down when they pass you. Bail costs more.'], [12, 'Troublemaker', 'People cross the road, shops charge you extra and the police find you faster.'], [25, 'Notorious', 'People run, Ironside Arms won’t serve you, and the police come in force.']];
+  const CRIM = { p: 0, ts: Date.now(), log: [], hi: 0, calm: 0, pat: 0 };
+  try { const o = JSON.parse(localStorage.getItem('ru-profile') || 'null'); if (o && typeof o === 'object') { CRIM.p = clamp(+o.p || 0, 0, 60); CRIM.log = Array.isArray(o.log) ? o.log.slice(0, 12) : []; CRIM.hi = clamp(+o.hi || 0, 0, 3);
+    const away = Math.max(0, Date.now() - (+o.ts || Date.now())) / 36e5; CRIM.p = Math.max(0, CRIM.p - Math.floor(away * 2)); } } catch (e) {}
+  function crimSave(){ CRIM.ts = Date.now(); try { localStorage.setItem('ru-profile', JSON.stringify({ p: Math.round(CRIM.p * 10) / 10, ts: CRIM.ts, log: CRIM.log, hi: CRIM.hi })); } catch (e) {} }
+  const crimTier = () => CRIM.p >= 25 ? 3 : CRIM.p >= 12 ? 2 : CRIM.p >= 4 ? 1 : 0;
+  CRIM.hi = Math.min(CRIM.hi, crimTier());
+  function crimAdd(n, what){ if (!(n > 0)) return; const was = crimTier(); CRIM.p = Math.min(60, CRIM.p + n); CRIM.calm = 0; CRIM.log.unshift({ t: Date.now(), w: String(what || 'Trouble').slice(0, 80), n }); CRIM.log.length = Math.min(CRIM.log.length, 12); const now = crimTier(); if (now > was) crimRise(now); crimSave(); }
+  // the city notices: a line, a text and (at the top) the Bulletin
+  function crimRise(t){
+    tone(330, .2, 'triangle', .04, 240); const T = CRIM_T[t];
+    setTimeout(() => say(`Your profile: ${T[1]}. ${T[2]}`, 4200), 1200);
+    if (t <= CRIM.hi) return; CRIM.hi = t;
+    try {
+      if (t === 1) phMsg('sam', 'bro my uncle at the station said your name came up?? what did you DO');
+      if (t === 2) { phMsg('amma', 'Aunty from downstairs says people are talking about you. Whatever it is, stop it. Come home and eat something.'); phMsg('blk', 'People keep stepping away from you. I’m still here. Maybe walk, don’t punch?'); }
+      if (t === 3) { phPost('bulletin', 'Bangalore Bulletin', 'Police are asking the public to report sightings of a young person behind a string of street fights in the city. Officers say there is no need for alarm.'); phMsg('amma', 'You are on the NEWS. Everyone in the building has seen it. I am not angry. I am very, very disappointed.'); }
+    } catch (e) {}
+  }
+  // fading: a point every 150 seconds of real time without trouble (not while wanted or in a cell)
+  function crimStep(dt, now){
+    if (CRIM.p <= 0) return; if (HEAT.lv > 0 || JAIL.until) { CRIM.calm = 0; return; }
+    const was = crimTier(); if ((CRIM.calm += dt) >= 150) { CRIM.calm = 0; CRIM.p = Math.max(0, CRIM.p - 1); crimSave(); if (crimTier() < was) setTimeout(() => say(`Things have quietened down. Your profile: ${CRIM_T[crimTier()][1]}.`, 3200), 400); }
+    // known to the police: now and then a patrol car slows beside you on foot
+    if (was >= 1 && inWorld && zone === 'blr' && !BL.lvl && !DRV.on && !EV && !A && !HEAT.lv && now > CRIM.pat) { if (!CRIM.pat) { CRIM.pat = now + 9e4; return; } CRIM.pat = now + (was >= 3 ? 12e4 : was >= 2 ? 18e4 : 3e5) * (.8 + Math.random() * .4);
+      say(pickA(was >= 3 ? ['A police car pulls up level with you. The officer says your name into the radio, slowly, and doesn’t drive off until you look away.', 'Two constables at the corner stop talking when you walk past.'] : was >= 2 ? ['A patrol car slows right down as it passes. The officer writes something down.', 'Someone at the bus stop takes a photo of you. Probably nothing.'] : ['A patrol car slows as it passes. The officer gives you a long look, then drives on.']), 4200); tone(760, .3, 'sine', .012, 980); }
+  }
+  // what pedestrians say when they recognise you, and whether they'd rather leave
+  const PSAY_CRIM = { 1: ['Hmm.', 'Have I seen you somewhere?', 'Wasn’t that you, the other day?'], 2: ['Is that the one…?', 'Keep walking, keep walking.', 'Don’t look at them.', 'I saw you on the Bulletin.', 'Hold my bag closer, yaar.'], 3: ['It’s them! From the news!', 'Somebody call the police!', 'Please, I don’t want trouble.', 'Go, go, go!'] };
+  const crimGreet = () => { const t = crimTier(); return t && Math.random() < [0, .35, .8, 1][t] ? pickA(PSAY_CRIM[t]) : null; };
+  const crimFlee = () => { const t = crimTier(); return t >= 3 ? Math.random() < .5 : t >= 2 ? Math.random() < .15 : false; };
+  // shop counters: extra on the price, and a word from behind the counter (homes, buses, ATMs and machines don't care)
+  const CRIM_SHOP = ['guns', 'bar', 'resto', 'tech'];
+  const crimMult = kind => CRIM_SHOP.includes(kind) ? [1, 1, 1.2, 1.4][crimTier()] : 1;
+  const crimShopLine = kind => { if (!CRIM_SHOP.includes(kind)) return ''; const t = crimTier(); if (kind === 'guns' && t >= 3) return 'The owner keeps one hand under the counter. “Not to you. Not with your name in the paper.”'; return t >= 2 ? `The person behind the counter recognises you. Everything’s ${t >= 3 ? '40' : '20'}% dearer for you today.` : t === 1 ? 'The person behind the counter glances at you, then at the phone by the till.' : ''; };
   const JX = 760, JZ = 760, JYL = -40, J_CELL = [JX - 1.85, JX + 1.85, JZ - 3.9, JZ - .65], J_HALL = [JX - 5.6, JX + 5.6, JZ + .05, JZ + 4.1], J_GAP = [JX + .98, JX + 1.5, JZ - .75, JZ + .15];
   const J_KEYS = [JX + 2.9, JZ + 2.25], J_DOOR = [JX - 5.3, JZ + 2.4];
   function jailBuild(){
@@ -14205,16 +14251,16 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function jailReset(){ JAIL.stage = 0; JAIL.bar = 0; if (JAIL.loose) { JAIL.loose.rotation.set(0, 0, 0); JAIL.loose.position.y = 1.6; } if (LVL.jail) LVL.jail.rects = [J_CELL, J_HALL]; }
   function jailCaught(why){ say(why, 3200); tone(220, .4, 'sawtooth', .05, 110); fade(() => { const [lx, lz] = toLocal(JX, JZ - 2.4); pos.x = lx; pos.z = lz; yaw = Math.PI; jailReset(); if (JAIL.keys) { JAIL.keys = false; JAIL.keyM.visible = true; } JAIL.look = 0; JAIL.lt = 7; }, '#000000'); }
   // bail: pay and walk out now, record and heat cleared
-  const bailCost = () => 500 + 200 * Math.min(10, JAIL.rec);
+  const bailCost = () => 500 + 200 * Math.min(10, JAIL.rec) + 150 * crimTier();
   function payBail(){
-    if (!JAIL.until) return; const c = bailCost(); if (!cashSpend(c, 'Bail')) return;
+    if (!JAIL.until) return; const c = bailCost(); if (!cashSpend(c, 'Bail')) return; crimAdd(1, 'Paid bail');
     const at = JAIL.at || [0, 0]; JAIL.until = 0; JAIL.act = null; JAIL.rec = 0; jailSave(); if (JAIL.btn) JAIL.btn.hidden = true; if (JAIL.bail) JAIL.bail.hidden = true; if (JAIL.el) JAIL.el.hidden = true;
     lvGo({ to: null, at, yaw: 0, fade: true, msg: 'The desk sergeant counts the notes twice. “Go on. Don’t let me see you again.”' });
     setTimeout(() => { if (JAIL.g) JAIL.g.visible = false; HEAT.lv = 0; try { phMsg('amma', 'The police station called me. BAIL?? Come home. Now.'); } catch (e) {} }, 1400);
   }
   function jailOut(){
     const at = JAIL.at || [0, 0]; JAIL.until = 0; JAIL.act = null; if (JAIL.btn) JAIL.btn.hidden = true; if (JAIL.el) JAIL.el.hidden = true;
-    lvGo({ to: null, at, yaw: 0, fade: true, msg: 'You walk out into the street like you own it. Then you hear the sirens.' });
+    lvGo({ to: null, at, yaw: 0, fade: true, msg: 'You walk out into the street like you own it. Then you hear the sirens.' }); crimAdd(5, 'Broke out of a cell');
     setTimeout(() => { if (JAIL.g) JAIL.g.visible = false; HEAT.lv = Math.max(HEAT.lv, 3); HEAT.cool = 0; say('You escaped custody. Every police car in the city is looking for you.', 4200); }, 1400);
   }
   function jailStep(now, dt){
@@ -14296,7 +14342,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       let dpx = p.x - cx, dpz = p.z - cz, dp = Math.hypot(dpx, dpz);
       if (ground && dp < 1.5 && p.mode !== 'vendor' && p.mode !== 'chat' && p.mode !== 'down') { const k2 = (1.5 - dp) / (dp || 1); p.x += dpx * k2; p.z += dpz * k2; dpx = p.x - cx; dpz = p.z - cz; dp = 1.5; }
       // you: they say hello, get out of your way, and jump clear of your car
-      if (ground && !DRV.on && dp < 2.3 && now > p.cool && (p.mode === 'walk' || p.mode === 'idle' || p.mode === 'wait')) { p.back = p.mode; p.backT = p.t; p.mode = 'look'; p.t = 2.6; p.cool = now + 30000; pedSay(p, greet(p)); }
+      if (ground && !DRV.on && dp < 2.3 && now > p.cool && (p.mode === 'walk' || p.mode === 'idle' || p.mode === 'wait')) { if (crimFlee()) { p.mode = 'flee'; p.t = 3 + Math.random() * 2; p.cool = now + 30000; pedSay(p, pickA(PSAY_CRIM[3])); } else { p.back = p.mode; p.backT = p.t; p.mode = 'look'; p.t = 2.6; p.cool = now + 30000; pedSay(p, crimGreet() || greet(p)); } }
       if (ground && !DRV.on && dp < .7 && p.mode !== 'vendor' && p.mode !== 'down' && p.mode !== 'flee') { p.lo = clamp(p.lo + (Math.sign(-(dpx * Math.cos(p.h) - dpz * Math.sin(p.h))) || 1) * dt * 1.5, -1.3, 1.3); if (now > p.cool2) { p.cool2 = now + 9000; pedSay(p, pickA(PSAY.bump)); } }
       if (car && p.mode !== 'vendor' && Math.hypot(p.x - car.x, p.z - car.z) < 6.5) { const fx = Math.sin(car.h), fz = Math.cos(car.h), rx = p.x - car.x, rz = p.z - car.z; if (rx * fx + rz * fz > -1) { p.dside = Math.sign(rx * fz - rz * fx) || 1; if (Math.hypot(p.x - car.x, p.z - car.z) < 2.4 && Math.abs(DRV.spd) > 8) heatAdd(1, 'You nearly ran someone over!'); if (p.mode !== 'dodge') { p.back = p.mode === 'look' ? 'walk' : p.mode; p.backT = p.t; p.mode = 'dodge'; p.t = .9; if (now > p.cool2) { p.cool2 = now + 6000; pedSay(p, pickA(PSAY.car)); } } } }
       if (p.mode === 'walk') {
@@ -15831,6 +15877,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function poolCam(now){ const dt = Math.min(.05, (now - (poolLast || now)) / 1000); poolLast = now; poolStep(dt, now); const want = SWIM.on ? (SWIM.under ? 2.65 : 1.32) : 0; SWIM.dy += (want - SWIM.dy) * Math.min(1, dt * (want > SWIM.dy ? 6 : 4)); if (SWIM.dy > .01) camera.position.y -= SWIM.dy - (SWIM.on && !SWIM.under ? Math.sin(now / 600) * .03 : 0); }
   function littleStep(dt, now){
     try { svcStep(); drunkStep(dt, now); } catch (e) {}
+    try { crimStep(dt, now); } catch (e) {}
     try { paper2Step(now); } catch (e) {}
     try { roomXStep(dt, now); } catch (e) { console.error(e); }
     try { cityLifeStep(dt); } catch (e) { console.error(e); }
