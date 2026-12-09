@@ -8998,6 +8998,13 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   }
   const camRay = new THREE.Raycaster(), tv1 = V(0, 0, 0), tv2 = V(0, 0, 0), tv3 = V(0, 0, 0);
   // the camera pulls back behind your shoulder (and stops short of walls)
+  // what stops it: anything solid and opaque. Out in the world that includes meshes marked unclickable (most of the city and the
+  // levels are), but not people, the pet, Rayan's character, beams, glass or anything marked userData.noCam. In the bedroom the old
+  // rule stays (unclickable things, like the painted backdrops, don't stop it).
+  function camSolid(o){ if (o.userData.noCam) return false; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && (m.depthWrite === false || m.transparent && m.opacity < .6)) return false;
+    if (typeof PED !== 'undefined' && PED.ims && o.isInstancedMesh && Object.values(PED.ims).includes(o)) return false;
+    for (let q = o; q; q = q.parent) { const u = q.userData; if (u.lids != null || u.egg === 'rufig' || u.egg === 'petpat' || u.noCam) return false; }
+    return inWorld ? true : !o.userData.noPick; }
   function camStep(){
     const third = entered && tpv && !mirror;
     viewG.visible = !(third || mirror) && !document.body.classList.contains('cine') && !(EV && (EV.intro || EV.cx && EV.cx.gal && (EV.cx.gal.phase === 'eat' || EV.cx.gal.phase === 'fall') || EV.st && (EV.st.lp || EV.st.dz || EV.st.fin || EV.st.cin)));
@@ -9011,8 +9018,12 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     const dir = target.clone().sub(eye), len = dir.length(); dir.normalize();
     camRay.set(eye, dir); camRay.far = len; camRay.camera = camera;
     const skip = new Set([me && me.g, fightG, viewG]);
-    const hit = sc && camRay.intersectObjects(sc.children.filter(o => !skip.has(o) && o.visible && !o.userData.mp && !(o.isPoints || o.isSprite || o.isLine)), true).find(h => h.object.visible && !h.object.isSprite && !h.object.isPoints && !h.object.isLine && !h.object.userData.noPick);
-    camera.position.copy(eye).addScaledVector(dir, hit ? Math.max(.35, hit.distance - .2) : len);
+    const hit = sc && camRay.intersectObjects(sc.children.filter(o => !skip.has(o) && o.visible && !o.userData.mp && !(o.isPoints || o.isSprite || o.isLine)), true).find(h => h.object.visible && !h.object.isSprite && !h.object.isPoints && !h.object.isLine && camSolid(h.object));
+    let d0 = hit ? hit.distance : len;
+    // Bangalore's streets: walls are one-sided and plenty of them are marked unclickable, so also stop at the first collision rect on the way
+    if (inWorld && zone === 'blr' && !BL.lvl && BL.grid) { const n = Math.ceil(d0 / .25); for (let k = 1; k <= n; k++) { const t = k * d0 / n, px = eye.x + dir.x * t, py = eye.y + dir.y * t, pz = eye.z + dir.z * t, [mx, mz] = toMap(px, pz), cell = BL.grid.get(Math.floor(mx / 16) + ',' + Math.floor(mz / 16));
+      if (cell && cell.some(b => mx > b.x0 - .15 && mx < b.x1 + .15 && mz > b.z0 - .15 && mz < b.z1 + .15) && py < Math.max(2.8, bTop(mx, mz), inBoxR(mx, mz, [HOUSE.x0, HOUSE.x1, HOUSE.z0, HOUSE.z1]) ? 31 : 0) + .2) { d0 = Math.min(d0, t); break; } } }
+    camera.position.copy(eye).addScaledVector(dir, d0 < len ? Math.max(.35, d0 - .2) : len);
     if (mirror) camera.lookAt(pos.x, pos.y - .5, pos.z);
     camera.updateMatrixWorld();
   }
@@ -10567,10 +10578,12 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     MET.built = true; const used = [];
     MET_AT.forEach(([tx, tz], i) => { const n = PED.nodes.filter(n => !used.includes(n) && !Object.values(DIST).some(q => Math.hypot(q.x - n.x, q.z - n.z) < 20) && !inTowerZone(n.x, n.z, 8)).sort((a, b) => Math.hypot(a.x - tx, a.z - tz) - Math.hypot(b.x - tx, b.z - tz))[0]; if (!n) return; used.push(n);
       const zEdge = true, x = n.x + (n.e.some(e => !e.cross && Math.abs(e.poly[1][0] - n.x) < .1) ? 0 : 0), z = n.z, g = new THREE.Group(); g.position.set(x, 0, z); BL.mapG.add(g);
-      const post = new THREE.Mesh(new THREE.BoxGeometry(.3, 3.2, .3), mat(0x2A2D33, { metalness: .5 })); post.position.set(n.sx * .9, 1.6, n.sz * .9); g.add(post);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(.3, 3.2, .3), mat(0x2A2D33, { metalness: .5 })); post.position.set(n.sx * .9, 1.6, n.sz * .9); g.add(post); blrBox(x + n.sx * .9 - .1, x + n.sx * .9 + .1, z + n.sz * .9 - .1, z + n.sz * .9 + .1);
       const sg = new THREE.Mesh(new THREE.BoxGeometry(.9, .9, .12), new THREE.MeshStandardMaterial({ map: tex(128, 128, (c, w, h) => { c.fillStyle = '#1F9A4A'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = `900 90px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('M', w / 2, h / 2 + 6); }), emissive: 0xFFFFFF, emissiveIntensity: .35 })); sg.position.set(n.sx * .9, 3.4, n.sz * .9); g.add(sg); sg.material.emissiveMap = sg.material.map;
       const hole = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ color: 0x0A0B0E })); hole.rotation.x = -Math.PI / 2; hole.position.y = .03; g.add(hole);
       [[-.68, 0], [.68, 0], [0, -.68]].forEach(([dx, dz]) => { const r = new THREE.Mesh(new THREE.BoxGeometry(dz ? 1.36 : .05, .9, dx ? 1.36 : .05), mat(0x1F9A4A, { metalness: .4 })); r.position.set(dx, .45, dz); g.add(r); });
+      // the railings are solid on their three sides (thin rects; blrBox pads them), so the stairs are only reached from the open side
+      blrBox(x - .7, x - .66, z - .7, z + .3); blrBox(x + .66, x + .7, z - .7, z + .3); blrBox(x - .7, x + .7, z - .7, z - .66);
       const lbl = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, map: tex(512, 96, (c, w, h) => { c.fillStyle = 'rgba(31,154,74,.92)'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = `800 48px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(MET_NAMES[i] + ' Metro', w / 2, h / 2 + 3); }) })); lbl.scale.set(3.4, .64, 1); lbl.position.set(n.sx * .9, 4.3, n.sz * .9); g.add(lbl);
       g.traverse(o => o.userData.noPick = true); MET.st.push({ i, name: MET_NAMES[i], x, z, n }); });
   }
@@ -10996,7 +11009,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     const lamp = (x, z, col = 0xFFC080, i = 1.1, d = 30) => { const l = new THREE.PointLight(col, i, d, 2); l.position.set(x, 7, z); g.add(l); };
     // home: your house, its front door and a light over the porch
     box(HOUSE.x1 - HOUSE.x0, 3, HOUSE.z1 - HOUSE.z0, mat(0xCFC6B6, { roughness: 1 }), (HOUSE.x0 + HOUSE.x1) / 2, 1.5, (HOUSE.z0 + HOUSE.z1) / 2, g);
-    box(HOUSE.x1 - HOUSE.x0, 28, HOUSE.z1 - HOUSE.z0, winM[1], (HOUSE.x0 + HOUSE.x1) / 2, 17, (HOUSE.z0 + HOUSE.z1) / 2, g);  // your tower: the roof is up top, 31 m above the street (no collision box, so the home fight area stays open)
+    box(HOUSE.x1 - HOUSE.x0, 28, HOUSE.z1 - HOUSE.z0, winM[1], (HOUSE.x0 + HOUSE.x1) / 2, 17, (HOUSE.z0 + HOUSE.z1) / 2, g);  // your tower: the roof is up top, 31 m above the street
+    blrBox(HOUSE.x0, HOUSE.x1, HOUSE.z0, HOUSE.z1);   // solid (the old street-boss arena that needed it open is gone); the HOME door's trigger is 1.3 m out, past the padding
     box(1.6, 2.4, .12, glowM(0xFFC98A, { emissiveIntensity: .7 }), HOUSE.door[0], 1.2, HOUSE.z1 + .06, g); box(4, .2, 2, mat(0x8A8F99), HOUSE.door[0], 2.8, HOUSE.z1 + 1, g); lamp(HOUSE.door[0], HOUSE.z1 + 3, 0xFFD6A0, 1.2, 16);
     for (let i = 0; i < 9; i++) box(.9, .08, .5, mat(0x5A5E68, { metalness: .6 }), HOUSE.x1 + .5, 1 + i * .95, -16 - (i % 2) * .6, g);
     signAt('HOME', '#FFC93C', HOUSE.door[0], 4, HOUSE.z1 + .3, 5);
@@ -13317,7 +13331,10 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       if (k === 'poster') { Q.push(B3(.14, 2.6, .14, 0x3A3D44, 0, 1.3, 0)); const d = new THREE.Mesh(new THREE.PlaneGeometry(.45, .6), new THREE.MeshBasicMaterial({ map: tex(90, 120, (c, w, h) => { c.fillStyle = '#FFF6D8'; c.fillRect(0, 0, w, h); c.fillStyle = '#C0271C'; c.font = '900 18px sans-serif'; c.fillText('LOST', 22, 22); c.fillStyle = '#8A5A2A'; c.fillRect(25, 35, 40, 30); c.fillStyle = '#16181D'; c.font = '700 11px sans-serif'; c.fillText('BUNTY', 26, 85); }) })); d.position.set(0, 1.5, .08); g.add(d); }
       if (k === 'bike') { Q.push(B3(1.4, .08, .08, 0x1E5AA8, 0, .3, 0, 0, 0, 0)); const wh = EXP.wheel = new THREE.Mesh(new THREE.TorusGeometry(.32, .04, 6, 16), mat(0x16181D)); wh.position.set(.65, .33, 0); g.add(wh); const w2 = new THREE.Mesh(new THREE.TorusGeometry(.32, .04, 6, 16), mat(0x16181D)); w2.rotation.x = Math.PI / 2; w2.position.set(-.65, .05, 0); g.add(w2); Q.push(B3(.5, .3, .4, 0xC8102E, -.5, .25, 0)); }
       if (k === 'tab') Q.push(C3(.25, .45, 0x6A4E3A, 0, .22, 0, 10), B3(.22, .03, .3, 0xF4F1E8, 0, .47, 0));
-      if (Q.length) decor(Q, g); const gl = new THREE.Sprite(glintM.clone()); gl.scale.set(1.2, 1.2, 1); gl.position.y = 1.6; g.add(gl);
+      if (Q.length) decor(Q, g);
+      // the solid ones get a footprint (you find them from 2.4 m, well outside it)
+      const SO = { phone: [.45, .35], frost: [.9, .25], lamp: [.07, .07], crate: [.6, .45], paper: [.45, .25], drawing: [.8, .05], poster: [.07, .07], bike: [.7, .1], tab: [.25, .25] }[k]; if (SO) blrBox(at[0] - SO[0], at[0] + SO[0], at[1] - SO[1], at[1] + SO[1]);
+      const gl = new THREE.Sprite(glintM.clone()); gl.scale.set(1.2, 1.2, 1); gl.position.y = 1.6; g.add(gl);
       g.traverse(o => o.userData.noPick = true); EXP.curios.push({ cu, at, g, gl }); if (EXP.found.includes(cu.id)) curioDone(EXP.curios[EXP.curios.length - 1], true); });
     // the side quests: the person who asks, and each step's thing to find (only the current one is out)
     XQUESTS.forEach((Q, qi) => { const g0 = expPick(C, Q.at, used); if (!g0) return; const steps = Q.steps.map(s => { const p = expPick(C, [s[0], s[1]], used); return p ? { at: p, t: s[2] } : null; }).filter(Boolean); if (steps.length !== Q.steps.length) return;
@@ -13641,7 +13658,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     signPlane('GARAGE', null, '#16181D', '#FFC93C', 2.2, .5, sg, 0, 3.4, .14);
     // what's parked here
     GAR.cars = GL.map(([type, col, name, x, z, h]) => { const v = makeVehicle(type, col || undefined, BLC.carG); Object.assign(v, { x, z, y: GRY, h, name, parked: true, fx: Math.sin(h), fz: Math.cos(h), bay: [x, z, h], gar: 1 }); v.g.position.set(x, GRY, z); v.g.rotation.y = h; BLC.parked.push(v); return v; });
-    LV.entries.push({ x: GAR.door[0], z: GAR.door[1], r: 1.6, to: 'garage', at: GAR.in, yaw: 0, fade: true, car: true, msg: 'Down the ramp into your building’s garage. Pick anything and drive it out.' });
+    LV.entries.push({ x: GAR.door[0], z: GAR.door[1], r: 2.2, to: 'garage', at: GAR.in, yaw: 0, fade: true, car: true, msg: 'Down the ramp into your building’s garage. Pick anything and drive it out.' });
     L.exits.push({ x: GAR.door[0], z: -14.2, r: 1.6, to: null, at: GAR.out, yaw: Math.PI, fade: true, car: true, msg: 'Up the ramp and out onto your street.' });
     addPlace('garage', 'Your building’s garage', () => onLvl('garage'), { lvl: 'garage', x: GAR.in[0], z: GAR.in[1], yaw: 0 });
     g.traverse(o => o.userData.noPick = true); sg.traverse(o => o.userData.noPick = true);
@@ -15132,7 +15149,9 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (!P.mv && P.patT <= 0 && d > (busy || slow ? .25 : .75)) { P.mv = true; if (!busy && !slow) P.st = 'walk'; }
     if (P.mv && d < .12) { P.mv = false; if (P.st === 'walk') { P.st = 'look'; P.stT = 1.5 + Math.random() * 2; } }
     let spd = 0;
-    if (P.mv) { spd = aloft ? 11 : d > 3.5 ? (sad ? 3.5 : 6.2) : slow ? .6 : Math.max(.9, Math.min(sad ? 2 : 3.4, d * 1.5)); const st = Math.min(d, spd * dt); P.x += dx / d * st; P.z += dz / d * st; P.ry += ang(Math.atan2(-dx, -dz) - P.ry) * Math.min(1, dt * 10); }
+    if (P.mv) { spd = aloft ? 11 : d > 3.5 ? (sad ? 3.5 : 6.2) : slow ? .6 : Math.max(.9, Math.min(sad ? 2 : 3.4, d * 1.5)); const st = Math.min(d, spd * dt), sx = dx / d * st, sz = dz / d * st;
+      // each step has to be somewhere it could stand: slide along a wall rather than through it (if it's properly stuck, the 9 m jump above catches it up)
+      if (okAt(P.x + sx, P.z + sz)) { P.x += sx; P.z += sz; } else if (okAt(P.x + sx, P.z)) P.x += sx; else if (okAt(P.x, P.z + sz)) P.z += sz; P.ry += ang(Math.atan2(-dx, -dz) - P.ry) * Math.min(1, dt * 10); }
     else if (P.st === 'chase' && !reduce) P.ry += dt * 7;
     else if (P.st !== 'sniff' && P.st !== 'sleep' && P.st !== 'groom') P.ry += ang(Math.atan2(-(pos.x - P.x), -(pos.z - P.z)) - P.ry) * Math.min(1, dt * 4);
     // the pose, eased
@@ -16911,7 +16930,9 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const lamp = box(5.2, .12, .3, glowM(0xFFE0A0, { emissiveIntensity: 1.4 }), 0, 4.95, 0, sg); void lamp;
     box(alongZ ? 1.4 : 7, .12, alongZ ? 7 : 1.4, mat(0xFFC93C, { roughness: .8 }), alongZ ? -side * 1.9 : 0, .03, alongZ ? 0 : -side * 1.9, g);
     // three yellow-top taxis parked at the kerb, nose to tail
-    for (let k = 0; k < 3; k++) { try { const v = makeVehicle('cab', 0xF2C230, g); v.g.position.set(alongZ ? -side * 4.8 : (k - 1) * 5.4, 0, alongZ ? (k - 1) * 5.4 : -side * 4.8); v.g.rotation.y = alongZ ? 0 : Math.PI / 2; } catch (e) {} }
+    for (let k = 0; k < 3; k++) { try { const v = makeVehicle('cab', 0xF2C230, g); v.g.position.set(alongZ ? -side * 4.8 : (k - 1) * 5.4, 0, alongZ ? (k - 1) * 5.4 : -side * 4.8); v.g.rotation.y = alongZ ? 0 : Math.PI / 2; } catch (e) {}
+      // solid: you can't walk through the parked taxis (blrBox adds 0.45 m all round)
+      const tx = at[0] + (alongZ ? -side * 4.8 : (k - 1) * 5.4), tz = at[1] + (alongZ ? (k - 1) * 5.4 : -side * 4.8), hx = alongZ ? .55 : 1.8, hz = alongZ ? 1.8 : .55; blrBox(tx - hx, tx + hx, tz - hz, tz + hz); }
     g.traverse(o => { if (o.isMesh) o.userData.noPick = true; });
   }
   APT.btn = document.createElement('button'); APT.btn.type = 'button'; APT.btn.className = 'btn alt drvbtn doorbtn'; APT.btn.hidden = true; document.body.appendChild(APT.btn);
@@ -17235,8 +17256,44 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     xcTransitBuild(g); xcShopsBuild(g); xcBossesBuild(g); xcSecretsBuild(g); xcTrafficBuild(g); xcPedsBuild(g);
     flatClip(g);   // water over roads, roads over pavements, pavements over sand and lawns: no two flat layers left on top of each other
     try { zDecal(g); } catch (err) { console.error(err); }
+    try { xcAutoSolid(g); } catch (err) { console.error(err); }
     plats.xc = [{ x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4 }];
     XC.mapG = g; g.traverse(o => { if (o.isMesh && !o.isInstancedMesh) o.userData.noPick = true; });
+  }
+  // every solid prop the city's builders didn't give a collider (columns, minarets, the arch, palms, boats on the sand, poles…):
+  // candidates are collected once the city is built, and after a few seconds the ones that haven't moved get colliders, split into
+  // pieces of about a metre along their own axes so a turned prop doesn't block a big square round it. Flat things, see-through
+  // things, people, cars and anything high overhead are left out; anything you can step onto (under 0.5 m) stays walkable.
+  function xcAutoSolid(g){
+    const skip = new Set(XC.cars.map(c => c.g)), cand = [], m4 = new THREE.Matrix4(), v = new THREE.Vector3();
+    g.updateMatrixWorld(true);
+    g.traverse(o => { if (!o.isMesh || !o.visible || o.userData.lay != null || o.userData.noAuto) return;
+      for (let p = o; p && p !== g; p = p.parent) if (skip.has(p) || p.userData.lids || !p.visible) return;
+      const mt = o.material; if (!mt || Array.isArray(mt) || mt.depthWrite === false || (mt.transparent && mt.opacity < .6)) return;
+      const gt = o.geometry.type; if (/Plane|Circle|Ring|Octahedron|Icosahedron|Dodecahedron|Torus|Tetrahedron/.test(gt)) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; if (!isFinite(bb.min.x)) return;
+      const n = o.isInstancedMesh ? o.count : 1;
+      for (let i = 0; i < n; i++) { if (o.isInstancedMesh) { o.getMatrixAt(i, m4); m4.premultiply(o.matrixWorld); } else m4.copy(o.matrixWorld); cand.push({ o, i, m: m4.clone(), bb }); } });
+    XC.auto = { cand, t: performance.now() };
+  }
+  function xcAutoStep(){
+    const A = XC.auto; if (!A || !A.cand || performance.now() - A.t < 3000) return; const cand = A.cand; A.cand = null;
+    const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), add = [];
+    cand.forEach(({ o, i, m, bb }) => { if (!o.parent) return; o.updateMatrixWorld(true); if (o.isInstancedMesh) { o.getMatrixAt(i, m4); m4.premultiply(o.matrixWorld); } else m4.copy(o.matrixWorld);
+      for (let k = 0; k < 16; k++) if (Math.abs(m4.elements[k] - m.elements[k]) > 1e-3) return;   // it moves: leave it alone
+      const lx = bb.max.x - bb.min.x, lz = bb.max.z - bb.min.z, nx = Math.max(1, Math.min(40, Math.ceil(lx / 1.1))), nz = Math.max(1, Math.min(40, Math.ceil(lz / 1.1)));
+      let y0 = Infinity, y1 = -Infinity, fx0 = Infinity, fx1 = -Infinity, fz0 = Infinity, fz1 = -Infinity;
+      for (const X of [bb.min.x, bb.max.x]) for (const Y of [bb.min.y, bb.max.y]) for (const Z of [bb.min.z, bb.max.z]) { v.set(X, Y, Z).applyMatrix4(m4); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); fx0 = Math.min(fx0, v.x); fx1 = Math.max(fx1, v.x); fz0 = Math.min(fz0, v.z); fz1 = Math.max(fz1, v.z); }
+      if (y1 < .5 || y0 > 1.8 || fx1 - fx0 > 40 || fz1 - fz0 > 40 || fx1 - fx0 < .05 && fz1 - fz0 < .05) return;
+      const cx = (fx0 + fx1) / 2, cz = (fz0 + fz1) / 2; if (xcInWater(cx, cz) || xcCell(cx, cz).some(b => cx > b.x0 && cx < b.x1 && cz > b.z0 && cz < b.z1 && b.top >= y1 - .05 && !(b.low > y0 + .3))) return;
+      // a box that isn't turned is one collider; a turned one is cut into pieces along its own axes
+      const turned = Math.abs(m4.elements[1]) > 1e-3 || Math.abs(m4.elements[8]) > 1e-3 && Math.abs(m4.elements[2]) > 1e-3 || Math.abs(m4.elements[2]) > 1e-3;
+      const sx = turned ? nx : 1, sz = turned ? nz : 1;
+      for (let a = 0; a < sx; a++) for (let b = 0; b < sz; b++) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        for (const X of [bb.min.x + lx * a / sx, bb.min.x + lx * (a + 1) / sx]) for (const Z of [bb.min.z + lz * b / sz, bb.min.z + lz * (b + 1) / sz]) for (const Y of [bb.min.y, bb.max.y]) { v.set(X, Y, Z).applyMatrix4(m4); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); }
+        add.push([x0, x1, z0, z1, y1, y0]); } });
+    add.forEach(([x0, x1, z0, z1, top, low]) => { const b = xcSolid(x0, x1, z0, z1, top, 'auto'); if (low > .3) b.low = low; });
+    XC.autoN = add.length;
   }
   // ---------- Goa, a little bigger and busier: the south headland, paddy fields to the east, beach life and drivers ----------
   const xcBnd = () => XC.city === 'goi' ? 292 : XC_B;
@@ -17291,7 +17348,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       box(.42, .5, .26, shirt, 0, .32, 0, d); sph(.13, skin, 0, .7, .02, d, 1, 1.1, 1, 10); box(.32, .07, .3, mat(0x16181D), 0, .82, 0, d).visible = t === 'scooter';
       [-.17, .17].forEach(x => { const a = box(.09, .09, .42, shirt, x, .42, .2, d); a.rotation.x = .35; });
       d.traverse(o => { o.userData.noPick = true; o.castShadow = false; }); v.g.add(d); v.dv = d; } catch (e) {} }
-  function xcFree(){ if (XC.sc) { disposeDeep(XC.sc); XC.sc = null; } if (XC.isc) { disposeDeep(XC.isc); XC.isc = null; } XC.cars = []; XC.peds = []; XC.doors = []; XC.acts = []; XC.anim = []; XC.lm = []; XC.B = []; XC.grid = new Map(); XC.ims = []; if (XC.rain && XC.rain.parent) XC.rain.parent.remove(XC.rain); XC.rain = null; }
+  function xcFree(){ if (XC.sc) { disposeDeep(XC.sc); XC.sc = null; } if (XC.isc) { disposeDeep(XC.isc); XC.isc = null; } XC.cars = []; XC.peds = []; XC.doors = []; XC.acts = []; XC.anim = []; XC.lm = []; XC.B = []; XC.grid = new Map(); XC.auto = null; XC.ims = []; if (XC.rain && XC.rain.parent) XC.rain.parent.remove(XC.rain); XC.rain = null; }
   // ---------- trees and palms ----------
   function xcTrees(list, g){ const trunk = mat(0x5A4632, { roughness: 1 }), leaf = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x5E8A44, roughness: .85 }), crown = cityCrownGeo().clone();
     inst(new THREE.CylinderGeometry(.14, .26, 3.4, 7), trunk, list.map(([x, z]) => [x, 1.7, z]), g, true); inst(crown, leaf, list.map(([x, z]) => [x, 4.4, z, xcHash(z, x) * 6, 2.1, 1.8, 2.1]), g, true); }
@@ -17312,6 +17369,9 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const xcCarXZ = c => c.ax === 'z' ? [c.line + c.dir * 2.5, c.s] : [c.s, c.line - c.dir * 2.5];
   function xcTrafficStep(dt){
     const [px, pz] = [pos.x, pos.z];
+    // nobody stands inside a car: a stopped car nudges you out to its nearer side
+    if (!XC.drv && !XC.air && !XC.ride && !XC.roof) XC.cars.forEach(c => { if (c.driven) return; const [cx, cz] = xcCarXZ(c), al = c.ax === 'z' ? pz - cz : px - cx, sd = c.ax === 'z' ? px - cx : pz - cz, hl = 2.6, hw = 1.35;
+      if (Math.abs(al) > hl || Math.abs(sd) > hw) return; const ns = Math.sign(sd || 1) * hw, nx = c.ax === 'z' ? cx + ns : pos.x, nz = c.ax === 'z' ? pos.z : cz + ns; if (xcValid(nx, nz)) { pos.x = nx; pos.z = nz; } });
     XC.cars.forEach(c => { if (c.driven) return; const [cx, cz] = xcCarXZ(c), fx = c.ax === 'x' ? c.dir : 0, fz = c.ax === 'z' ? c.dir : 0;
       // stop for you and for the car in front
       let block = false; const ahead = (x, z, r) => { const dx = x - cx, dz = z - cz, along = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx); return along > 0 && along < r && side < 2.2; };
@@ -17533,7 +17593,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       else if (d && d.kind !== 'stash' && Math.hypot(pos.x - 2.2, pos.z) < 1.8) XC.near = { label: d.kind === 'food' ? 'Order something (1 rep) · or ask for work' : 'Talk to the shopkeeper', go: () => { if (d.kind === 'food' && JOB.rep >= 1 && !XC.job) { JOB.rep -= 1; jobSave(); try { if (typeof hpNow !== 'undefined') hpNow = Math.min(hpMax, hpNow + 15); } catch (e) {} tone(880, .1, 'sine', .04); afAte(); say('Delicious. You feel better.', 1800); setTimeout(() => xcJob(d), 1900); } else xcJob(d); } };
       XC.btn.hidden = !XC.near; if (XC.near) XC.btn.textContent = XC.near.label + (fine ? ' (E)' : ''); return; }
     if (!(inWorld && zone === 'xc' && XC.sc)) { if (!(inWorld && zone === 'event' && EV && EV.inXc)) XC.btn.hidden = true; else xcFightStep(dt); return; }
-    xcTrafficStep(dt); xcPedsStep(dt, t); xcTransitStep(dt); XC.anim.forEach(f => f(t));
+    xcAutoStep(); xcTrafficStep(dt); xcPedsStep(dt, t); xcTransitStep(dt); XC.anim.forEach(f => f(t));
     // you
     if (XC.drv) xcDriveStep(dt);
     else if (XC.ride) {}
