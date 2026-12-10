@@ -49,7 +49,7 @@ kbd{font-family:var(--body);font-size:.85em;background:var(--gold);color:#16120a
 #xh i{position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
 #xh i:nth-child(1){left:-12px;top:-1px;width:7px;height:2px}#xh i:nth-child(2){left:5px;top:-1px;width:7px;height:2px}#xh i:nth-child(3){left:-1px;top:-12px;width:2px;height:7px}#xh i:nth-child(4){left:-1px;top:5px;width:2px;height:7px}
 #xh.hit i{background:#fff;transform:scale(1.3)}#xh.head i{background:#ff5a5a}
-#lockHint{position:absolute;left:50%;top:58%;transform:translateX(-50%);background:var(--panel);padding:7px 14px;border-radius:10px;font-weight:600;font-size:13px}
+#lockHint{position:absolute;left:50%;top:74%;transform:translateX(-50%);background:var(--panel);padding:7px 14px;border-radius:10px;font-weight:600;font-size:13px}
 #br{position:absolute;right:calc(16px + var(--sr));bottom:calc(16px + var(--sb));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 body.touch #br{bottom:auto;top:calc(190px + var(--st))}
 #ammo{text-align:right;font-family:var(--disp);letter-spacing:.06em;text-shadow:0 2px 8px #000}#ammo b{font-size:40px;font-weight:400;line-height:1}#ammo b small{font-size:20px;color:var(--dim)}#ammo span{display:block;font-size:12px;letter-spacing:.2em;color:var(--dim)}
@@ -75,7 +75,7 @@ body.touch #ammo b{font-size:28px}
 #bark{position:absolute;left:50%;bottom:calc(178px + var(--sb));transform:translateX(-50%);font-size:16px;font-weight:600;text-align:center;max-width:min(640px,88vw);text-shadow:0 2px 6px #000,0 0 2px #000;transition:opacity .5s}
 #bark:empty{display:none}
 #saved{position:absolute;right:calc(16px + var(--sr));bottom:calc(16px + var(--sb));font-family:var(--disp);letter-spacing:.2em;color:var(--teal);font-size:14px;transition:opacity .6s}
-body.touch #saved{bottom:auto;top:calc(200px + var(--st))}
+body.touch #saved{bottom:auto;right:auto;left:50%;transform:translateX(-50%);white-space:nowrap;top:calc(72px + var(--st))}
 /* touch */
 #touch{position:fixed;inset:0;z-index:6;pointer-events:none;transition:opacity .4s}
 #stick{position:absolute;left:0;bottom:0;width:48%;height:70%;pointer-events:auto;touch-action:none}
@@ -1451,6 +1451,44 @@ function buildSouk() {
   return L;
 }
 
+/* ---------- the dhow wharf at Al Ras: cargo stacks between the creek and the street ---------- */
+function buildWharf() {
+  const L = new Level(52, 36, { fill: TL.LOT, outT: TL.BLD, ambient: '#3f4a78', amb: .26, kind: 'port', name: 'Dhow Wharf', under: TL.LOT, seed: 21, floorCol: '#b9ad98' });
+  const R = rand(4242), pick = a => a[Math.floor(R() * a.length)];
+  L.rect(0, 0, 51, 4, TL.WATER); L.rect(0, 5, 51, 5, TL.RAIL); L.rect(0, 6, 51, 7, TL.DECK);
+  L.rect(3, 5, 5, 5, TL.DECK);
+  L.runs(TL.RAIL, 14, { col: '#7a6a55', roof: 'rail' });
+  // the fence and gate onto the street
+  L.rect(0, 29, 51, 29, TL.FENCE); L.rect(24, 29, 27, 29, TL.WALK);
+  L.runs(TL.FENCE, 30, { col: '#8e959e', roof: 'fence' });
+  L.rect(0, 30, 51, 31, TL.WALK); L.rect(0, 32, 51, 35, TL.ROAD);
+  // cargo: tall stacks of containers and low pallets of sacks, tyres and crates to hide behind
+  const cc = ['#8a3b2a', '#2e5f8a', '#b8862b', '#3a7a55', '#6e3f8a', '#a39a88'], wood = ['#8a6a43', '#7a5a38', '#9a7a4e', '#6e5a40'];
+  const cols = [[3, 6], [9, 12], [15, 18], [21, 24], [27, 30], [33, 36], [39, 42], [45, 48]], rows = [[10, 12], [15, 17], [20, 22], [25, 26]];
+  for (const [y0, y1] of rows) for (const [x0, x1] of cols) {
+    if (y0 === 25 && x0 >= 21 && x0 <= 27) continue;   // leave the yard by the gate open
+    if (R() < .16) continue;
+    if (R() < .45) L.bld(x0, y0, x1, y1, 52 * (R() < .4 ? 2 : 1), { col: pick(cc), roof: 'container', split: true, tile: TL.BLD });
+    else { const lots = []; splitLots(x0, y0, x1, y1, 1, R, lots); for (const [a, b, c, d] of lots) if (R() < .8) L.bld(a, b, c, d, 18 + R() * 14, { col: pick(wood), roof: 'crate', tile: TL.CRATE }); }
+  }
+  for (const [x, y] of [[8, 8], [20, 8], [31, 8], [43, 8], [14, 19], [38, 24], [26, 23], [22, 27], [30, 27], [10, 27], [44, 27]]) L.bld(x, y, x, y, 22, { col: pick(wood), roof: 'crate', tile: TL.CRATE });
+  // dhows along the quay, lights, signs
+  [[9, '#8a5d3b', '#b4432f'], [20, '#7a4f33', '#2f6a8a'], [32, '#8e6440', '#c9a227'], [44, '#6e4a2f', '#8a3b2a']].forEach(([x, col, roofc]) => L.deco({ t: 'boat', x: x * T, y: 2.2 * T, a: 0, L: 300, W: 70, lit: true, col, deck: '#5e3f28', roofc }));
+  L.deco({ t: 'boat', x: 4 * T, y: 4 * T, a: 0, L: 90, W: 32, col: '#6e5a40', deck: '#5a4630', roofc: '#2f6a8a' });
+  for (let x = 3; x < 51; x += 6) L.light(x * T, 6.6 * T, 140, '#ffcf8a', .55);
+  for (const [x, y] of [[13.5, 14], [37.5, 14], [25.5, 19.5], [8, 24], [43, 24]]) { L.deco({ t: 'flood', x: x * T, y: y * T }); L.light(x * T, y * T, 260, '#e6eeff', .7); L.obst.push({ x: x * T, y: y * T, r: 8 }); }
+  for (let x = 2; x < 51; x += 8) L.light(x * T, 31 * T, 120, '#ffb35c', .5);
+  L.deco({ t: 'sign', x: 25.5 * T, y: 29.6 * T, text: 'AL RAS WHARF  ميناء', col: '#ffd36a', size: 13, z: 40 });
+  L.deco({ t: 'sign', x: 9 * T, y: 5.6 * T, text: 'NO 4 BERTH', col: '#9fe0ff', size: 11, z: 28 });
+  L.mark('start', 4, 6); L.mark('mid', 25, 18); L.mark('gate', 25.5, 28); L.mark('exit', 25.5, 32); L.mark('imran', 25.5, 30); L.mark('edge', 25.5, 7);
+  L.guards = [
+    { route: [[8, 13], [8, 24]] }, { route: [[14, 7], [40, 7]] }, { route: [[19, 9], [19, 27]], kind: 'dog' }, { route: [[44, 13], [44, 23]], kind: 'runner' },
+    { route: [[31, 13], [31, 23]] }, { route: [[49, 7]], kind: 'spotter', a: Math.PI * .85 }, { route: [[2, 18], [13, 18]], knife: true }, { route: [[36, 19], [48, 19]] },
+    { route: [[25, 24], [25, 9]], kind: 'dog' }
+  ];
+  return L;
+}
+
 /* ---------- Chapter 5: Jebel Ali port ---------- */
 function buildPort() {
   const L = new Level(60, 40, { fill: TL.LOT, outT: TL.DIRT, ambient: '#465184', amb: .24, kind: 'port', name: 'Jebel Ali', under: TL.LOT, seed: 3, floorCol: '#c4bdb0' });
@@ -1530,6 +1568,11 @@ const LOOK = {
   doorman: { name: 'Doorman', skin: '#8e5d3d', hair: '#111', top: '#20283a', top2: '#2a3550', legs: '#161b26', cap: '#20283a', col: '#7aa2ff' },
   cafe: { name: 'Café owner', skin: '#c99772', hair: '#5a3a24', top: '#9b3d3d', top2: '#7f3131', legs: '#2c2c34', col: '#ff8a7a' },
   dad: { name: 'Dad', skin: '#b07a54', hair: '#8a8a8a', top: '#6b5a45', top2: '#5a4b3a', legs: '#3b3f4a', beard: true, col: '#d9c7a7' },
+  heavy: { name: 'Heavy', skin: '#9a6644', hair: '#141414', top: '#2a2a2e', top2: '#222226', legs: '#18181c', vest: '#4a4434', beard: true, scale: 1.2, col: '#ff5a5a' },
+  spotter: { name: 'Spotter', skin: '#a8714b', hair: '#141414', top: '#3d3f30', top2: '#33352a', legs: '#24261e', cap: '#2a2c22', col: '#ff5a5a' },
+  runner: { name: 'Runner', skin: '#b07a54', hair: '#141414', top: '#5c2a2a', top2: '#4a2222', legs: '#1d1d22', hood: true, col: '#ff5a5a' },
+  dog: { name: 'Dog', dog: true, coat: '#6b4a2e', coat2: '#3a2816', col: '#ff5a5a' },
+  hamid: { name: 'Hamid', skin: '#a8714b', hair: '#1a1410', top: '#c9b99a', top2: '#b5a585', legs: '#5a4b3a', beard: true, scarf: '#8a3b2a', col: '#f0a060' },
   n: { name: 'N', skin: '#b5835c', hair: '#141010', top: '#333', legs: '#222', col: '#c9b8ff' }
 };
 
@@ -1539,6 +1582,7 @@ class Person {
 
 function drawPerson(c, p) {
   const L = p.look; c.save(); c.translate(p.x, p.y); if (L.scale) c.scale(L.scale, L.scale);
+  if (L.dog) { drawDog(c, p, L); c.restore(); return; }
   c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(3, 4, 13, 10, 0, 0, TAU); c.fill();
   if (p.down) {
     c.rotate(p.da || 0);
@@ -1565,6 +1609,19 @@ function drawPerson(c, p) {
   else { c.fillStyle = L.hair; c.beginPath(); c.arc(0, 0, 6.4, Math.PI * .38, Math.PI * 1.62); c.lineTo(1, 0); c.fill(); }
   if (L.beard) { c.fillStyle = L.hair; c.beginPath(); c.arc(4.2, 0, 3.4, -1.25, 1.25); c.fill(); }
   c.restore();
+}
+
+// a dog from above: long body, four legs, head and ears, a tail
+function drawDog(c, p, L) {
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(2, 3, 13, 7, 0, 0, TAU); c.fill();
+  c.rotate(p.down ? (p.da || 0) : p.a);
+  const sw = p.down ? 0 : Math.sin(p.phase * 1.6) * Math.min(1, p.speed / 60);
+  c.fillStyle = L.coat2;
+  for (const [x, y, k] of [[6, -4.5, 1], [6, 4.5, -1], [-6, -4.5, -1], [-6, 4.5, 1]]) { c.beginPath(); c.ellipse(x + sw * 4 * k, y * (p.down ? 1.6 : 1), 2.6, 1.8, 0, 0, TAU); c.fill(); }
+  c.fillStyle = L.coat; c.beginPath(); c.ellipse(0, 0, 11, 5, 0, 0, TAU); c.fill();
+  c.strokeStyle = L.coat; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-10, 0); c.quadraticCurveTo(-15, sw * 5, -17, Math.sin(G.time * 12) * (p.down ? 0 : 2)); c.stroke();
+  c.beginPath(); c.ellipse(12, 0, 4.6, 4, 0, 0, TAU); c.fill();
+  c.fillStyle = L.coat2; c.beginPath(); c.ellipse(16.4, 0, 2.6, 2, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(10.5, -3.6, 2, 1.3, .5, 0, TAU); c.fill(); c.beginPath(); c.ellipse(10.5, 3.6, 2, 1.3, -.5, 0, TAU); c.fill();
 }
 
 /* ---------- pathfinding (A* on the tile grid) ---------- */
@@ -1610,9 +1667,16 @@ const PR = () => (typeof R3 !== 'undefined' && R3.use() ? 6 : 11);
 function knockDown(g, how) {
   if (g.state === 'down') return;
   g.state = 'down'; g.da = g.a + (Math.random() < .5 ? 1.4 : -1.4); g.sus = 0; g.speed = 0; g.mark = 0; g.how = how;
-  if (g.armed) G.pickups.push({ x: g.x + Math.cos(g.da) * 10, y: g.y + Math.sin(g.da) * 10, type: 'ammo', n: 6 + (Math.random() * 6 | 0) });
+  const px = g.x + Math.cos(g.da) * 10, py = g.y + Math.sin(g.da) * 10;
+  if (g.kind === 'heavy') G.pickups.push({ x: px, y: py, type: 'gun', kind: 'shotgun', n: 8 });
+  else if (g.kind === 'spotter') G.pickups.push({ x: px, y: py, type: 'gun', kind: 'carbine', n: 30 });
+  else if (g.armed) G.pickups.push({ x: px, y: py, type: 'ammo', n: 6 + (Math.random() * 6 | 0) });
+  if (g.kind === 'dog') AU.sfx('hurt');
 }
+// how each kind shoots: the heavy's shotgun is short and wide, the spotter's rifle shows its red line before it fires
 function guardFire(g, d, dt) {
+  if (g.kind === 'heavy') return heavyFire(g, d, dt);
+  if (g.kind === 'spotter') return spotterFire(g, d, dt);
   g.cd = (g.cd ?? .5 + Math.random() * .7) - dt;
   if (g.cd > 0 || d > GD.shootR || G.scene || G.won || G.failed) return;
   if (Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > .4) return;
@@ -1630,12 +1694,61 @@ function guardFire(g, d, dt) {
   if (hit && P.mode === 'car' && P.car) { P.car.hp -= 1.4; AU.sfx('hit'); shake(2); }
   else if (hit) hurtPlayer(8 + Math.random() * 6, g); else if (Math.random() < .35) AU.sfx('ric');
 }
+function heavyFire(g, d, dt) {
+  g.cd = (g.cd ?? .8) - dt;
+  if (g.cd > 0 || d > 250 || G.scene || G.won || G.failed) return;
+  if (Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > .5) return;
+  g.cd = 1.35 + Math.random() * .5;
+  const fp = FPK() < 1, mx = g.x + Math.cos(g.a) * (fp ? 5 : 14), my = g.y + Math.sin(g.a) * (fp ? 5 : 14);
+  const cover = losClear(G.level, g.x, g.y, P.x, P.y, true) ? 1 : .3;
+  let dmg = 0;
+  for (let i = 0; i < 6; i++) {
+    const hit = Math.random() < clamp(.95 - d / 240, .04, .85) * cover * (P.sneak ? .8 : 1);
+    if (hit) dmg += 4.5;
+    FX.push({ t: 'tr', x0: mx, y0: my, z0: 11, x1: P.x + (Math.random() - .5) * (hit ? 8 : 50), y1: P.y + (Math.random() - .5) * (hit ? 8 : 50), z1: 3 + Math.random() * 10, l: .07, L: .07, col: '#ffbf7a' });
+  }
+  FX.push({ t: 'mz', x: mx, y: my, z: 11.4, l: .09, L: .09 });
+  AU.sfx('shotE', clamp(1.3 - d / 600, .4, 1)); shake(1.5); emitNoise(g.x, g.y, 480, false);
+  if (dmg && P.mode === 'car' && P.car) { P.car.hp -= dmg * .2; AU.sfx('hit'); }
+  else if (dmg) hurtPlayer(dmg, g);
+}
+function spotterFire(g, d, dt) {
+  const fp = FPK() < 1, mx = g.x + Math.cos(g.a) * (fp ? 5 : 14), my = g.y + Math.sin(g.a) * (fp ? 5 : 14);
+  if (g.tele > 0) {
+    g.tele -= dt;
+    FX.push({ t: 'tr', x0: mx, y0: my, z0: 11.6, x1: P.x, y1: P.y, z1: fp ? EYE - 1 : 10, l: .03, L: .03, col: '#ff2b2b', laser: true });
+    if (g.tele > 0) return;
+    g.cd = 2 + Math.random() * .8;
+    const cover = losClear(G.level, g.x, g.y, P.x, P.y, true) ? 1 : .25, moving = P.speed > (fp ? 45 : 150);
+    const hit = Math.random() < .8 * cover * (moving ? .5 : 1);
+    FX.push({ t: 'tr', x0: mx, y0: my, z0: 11.6, x1: P.x + (hit ? 0 : (Math.random() - .5) * 30), y1: P.y + (hit ? 0 : (Math.random() - .5) * 30), z1: 10, l: .12, L: .12, col: '#ffe0e0' });
+    FX.push({ t: 'mz', x: mx, y: my, z: 11.6, l: .07, L: .07 });
+    AU.sfx('shotE', 1); emitNoise(g.x, g.y, 700, false);
+    if (hit && P.mode === 'car' && P.car) { P.car.hp -= 4; AU.sfx('hit'); }
+    else if (hit) hurtPlayer(26, g); else AU.sfx('ric');
+    return;
+  }
+  g.cd = (g.cd ?? 1) - dt;
+  if (g.cd > 0 || d > 760 || G.scene || G.won || G.failed) return;
+  if (Math.abs(angDiff(g.a, Math.atan2(P.y - g.y, P.x - g.x))) > .25) return;
+  g.tele = .95; AU.sfx('sus');
+  if (!G.flags.toldLaser) { G.flags.toldLaser = true; G.toast('A red line means a rifle is about to fire. Move, or get behind something.', 4.5); }
+}
+const KINDS = {
+  heavy: { hp: 260, look: 'heavy', run: .72, R: 1 },
+  spotter: { hp: 90, look: 'spotter', run: .9, R: 1.4 },
+  runner: { hp: 80, look: 'runner', run: 1.15, R: 1 },
+  dog: { hp: 45, look: 'dog', run: 1.55, R: .8, armed: false, light: false }
+};
 function makeGuard(def, i, look = 'guard') {
   const r = def.route.map(([x, y]) => ({ x: (x + .5) * T, y: (y + .5) * T }));
-  const g = new Person(def.look || look, r[0].x, r[0].y, 0);
+  const g = new Person(typeof def.look === 'string' ? def.look : look, r[0].x, r[0].y, 0);
   Object.assign(g, { guard: true, hp: def.hp || 100, armed: def.armed !== false && !def.knife, knife: !!def.knife, route: r, ri: r.length > 1 ? 1 : 0, state: 'patrol', sus: 0, wait: 0, flash: def.light !== false, path: null, pi: 0, repath: 0, last: null, lost: 0, searchT: 0, lookT: 0, susT: 0, inv: null, heard: false, idx: i, lookAround: !!def.look, mark: 0, found: false, sees: false });
   if (r.length > 1) g.a = Math.atan2(r[1].y - r[0].y, r[1].x - r[0].x);
+  if (def.a != null) g.a = def.a;
   g.baseA = g.a;
+  const K = KINDS[def.kind];
+  if (K) { const lk = typeof def.look === 'string' ? def.look : K.look; g.kind = def.kind; g.look = LOOK[lk]; g.key = lk; g.hp = def.hp || K.hp; if (K.armed === false) { g.armed = false; g.knife = false; } if (K.light === false) g.flash = false; }
   return g;
 }
 function guardMove(g, tx, ty, spd, dt) {
@@ -1677,10 +1790,11 @@ function guardStep(g, dt) {
   g.r = PR();
   const L = G.level; g.mark = Math.max(0, g.mark - dt);
   let sees = false; const dx = P.x - g.x, dy = P.y - g.y, d = Math.hypot(dx, dy);
-  const R = GD.R * (g.state === 'alert' ? 1.35 : g.state === 'search' ? 1.15 : 1) * (L.alarm ? 1.12 : 1);
+  const KD = KINDS[g.kind];
+  const R = GD.R * (g.state === 'alert' ? 1.35 : g.state === 'search' ? 1.15 : 1) * (L.alarm ? 1.12 : 1) * (KD ? KD.R : 1);
   if (!G.scene && P.mode === 'foot' && !G.won) {
     if (d < R) {
-      const inFov = Math.abs(angDiff(g.a, Math.atan2(dy, dx))) < GD.FOV * (g.state === 'alert' ? 1.4 : 1) || d < GD.near * (P.sneak ? .55 : 1);
+      const inFov = Math.abs(angDiff(g.a, Math.atan2(dy, dx))) < GD.FOV * (g.state === 'alert' ? 1.4 : 1) * (g.kind === 'dog' ? 1.8 : 1) || d < GD.near * (P.sneak ? .55 : 1) * (g.kind === 'dog' ? 1.8 : 1);
       if (inFov && losClear(L, g.x, g.y, P.x, P.y, P.sneak && d > 64)) sees = true;
     }
     if (sees) {
@@ -1718,6 +1832,7 @@ function guardStep(g, dt) {
       break;
     }
     case 'alert': {
+      if (KD && kindAlert(g, KD, sees, d, dx, dy, dt)) break;
       const tgt = sees ? P : g.last;
       if (!tgt) { g.state = 'search'; g.searchT = 8; break; }
       const fp = FPK() < 1;
@@ -1750,6 +1865,58 @@ function guardStep(g, dt) {
       break;
     }
   }
+}
+// alert behaviour for the special kinds; returns false to fall back to the ordinary guard's
+function kindAlert(g, KD, sees, d, dx, dy, dt) {
+  const L = G.level, fp = FPK() < 1, foot = !G.scene && !G.won && P.mode === 'foot', face = k => { g.a += clamp(angDiff(g.a, Math.atan2(dy, dx)), -k * dt, k * dt); };
+  if (g.kind === 'dog') {
+    // dogs follow your scent, not just their eyes
+    const tgt = d < 520 && foot ? P : g.last;
+    if (!tgt) { g.state = 'search'; g.searchT = 6; return true; }
+    if (foot && d < (fp ? 16 : 25)) { g.speed = 0; face(10); g.melee = (g.melee || 0) - dt; if (g.melee <= 0) { g.melee = .65; hurtPlayer(9, g); AU.sfx('slash'); } return true; }
+    guardMove(g, tgt.x, tgt.y, GD.run * KD.run * (L.chaseK || 1), dt);
+    if (d > 520 && !sees) { g.lost += dt; if (g.lost > 6) { g.state = 'search'; g.searchT = 8; g.path = null; } } else g.lost = 0;
+    return true;
+  }
+  if (g.kind === 'heavy') {
+    // the heavy walks straight at you, firing, and shoves you off your feet up close
+    const tgt = sees ? P : g.last;
+    if (!tgt) { g.state = 'search'; g.searchT = 8; return true; }
+    if (sees && foot && d < (fp ? 20 : 30)) {
+      g.speed = 0; face(8); g.melee = (g.melee || 0) - dt;
+      if (g.melee <= 0) { g.melee = 1.1; hurtPlayer(15, g); AU.sfx('hit'); shake(5); const k = 34 / (d || 1); moveCircle(L, P, dx * k, dy * k, P.r || 11); }
+      return true;
+    }
+    const arrived = guardMove(g, tgt.x, tgt.y, (sees && d < 260 ? GD.walk * .9 : GD.run * KD.run), dt);
+    if (sees) { face(9); g.lost = 0; } else { g.lost += dt; if (arrived || g.lost > 6) { g.state = 'search'; g.searchT = 9; g.path = null; } }
+    g.aim = sees; if (sees) guardFire(g, d, dt);
+    return true;
+  }
+  if (g.kind === 'spotter') {
+    // the spotter keeps its distance and its rifle on you
+    const tgt = sees ? P : g.last;
+    if (!tgt) { g.state = 'search'; g.searchT = 8; return true; }
+    if (sees && d < 760) { g.speed = 0; if (!(g.tele > 0)) face(4); g.lost = 0; g.aim = true; guardFire(g, d, dt); return true; }
+    g.tele = 0;
+    const arrived = guardMove(g, tgt.x, tgt.y, GD.run * KD.run, dt);
+    if (!sees) { g.lost += dt; if (arrived || g.lost > 6) { g.state = 'search'; g.searchT = 9; g.path = null; } }
+    return true;
+  }
+  if (g.kind === 'runner') {
+    // the runner goes round the side of you, shooting as it goes
+    if (!sees || !foot) return false;
+    if (d < (fp ? 19 : 28)) return false;
+    g.flT = (g.flT || 0) - dt;
+    if (!g.fl || g.flT <= 0 || dist(g.x, g.y, g.fl.x, g.fl.y) < 20) {
+      const base = Math.atan2(g.y - P.y, g.x - P.x), side = g.idx % 2 ? 1 : -1;
+      for (let i = 0; i < 6; i++) { const a = base + side * (1.1 + i * .25), r = 150 + Math.random() * 60, x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; if (!L.solidAt(x, y)) { g.fl = { x, y }; break; } }
+      g.flT = 2.2;
+    }
+    if (g.fl) guardMove(g, g.fl.x, g.fl.y, GD.run * KD.run * (L.chaseK || 1), dt);
+    g.a = Math.atan2(dy, dx); g.lost = 0; g.aim = true; guardFire(g, d, dt);
+    return true;
+  }
+  return false;
 }
 function guardLight(g) {
   if (g.state === 'down' || !g.flash) return;
@@ -2319,6 +2486,10 @@ function drawCard(kind, t) {
 /* ---------- chapter helpers ---------- */
 function M(x, y) { return { x: x * T, y: y * T }; }
 function nearP(o, r) { const f = focusObj(); return dist(f.x, f.y, o.x, o.y) < r; }
+function side(fn) { fn().catch(() => {}); }
+function spawnKind(def, look, alert) { const g = makeGuard(def, 100 + G.guards.length, look); if (alert) { g.last = { x: P.x, y: P.y }; guardAlert(g, 'relay'); } G.guards.push(g); return g; }
+function tileNear(L, x, y) { const w = walkNear(L, Math.round(x / T), Math.round(y / T)); return [w.tx, w.ty]; }
+const allDown = gs => gs.every(g => g.state === 'down');
 function inRect(x0, y0, x1, y1) { return P.x > x0 * T && P.x < (x1 + 1) * T && P.y > y0 * T && P.y < (y1 + 1) * T; }
 
 async function prologue() {
@@ -2405,8 +2576,28 @@ async function ch1(cp) {
     d.a = P.car.a;
     checkpoint(3 + i);
   }
+  // the third drop was watched: someone else wants what's in the parcels
+  if (start >= 3) { const d = L.drops[2]; van.x = d.x; van.y = d.y; van.a = d.a || 0; enterCar(van); }
+  {
+    const d = L.drops[2], ax = van.x + Math.cos(van.a) * 150, ay = van.y + Math.sin(van.a) * 150;
+    const amb = addCar('suv', ax, ay, van.a + Math.PI, { parked: true, col: '#2a2b31' });
+    await scene(async () => {
+      await camTo(lerp(van.x, ax, .5), lerp(van.y, ay, .5), 520, .7);
+      await say('cafe', "That car's been outside since before you parked.");
+      await say('leo', 'Whose is it?');
+      await say('cafe', 'Not his. Go.');
+    });
+    const men = [[1, -1, 'runner'], [1, 1, null], [.6, 0, 'heavy'], [1.4, 0, null]].map(([f, sd, kind]) => {
+      const x = lerp(van.x, ax, f) - Math.sin(van.a) * sd * 46, y = lerp(van.y, ay, f) + Math.cos(van.a) * sd * 46;
+      const g = spawnKind({ route: [tileNear(L, x, y)], kind }, 'man', true); g.temp = true; g.delay = .4 + Math.random() * .6; return g;
+    });
+    setObj('They want the van. Take them down or drive away');
+    toast("These aren't Kesar's men. Fight from cover, or put your foot down.", 5);
+    await until(() => allDown(men) || (P.car === van && dist(van.x, van.y, d.x, d.y) > 700));
+    void amb;
+  }
   G.won = true; setObj('');
-  await phone('kesar', [['them', 'Three parcels. AED 1,500 off your father\'s book.'], ['them', 'Interest this week: AED 2,100.'], ['me', "That's more than I made."], ['them', 'Then work faster. Marina tomorrow night.']]);
+  await phone('kesar', [['them', 'The men at the café think my parcels are theirs.'], ['me', 'You could have told me.'], ['them', 'Now you know what you carry.'], ['them', 'Three parcels. AED 1,500 off your father\'s book.'], ['them', 'Interest this week: AED 2,100.'], ['me', "That's more than I made."], ['them', 'Then work faster. Marina tomorrow night.']]);
   debtTo(180600); await playWait(1.4);
   await voiceNote(["Dad. I landed. It's hot even at night.", "He took my passport. I didn't say that part on the phone.", "Don't worry. Worry a bit."]);
 }
@@ -2433,6 +2624,14 @@ async function ch2(cp) {
   const hasCard = () => G.flags.card;
   addItem({ x: L.marks.card.x, y: L.marks.card.y - 10, r: 46, label: 'Take the key card', hold: .8, mark: true, cond: () => !hasCard(), use: () => { G.flags.card = true; owner.locked = false; AU.sfx('pick'); toast('Cabin key card'); setObj("Take the phone from the owner's cabin", L.marks.phone); } });
   addItem({ x: L.marks.phone.x, y: L.marks.phone.y, r: 46, label: 'Take the phone', hold: 1.4, mark: true, cond: () => hasCard() && !G.flags.phone, use: () => { G.flags.phone = true; AU.sfx('pick'); } });
+  // if anyone raises the alarm, the crew radio the marina and more come up the gangway
+  side(async () => {
+    await until(() => G.spotted > 0 && !G.scene);
+    await wait(9); if (G.won) return;
+    toast('The crew radioed the marina. More are coming up the gangway.', 4.5); AU.sfx('alert');
+    const g0 = L.marks.gang;
+    [['heavy', 0], ['runner', 30], [null, -30]].forEach(([kind, o]) => { const g = spawnKind({ route: [tileNear(L, g0.x + o, g0.y)], kind }, 'crew', false); g.last = { x: P.x, y: P.y }; g.state = 'search'; g.searchT = 25; g.sus = .5; });
+  });
   if (cp <= 0) {
     await chapterCard(2, 'The Serenade', 'Dubai Marina · 02:10');
     placePlayer(L.marks.start.x, L.marks.start.y, 0);
@@ -2520,6 +2719,71 @@ async function ch3(cp) {
     await say('noor', 'My cousin has a camp past the last petrol station. And a truck.');
     await say('noor', "But first my grandmother. If Kesar's men can't find you, they'll go and find her.");
   });
+  await phone('kesar', [['them', 'Four stallholders sent me their bills for tonight.'], ['them', "They're on your father's page now."], ['sys', 'Damages +AED 2,400']]);
+  debtTo(183400); await playWait(1.2);
+}
+
+// Chapter 4: the abra puts in at the dhow wharf, and Imran is already there
+async function chWharf(cp) {
+  const L = setLevel(buildWharf()); AU.mood = 3; giveGun(30); P.coins = 3;
+  spawnGuards(L, 'man');
+  [[7, 9], [26, 14], [42, 18], [15, 27]].forEach(([x, y]) => G.pickups.push({ x: x * T, y: y * T }));
+  G.pickups.push({ x: 33.5 * T, y: 9 * T, type: 'gun', kind: 'shotgun', n: 12 });
+  const noor = addNPC('noor', L.marks.start.x + 20, L.marks.start.y - 6, 0);
+  if (cp <= 0) {
+    await chapterCard(4, 'Dhow Wharf', 'Al Ras · 04:35');
+    placePlayer(L.marks.start.x, L.marks.start.y, 0);
+    await scene(async () => {
+      await camTo(L.marks.start.x + 120, L.marks.start.y, 460, 0);
+      faceTo(noor, P); faceTo(P, noor);
+      await say('noor', "That boat behind us isn't a water taxi.");
+      await say('leo', 'How do you know?');
+      await say('noor', "Water taxis don't turn their lights off.");
+      await say('noor', "Karama's past the street at the end of the wharf. I'll find us a taxi.");
+      await say('leo', "And if they're already here?");
+      await say('noor', 'Then be quicker than them.');
+      noor.goal = { x: 25.5 * T, y: 33 * T, spd: 120 };
+      await camTo(25 * T, 18 * T, 900, 1.4); await wait(.6);
+    });
+    noor.x = -999;
+    checkpoint(1);
+  } else noor.x = -999;
+  if (G.cp <= 1) {
+    if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
+    setObj('Get through the cargo yard', L.marks.mid);
+    toast(hint("Dogs smell you before they see you. The red line is a rifle: move when you see it.", "Dogs smell you before they see you. The red line is a rifle: move when you see it."), 6);
+    await until(() => P.y > 18 * T);
+    checkpoint(2);
+  }
+  if (cp === 2) placePlayer(L.marks.mid.x, L.marks.mid.y, Math.PI / 2);
+  // Imran holds the gate with a heavy
+  const im = spawnKind({ route: [[25, 30]], kind: 'runner', look: 'imran', hp: 340 }, 'imran', false);
+  const hv = spawnKind({ route: [[23, 30]], kind: 'heavy' }, 'man', false);
+  setObj('Get to the street', L.marks.exit);
+  await until(() => P.y > 23.5 * T || im.state === 'alert');
+  if (im.state !== 'down') {
+    await scene(async () => {
+      await camTo(lerp(P.x, im.x, .5), lerp(P.y, im.y, .5), 520, .6); faceTo(im, P);
+      await say('imran', 'He sent me to bring you in. Not to hurt you.');
+      await say('imran', "I'll be honest with him about which one I did.");
+    });
+    im.last = hv.last = { x: P.x, y: P.y }; guardAlert(im); guardAlert(hv);
+  }
+  setObj('Imran is at the gate', im);
+  await until(() => im.state === 'down' || im.hp < 80);
+  for (const g of G.guards) g.passive = true;
+  if (im.state !== 'down') knockDown(im, 'shot');
+  G.won = true; setObj('');
+  const getaway = addCar('suv', 40 * T, 33.5 * T, Math.PI, { parked: true, col: '#f2f2f2' });
+  await scene(async () => {
+    await camTo(im.x, im.y, 420, .6);
+    await say('imran', 'You shoot like your father drives.');
+    await say('leo', "You've met him?");
+    await say('imran', "I've collected from him. Twice. He apologised both times.");
+    await say(null, 'A white SUV braked in the street. Imran got up slowly, and got in without looking back.');
+    im.x = -9999; getaway.parked = false; getaway.ai = { type: 'leave', x: -40 * T, y: 33.5 * T };
+    await wait(.8);
+  });
 }
 
 // Chapter 4: hiding at Noor's family flat, a walk for Nani's medicine, and what Leo hasn't said to his father
@@ -2529,9 +2793,9 @@ async function chKarama(cp) {
   L.deco({ t: 'sign', x: pharm.x, y: pharm.y - 26, text: '+ PHARMACY  صيدلية', col: '#5aff8a', size: 15, z: 34 }); L.light(pharm.x, pharm.y, 180, '#5aff8a', .7);
   L.deco({ t: 'sign', x: home.x + 28, y: home.y, text: 'KARAMA  كرامة', col: '#ffcf7a', size: 12, z: 40 });
   const routes = [[[28, 46], [28, 57]], [[19, 57], [28, 57]], [[19, 60], [27, 60]], [[31, 56], [41, 56]], [[17, 47], [17, 56]], [[30, 43], [40, 43]]];
-  const spawnMen = () => { G.guards = routes.map((r, i) => { const pts = r.map(([x, y]) => { const w = walkNear(L, x, y); return [w.tx, w.ty]; }); const g = makeGuard({ route: pts, light: true, knife: i % 2 === 1 }, i, 'man'); return g; }); };
+  const spawnMen = () => { G.guards = routes.map((r, i) => { const pts = r.map(([x, y]) => { const w = walkNear(L, x, y); return [w.tx, w.ty]; }); const g = makeGuard(i === 2 ? { route: pts, kind: 'dog' } : i === 4 ? { route: pts, kind: 'runner' } : { route: pts, light: true, knife: i % 2 === 1 }, i, 'man'); return g; }); };
   if (cp <= 0) {
-    await chapterCard(4, 'Karama', "Noor's family · 04:50");
+    await chapterCard(5, 'Karama', "Noor's family · 04:50");
     await card('flat', async () => {
       caption('Karama', '04:50');
       await wait(1);
@@ -2578,6 +2842,8 @@ async function chKarama(cp) {
     await say('nani', 'Go. Both of you. Old women are boring to men like that.');
     await say('noor', "Back stairs. My cousin's truck is down by the creek.");
   });
+  await phone('kesar', [['them', "Interest doesn't stop because you ran."], ['sys', 'Interest +AED 5,600']]);
+  debtTo(189000); await playWait(1.2);
 }
 
 async function chDesert(cp) {
@@ -2585,7 +2851,7 @@ async function chDesert(cp) {
   addParked(L);
   const pick = addCar('pickup', 62 * T, 44.5 * T, Math.PI, { col: '#8a3b2a', sandK: .86, armor: .75 });
   G.allowExit = false;
-  if (cp <= 0) await chapterCard(5, 'Desert Road', 'Al Ras · 05:40');
+  if (cp <= 0) await chapterCard(6, 'Desert Road', 'Al Ras · 05:40');
   if (G.cp <= 1) {
     enterCar(pick);
     const suvs = [[76, 44.5, Math.PI], [69, 33, Math.PI / 2], [82, 45, Math.PI]].map(([x, y, a]) => addCar('suv', x * T, y * T, a, { col: '#111216', ram: true, sandK: .5, boost: .96 }));
@@ -2612,7 +2878,7 @@ async function chDesert(cp) {
   }
   setObj('Lose them in the dunes');
   await until(() => !G.pursuit);
-  toast('They turned back.');
+  bark('noor', "They won't follow us into the sand. They'll wait for us to come out.", 5);
   setObj("Find Noor's cousin's camp", L.marks.camp);
   await until(() => P.car && dist(P.car.x, P.car.y, L.marks.camp.x, L.marks.camp.y) < 120 && P.car.sp < 60);
   G.won = true; setObj('');
@@ -2636,6 +2902,60 @@ async function chDesert(cp) {
   });
 }
 
+// Chapter 7: two nights hiding at Hamid's camp, until the headlights slow down
+async function chCamp(cp) {
+  const L = setLevel(buildCity()); TRAF.want = 0; AU.mood = 3; giveGun(30); P.coins = 2;
+  const camp = L.marks.camp, fire = L.marks.fire;
+  const pick = addCar('pickup', camp.x + 110, camp.y + 30, 0, { col: '#8a3b2a', sandK: .86, armor: .75, parked: true, enter: true });
+  const noor = addNPC('noor', fire.x - 30, fire.y + 10, 0), hamid = addNPC('hamid', fire.x + 30, fire.y + 10, Math.PI);
+  G.allowExit = true;
+  if (cp <= 0) {
+    await chapterCard(7, 'The Camp', 'The desert · the second night, 01:40');
+    await card('camp', async () => {
+      caption('The desert', 'The second night · 01:40');
+      await wait(1);
+      await say('hamid', 'Two nights out here and you still look up at every headlight.');
+      await say('leo', 'Only the ones that slow down.');
+      await say('hamid', "Nobody slows down out here. There's nothing to slow down for.");
+      await say('noor', "Sleep, Leo. I'll watch.");
+      await say('leo', 'You said that last night.');
+      await say('noor', 'I watched last night.');
+      await wait(1);
+      await say('hamid', '…Those are slowing down.');
+    });
+    checkpoint(1);
+  }
+  placePlayer(fire.x, fire.y + 40, -Math.PI / 2); faceTo(noor, P); faceTo(hamid, P);
+  const at = (dx, dy) => tileNear(L, camp.x + dx * T, camp.y + dy * T);
+  const WAVES = [
+    [[at(14, -9), 'runner'], [at(12, -11), 'dog'], [at(16, -6), null], [at(-12, -10), 'runner']],
+    [[at(18, 2), 'heavy'], [at(-16, -4), null], [at(15, 6), null], [at(-22, -14), 'spotter']],
+    [[at(-14, 8), 'dog'], [at(-12, 10), 'dog'], [at(16, -10), 'heavy'], [at(-18, 4), 'runner'], [at(20, -4), null]]
+  ];
+  const start = Math.max(0, G.cp - 1);
+  for (let w = start; w < WAVES.length; w++) {
+    if (w === 1) {
+      await scene(async () => { faceTo(hamid, P); await say('hamid', "My father's. It kicks."); });
+      pickGun({ kind: 'shotgun', n: 14 });
+    }
+    setObj(`Hold the camp · ${['the first car', 'the second car', 'the last of them'][w]}`);
+    if (w === 0) toast('Keep them away from the fire. Use the dunes and the truck for cover.', 5);
+    const gs = WAVES[w].map(([pt, kind]) => { const g = spawnKind({ route: [pt], kind }, 'man', false); g.delay = .6 + Math.random(); g.last = { x: P.x, y: P.y }; guardAlert(g, 'relay'); return g; });
+    await until(() => allDown(gs));
+    for (let i = 0; i < 3; i++) G.pickups.push({ x: P.x + (Math.random() - .5) * 80, y: P.y + (Math.random() - .5) * 80, type: 'ammo', n: 8 });
+    checkpoint(2 + w);
+    if (w < WAVES.length - 1) { bark(w ? 'noor' : 'hamid', w ? 'More lights. Last ones, I think.' : 'Another car. Get down.', 3.5); await wait(3); }
+  }
+  setObj('Get in the truck', pick);
+  await scene(async () => { faceTo(noor, P); await say('noor', "They'll send more. We don't wait for them."); await say('hamid', "Go. I'll tell them I sold you the truck."); });
+  await until(() => P.car === pick);
+  setObj('Drive out before more come');
+  await until(() => P.car && dist(P.car.x, P.car.y, camp.x, camp.y) > 700);
+  G.won = true; setObj('');
+  await phone('kesar', [['them', 'Every man you leave in the sand goes on the book.'], ['sys', 'Costs +AED 9,000'], ['me', 'Keep counting. Count it out loud this time.']]);
+  debtTo(198000); await playWait(1.2);
+}
+
 async function chPort(cp) {
   const L = setLevel(buildPort()); AU.mood = 2;
   spawnGuards(L, 'guard'); P.coins = 3; giveGun(36);
@@ -2645,7 +2965,7 @@ async function chPort(cp) {
   addItem({ x: L.marks.passport.x, y: L.marks.passport.y, r: 40, label: 'Take your passport', hold: 1.2, mark: true, cond: () => !G.flags.pass, use: () => { G.flags.pass = true; AU.sfx('pick'); toast('Your passport'); setObj("Send the ledger from Kesar's laptop", L.marks.laptop); } });
   addItem({ x: L.marks.laptop.x, y: L.marks.laptop.y, r: 40, label: 'Send the ledger', holdLabel: 'Sending to 209 numbers…', hold: 4, mark: true, cond: () => G.flags.pass && !G.flags.sent, use: () => { G.flags.sent = true; AU.sfx('ok'); } });
   if (cp <= 0) {
-    await chapterCard(6, 'Paid in Full', 'Jebel Ali Port · two nights later, 05:20');
+    await chapterCard(8, 'Paid in Full', 'Jebel Ali Port · 05:20');
     placePlayer(L.marks.start.x - 10, L.marks.start.y + 10, 0);
     await scene(async () => {
       await camTo(2 * T, 30 * T, 360, 0); faceTo(noor, P); faceTo(P, noor);
@@ -2659,9 +2979,21 @@ async function chPort(cp) {
     await voiceNote(["If this goes wrong, it wasn't your fault.", "That's a lie. Some of it was.", "I'd still have come."]);
     checkpoint(1);
   } else noor.x = -999;
+  // six o'clock: the day shift comes in through the north side, and there are twice as many of them
+  const SHIFT = [[[24, 2], [39, 2]], [[47, 6], [47, 11]], [[14, 12], [40, 12]], [[52, 20], [52, 30]], [[20, 29], [40, 29]]], SHIFT_K = ['spotter', 'dog', 'heavy', 'runner', 'dog'];
+  const shift = () => { if (G.flags.shift) return; G.flags.shift = true; SHIFT.forEach((r, i) => spawnKind({ route: r, kind: SHIFT_K[i] }, 'guard', false)); };
+  if (cp >= 2) shift();
+  else side(async () => {
+    const t0 = G.time;
+    await until(() => G.time - t0 > 120 || G.flags.sent); if (G.flags.shift || G.flags.sent) return;
+    toast("Half an hour to six. The day shift's cars are already in the lot.", 4);
+    await until(() => G.time - t0 > 180 || G.flags.sent); if (G.flags.sent) return;
+    shift(); AU.sfx('alert'); toast("Six o'clock. The day shift is on, with dogs and a rifle on the north wall.", 5);
+  });
   if (G.cp <= 1) {
     if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
     setObj('Get into the port office', L.marks.door);
+    toast("The shift changes in three minutes. Get in before it does.", 4.5);
     await until(() => inRect(27, 4, 35, 9));
     setObj('Take your passport from the desk', L.marks.passport);
     await until(() => G.flags.sent);
@@ -2685,12 +3017,54 @@ async function chPort(cp) {
       await wait(1.2);
       await say('kesar', '…Imran.');
     });
+    removeNPC(kes);
     checkpoint(3);
   }
+  // Kesar stands between Leo and the door: put the gun away and walk past, or don't
+  if (cp <= 3) {
+    if (cp === 3) placePlayer(L.marks.laptop.x, L.marks.laptop.y + 8, -Math.PI / 2);
+    const kg = makeGuard({ route: [[32, 7]], hp: 150, light: false }, 98, 'kesar'); kg.x = 32.1 * T; kg.y = 6.9 * T; kg.passive = true; faceTo(kg, P); G.guards.push(kg);
+    setObj('Kesar is between you and the door', { x: kg.x, y: kg.y, r: 26 });
+    toast(hint('Put the gun away (<kbd>2</kbd>) and walk past him. Or don\'t.', 'Tap <b>Swap</b> to put the gun away and walk past him. Or don\'t.'), 7);
+    await until(() => kg.state === 'down' || (dist(P.x, P.y, kg.x, kg.y) < 34 && P.wpn !== 'gun') || !inRect(27, 4, 35, 9));
+    if (kg.state === 'down') {
+      G.flags.kesar = 'down';
+      await scene(async () => { await camTo(kg.x, kg.y, 380, .5); await say(null, 'Kesar sat down against the desk. He was still breathing.'); await say('leo', 'Eleven years, you said. You could have let it stop with you.'); });
+    } else if (inRect(27, 4, 35, 9)) {
+      G.flags.kesar = 'spared';
+      await scene(async () => {
+        faceTo(kg, P); faceTo(P, kg);
+        await say('kesar', "You'd turn your back on me?");
+        await say('leo', "You're not the one I'm worried about.");
+        await wait(.6);
+        await say('kesar', '…No. I suppose I\'m not.');
+      });
+    } else bark('kesar', 'Run, then. Everyone does.', 4);
+    setObj(''); checkpoint(4);
+  }
+  if (cp >= 4) placePlayer(29.5 * T, 11 * T, Math.PI / 2);
   L.alarm = true; openGate(); AU.mood = 3; AU.sfx('alert');
   for (const g of G.guards) { if (dist(g.x, g.y, P.x, P.y) < 700) { g.last = { x: 29.5 * T, y: 11 * T }; g.state = 'search'; g.searchT = 12; g.sus = .5; } }
+  // Imran answers the call, at the west gate
+  const im = spawnKind({ route: [[6, 19]], kind: 'runner', look: 'imran', hp: 380 }, 'imran', false);
+  const hv = spawnKind({ route: [[6, 22]], kind: 'heavy' }, 'guard', false), gd = spawnKind({ route: [[7, 16]] }, 'guard', false);
+  side(async () => { await until(() => dist(P.x, P.y, im.x, im.y) < 600 || im.state === 'alert'); for (const g of [im, hv, gd]) { g.last = { x: P.x, y: P.y }; guardAlert(g, 'relay'); } });
+  setObj('Imran is at the west gate', im);
+  toast('The gate is open, and Imran is in it.', 4);
+  await until(() => im.state === 'down' || im.hp < 80);
+  if (im.state !== 'down') knockDown(im, 'shot');
+  hv.passive = gd.passive = true;
+  await scene(async () => {
+    await camTo(im.x, im.y, 400, .6);
+    await say('imran', 'Twice.');
+    AU.sfx('buzz'); await wait(.5); AU.sfx('buzz');
+    await say(null, 'His phone kept buzzing. He looked at it for a long time.');
+    await say('imran', '…Page twelve.');
+    await say('leo', "Everyone's in it. You too.");
+    await say('imran', 'He never said.');
+    await say('leo', "He wouldn't.");
+  });
   setObj("Get to Noor's car at the west gate", L.marks.car);
-  toast('The gate is open. Get out.', 4);
   await until(() => nearP(L.marks.car, 60));
   G.won = true; setObj('');
   await card('dawn', async () => {
@@ -2737,8 +3111,10 @@ const CHAPTERS = [
   { name: 'Arrivals', place: 'Dubai International', run: ch1 },
   { name: 'The Serenade', place: 'Dubai Marina', run: ch2 },
   { name: 'Deira', place: 'Spice Souk', run: ch3 },
+  { name: 'Dhow Wharf', place: 'Al Ras', run: chWharf },
   { name: 'Karama', place: "Noor's family", run: chKarama },
   { name: 'Desert Road', place: 'Al Ras to the dunes', run: chDesert },
+  { name: 'The Camp', place: 'The desert, the second night', run: chCamp },
   { name: 'Paid in Full', place: 'Jebel Ali Port', run: chPort },
   { name: 'Free roam', place: 'Dubai', run: freeRoam, free: true }
 ];
@@ -5045,7 +5421,25 @@ R3.pgeo = function () {
     gun: k(new THREE.BoxGeometry(.2, .05, .035)), grip: k(new THREE.BoxGeometry(.04, .12, .03)), blade: k(new THREE.BoxGeometry(.2, .035, .008))
   };
 };
+// a dog: a long body on four legs, head, snout, ears and a tail; legs and 'arms' are the four legs so the walk cycle moves them
+R3.dog = function (p) {
+  const THREE = this.T3, L = p.look, coat = this.std(L.coat, { roughness: .9 }), dark = this.std(L.coat2, { roughness: .9 });
+  const hold = new THREE.Group(), body = new THREE.Group(); hold.add(body); body.scale.setScalar(M8);
+  const sh = new THREE.Mesh(this.geo.blob, this.mats.blob); sh.scale.set(9, 1, 6); sh.position.y = .6; hold.add(sh);
+  const box = (w, h, d, m, x, y, z, par = body) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
+  box(.78, .3, .3, coat, 0, .55, 0);
+  box(.3, .32, .32, coat, .3, .58, 0);
+  const head = new THREE.Group(); head.position.set(.5, .78, 0); body.add(head);
+  box(.24, .22, .22, coat, 0, 0, 0, head); box(.16, .11, .14, dark, .17, -.04, 0, head); box(.04, .04, .06, this.mats.dark, .26, -.01, 0, head);
+  for (const sd of [-1, 1]) { box(.07, .12, .05, dark, -.04, .14, sd * .08, head).rotation.x = sd * .3; box(.01, .03, .03, this.mats.dark, .115, .04, sd * .06, head); }
+  const tail = box(.3, .06, .06, coat, -.5, .7, 0); tail.rotation.z = .7;
+  const leg = (x, z) => { const g = new THREE.Group(); g.position.set(x, .45, z); body.add(g); box(.08, .45, .08, dark, 0, -.22, 0, g); return g; };
+  const fl = leg(.28, -.1), fr = leg(.28, .1), bl = leg(-.3, -.1), br = leg(-.3, .1);
+  this.dynGroup.add(hold);
+  return { o: hold, body, legs: [fl, br], arms: [{ a: fr }, { a: bl }], carry: new THREE.Group(), head, look: L };
+};
 R3.person = function (p) {
+  if (p.look && p.look.dog) return this.dog(p);
   const THREE = this.T3, PG = this.pgeo(), L = p.look, M = c => this.std(c), skinM = this.std(L.skin, { roughness: .7 });
   const hold = new THREE.Group(), body = new THREE.Group(); hold.add(body); body.scale.setScalar(M8 * (L.scale || 1));
   const sh = new THREE.Mesh(this.geo.blob, this.mats.blob); sh.scale.set(9, 1, 9); sh.position.y = .6; hold.add(sh);
@@ -5115,6 +5509,12 @@ R3.buildViewModel = function () {
   box(.03, .026, .16, dark, 0, -.002, -.035); box(.032, .1, .046, dark, 0, -.06, .03).rotation.x = .18;
   box(.008, .012, .01, metal, 0, .05, -.135); box(.012, .01, .01, metal, 0, .05, .035);
   const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(.007, .007, .02, 8).rotateX(Math.PI / 2), dark); muzzle.position.set(0, .028, -.15); gun.add(muzzle);
+  // picked-up guns: the shotgun gets a long double barrel and a pump, the carbine a barrel, a magazine and a stock
+  const wood = S('#6e4a2c', { roughness: .7 }), sg = this.vmShot = new THREE.Group(), cb = this.vmCarb = new THREE.Group(); gun.add(sg); gun.add(cb);
+  for (const x of [-.011, .011]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, .34, 10).rotateX(Math.PI / 2), metal); b.position.set(x, .03, -.25); sg.add(b); }
+  box(.04, .034, .12, wood, 0, .006, -.2, sg); box(.03, .04, .14, wood, 0, .01, .13, sg);
+  box(.026, .03, .3, metal, 0, .03, -.22, cb); box(.022, .08, .03, dark, 0, -.04, -.08, cb).rotation.x = -.2; box(.024, .03, .16, dark, 0, .015, .14, cb); box(.01, .02, .05, metal, 0, .055, -.1, cb);
+  sg.visible = cb.visible = false;
   // the hand, after the site's first-person hands: a palm, a row of knuckles, fingers curled round the grip
   const hand = new THREE.Group(); hand.position.set(.004, -.065, .04); gun.add(hand);
   const palm = new THREE.Mesh(new THREE.SphereGeometry(.036, 12, 10), skin); palm.scale.set(.85, 1.2, 1); hand.add(palm);
@@ -5166,6 +5566,7 @@ R3.viewModel = function () {
   this.vmGun.position.set(.15 + bobX, -.15 - bobY - rel * .12 - (sprint ? .05 : 0) + Math.sin(t * 1.6) * .002, -.32 + kick * .035);
   this.vmGun.rotation.set(kick * .22 - rel * .6 - (sprint ? .35 : 0), (sprint ? .45 : 0) + .05, rel * .9);
   this.vmSlide.position.z = -.05 + (gn.cd > .12 ? .03 : 0);
+  if (this.vmShot) { this.vmShot.visible = gn.kind === 'shotgun' && !gn.harpoon; this.vmCarb.visible = gn.kind === 'carbine' && !gn.harpoon; }
   const fl = FX.find(f => f.t === 'mz' && f.mine);
   this.vmFlash.visible = !!fl; if (fl) { this.vmFlash.material.rotation = Math.random() * 6; const s = .12 + Math.random() * .08; this.vmFlash.scale.set(s, s, 1); }
   return true;
@@ -5202,7 +5603,7 @@ R3.frameDyn = function (dt) {
         e.body.rotation.set(0, -p.a, 0);
         const sw = Math.sin(p.phase) * Math.min(1, (p.speed || 0) / 20);
         e.legs[0].rotation.z = sw * .6; e.legs[1].rotation.z = -sw * .6; e.arms[0].a.rotation.set(0, 0, -sw * .45); e.arms[1].a.rotation.set(0, 0, sw * .45);
-        if (p.aim) { e.arms[1].a.rotation.set(.1, 0, 1.45); e.arms[0].a.rotation.set(-.35, 0, 1.2); }
+        if (p.aim && !p.look.dog) { e.arms[1].a.rotation.set(.1, 0, 1.45); e.arms[0].a.rotation.set(-.35, 0, 1.2); }
         if (p.knife && p.state === 'alert') e.arms[1].a.rotation.set(0, 0, 1.1 + Math.sin(G.time * 9) * .5);
         if (p.br) {
           const g2 = p.guardUp ? 1.9 : 1.35, pk = p.punch > 0 ? Math.sin((1 - p.punch / .25) * Math.PI) : 0;
@@ -5239,7 +5640,7 @@ R3.frameDyn = function (dt) {
   if (typeof lifeFrame === 'function') lifeFrame(this, dt);
   for (const d of G.level.doors) this.sync(d, () => this.door(d), e => { e.o.position.set(d.vert ? d.x : d.x - T / 2, 0, d.vert ? d.y - T / 2 : d.y); const ang = d.open * Math.PI / 2 * (d.vert ? -1 : 1); e.o.rotation.y = -((d.vert ? Math.PI / 2 : 0) + ang); e.m.material = this.std(d.locked ? '#5a2f2a' : d.col); });
   for (const it of G.items) { const vis = it.mark && (!it.cond || it.cond()); this.sync(it, () => { const m = new THREE.Mesh(this.geo.oct, this.mats.gold); this.dynGroup.add(m); return { o: m }; }, e => { e.o.visible = vis; e.o.position.set(it.x, 14 + Math.sin(G.time * 3) * 1.2, it.y); e.o.rotation.y += dt * 2; }); }
-  for (const pk of G.pickups) this.sync(pk, () => { const m = new THREE.Mesh(pk.type === 'ammo' ? this.geo.ammo : this.geo.coin, pk.type === 'ammo' ? this.mats.ammo : this.mats.coin); this.dynGroup.add(m); return { o: m }; }, e => { e.o.position.set(pk.x, 1.6 + Math.sin(G.time * 4 + pk.x) * .4, pk.y); if (pk.type !== 'ammo') { e.o.rotation.x = Math.PI / 2; e.o.rotation.z = G.time * 3; } else e.o.rotation.y = G.time; });
+  for (const pk of G.pickups) this.sync(pk, () => { const gun = pk.type === 'gun', m = new THREE.Mesh(pk.type === 'ammo' || gun ? this.geo.ammo : this.geo.coin, gun ? this.mats.metal : pk.type === 'ammo' ? this.mats.ammo : this.mats.coin); if (gun) m.scale.set(pk.kind === 'shotgun' ? 3.6 : 3, .7, .8); this.dynGroup.add(m); return { o: m }; }, e => { e.o.position.set(pk.x, 1.6 + Math.sin(G.time * 4 + pk.x) * .4, pk.y); if (pk.type === 'coin' || !pk.type) { e.o.rotation.x = Math.PI / 2; e.o.rotation.z = G.time * 3; } else e.o.rotation.y = G.time; });
   for (const [k, e] of this.dyn) if (!this.seen.has(k)) { this.dynGroup.remove(e.o); e.o.traverse(o => { if (o.isMesh && o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); this.dyn.delete(k); }
   const tg = G.target; this.target.visible = !!tg && !G.scene;
   // the waypoint's beam fades as you walk into it, so you never look at its texture from the inside
@@ -5362,7 +5763,25 @@ const G = {
 const P = new Person('leo', 0, 0, 0);
 Object.assign(P, { mode: 'foot', car: null, sneak: false, coins: 0, vis: 1, stepT: 0, pitch: 0, hp: 100, hurtT: 9, recoil: 0, gun: { has: false, mag: 0, cap: 12, res: 0, reload: 0, cd: 0 }, wpn: 'gun', swing: 0, knifeCD: 0 });
 const EYE = 13.4;   // eye height in first person (1 m = 8 units)
-function giveGun(res) { P.wpn = 'gun'; P.gun.has = true; P.gun.mag = P.gun.cap; P.gun.res = res; P.gun.reload = 0; }
+// the guns Leo can carry: the pistol from the glovebox, and whatever the heavies and spotters drop
+const GUNS = {
+  pistol: { name: 'Pistol', cap: 12, cd: .2, dmg: 40, head: 120, pel: 1, spr: .012, rl: 1.35 },
+  shotgun: { name: 'Shotgun', cap: 6, cd: .8, dmg: 24, head: 34, pel: 7, spr: .11, rl: 2, range: 360 },
+  carbine: { name: 'Carbine', cap: 30, cd: .1, dmg: 32, head: 96, pel: 1, spr: .018, rl: 1.7 }
+};
+function gunSpec() { return GUNS[P.gun.kind] || GUNS.pistol; }
+function setGun(kind, mag, res) { const S = GUNS[kind]; Object.assign(P.gun, { kind, cap: S.cap, mag, res, reload: 0, cd: 0 }); }
+function giveGun(res) { if (G.part !== 2 && P.gun.harpoon) P.gun = { has: false, mag: 0, cap: 12, res: 0, reload: 0, cd: 0 }; P.wpn = 'gun'; P.gun.has = true; if (!P.gun.harpoon) setGun('pistol', GUNS.pistol.cap, res); else { P.gun.mag = P.gun.cap; P.gun.res = res; P.gun.reload = 0; } }
+function pickGun(p) {
+  if (P.gun.harpoon) return;
+  const S = GUNS[p.kind];
+  if (P.gun.kind === p.kind) { P.gun.res += p.n; toast('+' + p.n + ' ' + S.name.toLowerCase() + ' rounds', 1.6); return; }
+  // swap: the gun in your hands goes on the floor, where you can come back for it
+  const old = P.gun.kind || 'pistol', left = P.gun.mag + P.gun.res;
+  if (left > 0) G.pickups.push({ x: P.x - Math.cos(P.a) * 14, y: P.y - Math.sin(P.a) * 14, type: 'gun', kind: old, n: left, lock: true });
+  setGun(p.kind, Math.min(S.cap, p.n), Math.max(0, p.n - S.cap)); P.wpn = 'gun'; AU.sfx('swap');
+  toast(S.name + (p.kind === 'shotgun' ? ' · close range, wide spread' : ' · fast, accurate') + '. Your ' + GUNS[old].name.toLowerCase() + ' is on the floor if you want it back.', 3.5);
+}
 function hurtPlayer(n, from) {
   if (G.failed || G.won || G.scene) return;
   P.hp -= n; P.hurtT = 0; AU.sfx('hurt'); haptic(30); shake(3);
@@ -5370,8 +5789,10 @@ function hurtPlayer(n, from) {
   const el = $('dmg'); el.style.opacity = Math.min(.9, .35 + (100 - P.hp) / 120);
   if (P.hp <= 0) { P.hp = 0; G.fail('downed'); }
 }
-const DEBT_AT = [180000, 180000, 180600, 181000, 181000, 181000, 181000, 181000];
+const DEBT_AT = [180000, 180000, 180600, 181000, 183400, 183400, 189000, 189000, 198000, 198000];
 let SAVE = Object.assign({ unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false }, store.get('save', {}));
+// v2 added the Dhow Wharf (4) and the Camp (7): move older saves' chapter numbers along
+if ((SAVE.v || 1) < 2) { const MV = [0, 1, 2, 3, 5, 6, 8, 9]; SAVE.ch = MV[SAVE.ch] ?? SAVE.ch; SAVE.unlocked = MV[SAVE.unlocked] ?? SAVE.unlocked; if (SAVE.ch === 8 || SAVE.ch === 6) SAVE.cp = 0; SAVE.v = 2; }
 // Part 2 keeps its own save, so starting it never touches Part 1's progress
 let SAVE2 = Object.assign({ unlocked: 0, ch: 0, cp: 0, age: 19, started: false }, store.get('save2', {}));
 function persist() { store.set('save', SAVE); store.set('save2', SAVE2); }
@@ -5469,37 +5890,48 @@ function fpOn() { return R3.use(); }
 function shoot() {
   const gn = P.gun; if (!gn.has || gn.reload > 0 || gn.cd > 0) return;
   if (gn.mag <= 0) { AU.sfx('click'); gn.cd = .35; if (gn.res > 0) reload(); else toast('Out of ammo. Guards drop magazines when they go down.', 2.5); return; }
-  gn.mag--; gn.cd = gn.harpoon ? .6 : .2; P.recoil = Math.min(.14, P.recoil + .055);
-  const fp = fpOn(), L = G.level, spread = .012 + (P.speed > 50 ? .028 : 0) + P.recoil * .25;
-  const tr = P2K.tremor(), yaw = P.a + (Math.random() - .5) * (spread + tr * .05), pit = (fp ? P.pitch : 0) + (Math.random() - .5) * spread;
-  const dx = Math.cos(yaw) * Math.cos(pit), dy = Math.sin(yaw) * Math.cos(pit), dz = Math.sin(pit);
-  const oz = fp ? EYE : 11, R = fp ? 6 : 12, H = fp ? 15.5 : 30;
-  let tEnd = rayWorld(L, P.x, P.y, oz, dx, dy, dz, 1000), hitG = null, head = false;
-  const hl = Math.hypot(dx, dy) || 1e-6;
-  for (const g of G.guards) {
-    if (g.state === 'down') continue;
-    const fx = P.x - g.x, fy = P.y - g.y, a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), c = fx * fx + fy * fy - R * R, disc = b * b - 4 * a * c;
-    if (disc < 0) continue;
-    const t = (-b - Math.sqrt(disc)) / (2 * a); if (t <= 0 || t >= tEnd) continue;
-    const z = oz + dz * t; if (z < 0 || z > H) continue;
-    tEnd = t; hitG = g; head = fp ? z > 12.4 : Math.random() < .12;
-  }
-  void hl;
-  const ex = P.x + dx * tEnd, ey = P.y + dy * tEnd, ez = oz + dz * tEnd;
-  FX.push({ t: 'tr', x0: P.x + Math.cos(P.a) * 4 - Math.sin(P.a) * 1.6, y0: P.y + Math.sin(P.a) * 4 + Math.cos(P.a) * 1.6, z0: oz - 1.6, x1: ex, y1: ey, z1: ez, l: .06, L: .06, col: '#ffe9b0', mine: true });
+  const S = gn.harpoon ? null : gunSpec();
+  gn.mag--; gn.cd = gn.harpoon ? .6 : S.cd; P.recoil = Math.min(.14, P.recoil + (S && S.pel > 1 ? .12 : .055));
+  const fp = fpOn(), L = G.level, oz = fp ? EYE : 11, R = fp ? 6 : 12, H = fp ? 15.5 : 30;
+  const pel = S ? S.pel : 1, tr = P2K.tremor();
   FX.push({ t: 'mz', x: P.x, y: P.y, z: oz, l: .05, L: .05, mine: true });
-  AU.sfx('shot'); shake(fp ? 1.2 : 2.5); haptic(18); if (G.free) lifePanic(P.x, P.y, 700);
-  if (hitG) {
-    const dmg = (head ? 120 : 40) * (gn.harpoon ? 3.5 : 1); hitG.hp -= dmg; AU.sfx('hitm'); G.hitT = head ? .35 : .22; G.hitHead = head;
-    for (let i = 0; i < 5; i++) puff(ex, ey, { vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, s: 3, s2: 9, c: '#5a1f1f', a: .6, L: .4 });
-    if (hitG.hp <= 0) { knockDown(hitG, 'shot'); G.downs = (G.downs || 0) + 1; }
-    else { hitG.last = { x: P.x, y: P.y }; guardAlert(hitG); }
-  } else if (tEnd < 1000) { for (let i = 0; i < 6; i++) puff(ex, ey, { vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, s: 2, s2: 1, c: '#ffcf6a', a: 1, add: true, L: .25, dr: 5 }); puff(ex, ey, { s: 3, s2: 14, c: '#9a9590', a: .35, L: .6 }); FX.push({ t: 'hit', x: ex, y: ey, z: ez, l: .3, L: .3 }); }
+  AU.sfx('shot'); shake((fp ? 1.2 : 2.5) * (pel > 1 ? 2 : 1)); haptic(pel > 1 ? 34 : 18); if (G.free) lifePanic(P.x, P.y, 700);
+  const hits = new Map(); let anyHead = false;
+  for (let k = 0; k < pel; k++) {
+    const spread = (S ? S.spr : .012) + (P.speed > 50 ? .028 : 0) + P.recoil * .25;
+    const yaw = P.a + (Math.random() - .5) * (spread + tr * .05), pit = (fp ? P.pitch : 0) + (Math.random() - .5) * spread * (pel > 1 ? .5 : 1);
+    const dx = Math.cos(yaw) * Math.cos(pit), dy = Math.sin(yaw) * Math.cos(pit), dz = Math.sin(pit);
+    let tEnd = rayWorld(L, P.x, P.y, oz, dx, dy, dz, S && S.range ? S.range : 1000), hitG = null, head = false;
+    for (const g of G.guards) {
+      if (g.state === 'down') continue;
+      const gr = g.look && g.look.dog ? R * .8 : R * (g.look && g.look.scale || 1), gh = g.look && g.look.dog ? H * .45 : H * (g.look && g.look.scale || 1);
+      const fx = P.x - g.x, fy = P.y - g.y, a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), c = fx * fx + fy * fy - gr * gr, disc = b * b - 4 * a * c;
+      if (disc < 0) continue;
+      const t = (-b - Math.sqrt(disc)) / (2 * a); if (t <= 0 || t >= tEnd) continue;
+      const z = oz + dz * t; if (z < 0 || z > gh) continue;
+      tEnd = t; hitG = g; head = !(g.look && g.look.dog) && (fp ? z > 12.4 * (g.look && g.look.scale || 1) : Math.random() < .12);
+    }
+    const ex = P.x + dx * tEnd, ey = P.y + dy * tEnd, ez = oz + dz * tEnd;
+    FX.push({ t: 'tr', x0: P.x + Math.cos(P.a) * 4 - Math.sin(P.a) * 1.6, y0: P.y + Math.sin(P.a) * 4 + Math.cos(P.a) * 1.6, z0: oz - 1.6, x1: ex, y1: ey, z1: ez, l: .06, L: .06, col: '#ffe9b0', mine: true });
+    if (hitG) {
+      // shotgun pellets lose punch with distance
+      const fall = S && S.range ? clamp(1.25 - tEnd / S.range, .3, 1) : 1;
+      const dmg = (head ? (S ? S.head : 120) : (S ? S.dmg : 40)) * (gn.harpoon ? 3.5 : 1) * fall;
+      hits.set(hitG, (hits.get(hitG) || 0) + dmg); if (head) anyHead = true;
+      for (let i = 0; i < (pel > 1 ? 2 : 5); i++) puff(ex, ey, { vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 60, s: 3, s2: 9, c: '#5a1f1f', a: .6, L: .4 });
+    } else if (tEnd < 1000 && (!S || !S.range || tEnd < S.range - 1)) { for (let i = 0; i < (pel > 1 ? 2 : 6); i++) puff(ex, ey, { vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, s: 2, s2: 1, c: '#ffcf6a', a: 1, add: true, L: .25, dr: 5 }); puff(ex, ey, { s: 3, s2: 14, c: '#9a9590', a: .35, L: .6 }); FX.push({ t: 'hit', x: ex, y: ey, z: ez, l: .3, L: .3 }); }
+  }
+  if (hits.size) { AU.sfx('hitm'); G.hitT = anyHead ? .35 : .22; G.hitHead = anyHead; }
+  for (const [g, dmg] of hits) {
+    g.hp -= dmg;
+    if (g.hp <= 0) { knockDown(g, 'shot'); G.downs = (G.downs || 0) + 1; }
+    else { g.last = { x: P.x, y: P.y }; guardAlert(g); if (g.kind === 'heavy' && !G.flags.toldHeavy) { G.flags.toldHeavy = true; toast('Heavies take a lot of rounds. Aim for the head, or keep your distance.', 4); } }
+  }
   // gunfire is loud: anyone near enough comes for you, anyone further off comes to look
   for (const g of G.guards) { if (g.state === 'down' || g.state === 'alert') continue; const d = dist(g.x, g.y, P.x, P.y); if (d > 760) continue; g.last = { x: P.x, y: P.y }; if (d < 520 && losClear(L, g.x, g.y, P.x, P.y, false)) guardAlert(g); else { g.state = 'suspect'; g.inv = { x: P.x, y: P.y }; g.heard = true; g.susT = 0; g.lookT = 0; g.sus = Math.max(g.sus, .6); g.mark = 1; } }
   if (!G.flags.toldShot) { G.flags.toldShot = true; toast('Gunfire brings everyone within earshot. Quiet takedowns don\'t.', 4); }
 }
-function reload() { const gn = P.gun; if (!gn.has || gn.reload > 0 || gn.mag >= gn.cap || gn.res <= 0) return; gn.reload = 1.35; AU.sfx('reload'); }
+function reload() { const gn = P.gun; if (!gn.has || gn.reload > 0 || gn.mag >= gn.cap || gn.res <= 0) return; gn.reload = gn.harpoon ? 1.35 : gunSpec().rl; AU.sfx('reload'); }
 // the knife: silent; from behind (or on someone who hasn't noticed you) it drops them at once
 function knifeAttack() {
   if (P.knifeCD > 0) return; P.knifeCD = .45; P.swing = .3; AU.sfx('slash');
@@ -5727,7 +6159,7 @@ function update(dt) {
     if (G.ch === 1 || G.free) G.guards = G.guards.filter(g => !(g.temp && dist(g.x, g.y, P.x, P.y) > 1600));
     if (G.part !== 2 && !G.brawl && P.mode === 'foot' && !G.scene && !G.failed && IN.throw && G.guards.length) throwCoin();
     for (let i = G.throws.length - 1; i >= 0; i--) { const t = G.throws[i]; t.t += dt / .55; if (t.t >= 1) { G.throws.splice(i, 1); emitNoise(t.x1, t.y1, 290, false); AU.sfx('coin'); puff(t.x1, t.y1, { s: 3, s2: 26, c: '#ffe6a0', a: .8, add: true, L: .4 }); } }
-    for (let i = G.pickups.length - 1; i >= 0; i--) { const p = G.pickups[i]; if (P.mode === 'foot' && dist(P.x, P.y, p.x, p.y) < (fpOn() ? 16 : 24)) { G.pickups.splice(i, 1); AU.sfx('pick'); if (p.type === 'ammo') { P.gun.res += p.n; toast('+' + p.n + ' rounds', 1.6); } else { P.coins++; toast('Coin · press ' + hint('<kbd>Q</kbd>', '<b>Throw</b>') + ' to toss it', 2.5); } } }
+    for (let i = G.pickups.length - 1; i >= 0; i--) { const p = G.pickups[i]; const pd = dist(P.x, P.y, p.x, p.y); if (p.lock) { if (pd > 50) p.lock = false; continue; } if (P.mode === 'foot' && pd < (fpOn() ? 16 : 24)) { G.pickups.splice(i, 1); AU.sfx('pick'); if (p.type === 'gun') pickGun(p); else if (p.type === 'ammo') { P.gun.res += p.n; toast('+' + p.n + ' rounds', 1.6); } else { P.coins++; toast('Coin · press ' + hint('<kbd>Q</kbd>', '<b>Throw</b>') + ' to toss it', 2.5); } } }
     interactStep(dt);
     if (P.car && P.car.hp <= 0 && !G.failed) { for (let i = 0; i < 20; i++) puff(P.car.x, P.car.y, { vx: (Math.random() - .5) * 200, vy: (Math.random() - .5) * 200, s: 6, s2: 30, c: i % 2 ? '#ff8a3a' : '#333', a: .7, add: i % 2 === 0, L: 1 }); G.fail('wrecked'); }
     camStep(dt);
@@ -5780,7 +6212,7 @@ function render() {
   skidDraw(ctx, rdt);
   drawDecoLow(ctx, L);
   for (const d of L.doors) drawDoor(ctx, d);
-  for (const p of G.pickups) { ctx.fillStyle = '#d9b24a'; ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, TAU); ctx.fill(); }
+  for (const p of G.pickups) { if (p.type === 'gun') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(G.time); ctx.fillStyle = '#2a2d33'; ctx.fillRect(-9, -2.5, 18, 5); ctx.strokeStyle = '#ffd36a'; ctx.lineWidth = 1; ctx.strokeRect(-9, -2.5, 18, 5); ctx.restore(); continue; } ctx.fillStyle = '#d9b24a'; ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, TAU); ctx.fill(); }
   if (G.target) { const t = G.time; ctx.strokeStyle = 'rgba(255,200,80,.7)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(G.target.x, G.target.y, G.target.r * (.9 + .1 * Math.sin(t * 3)), 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
   const people = [...G.guards.filter(g => g.state === 'down'), ...G.guards.filter(g => g.state !== 'down'), ...G.npcs];
   if (P.mode === 'foot') people.push(P);
@@ -5866,7 +6298,7 @@ function hudStep(dt) {
   setCls('xh', 'hide', !aiming); setCls('hpP', 'hide', !inPlay || P.mode !== 'foot');
   $('hpPF').style.width = P.hp.toFixed(0) + '%'; setCls('hpP', 'low', P.hp < 35);
   setCls('ammo', 'hide', !inPlay || !P.gun.has || P.mode !== 'foot');
-  setText('ammoV', G.brawl ? 'Fists' : P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', G.brawl ? 'Hold block · tap dodge' : P.wpn === 'knife' ? '1 · 2 to switch' : P.gun.harpoon ? 'Harpoon' : 'Pistol');
+  setText('ammoV', G.brawl ? 'Fists' : P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', G.brawl ? 'Hold block · tap dodge' : P.wpn === 'knife' ? '1 · 2 to switch' : P.gun.harpoon ? 'Harpoon' : gunSpec().name);
   G.hitT = Math.max(0, (G.hitT || 0) - dt); setCls('xh', 'hit', G.hitT > 0); setCls('xh', 'head', G.hitT > 0 && !!G.hitHead);
   const dm = $('dmg'); const op = +dm.style.opacity || 0; if (op > 0) dm.style.opacity = Math.max(P.hp < 30 ? .35 : 0, op - dt * .8).toFixed(3);
   setCls('lockHint', 'hide', !(aiming && !IN.touch && !locked() && !G.paused && !G.failed));
@@ -6005,7 +6437,7 @@ document.addEventListener('click', e => {
   if (t.dataset.ch) { const i = +t.dataset.ch; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0, 1)); return; }
   if (t.dataset.ch2) { const i = +t.dataset.ch2; $('panel').classList.add('hide'); stampTo(() => startChapter(i, 0, 2)); return; }
   switch (t.dataset.act) {
-    case 'new': if (SAVE.started && !confirm('Start a new game? Your checkpoint will be replaced.')) return; SAVE = Object.assign(SAVE, { ch: 0, cp: 0, debt: 180000, started: true }); persist(); stampTo(() => startChapter(0, 0, 1)); break;
+    case 'new': if (SAVE.started && !confirm('Start a new game? Your checkpoint will be replaced.')) return; SAVE = Object.assign(SAVE, { ch: 0, cp: 0, debt: 180000, started: true, v: 2 }); persist(); stampTo(() => startChapter(0, 0, 1)); break;
     case 'cont': stampTo(() => startChapter(SAVE.ch, SAVE.cp, 1)); break;
     case 'free': stampTo(() => startChapter(CHAPTERS.length - 1, 0, 1)); break;
     case 'part2': panel(part2HTML()); break;
@@ -6017,7 +6449,7 @@ document.addEventListener('click', e => {
     case 'install': panel(installHTML()); break;
     case 'bip': if (window.__bip) { window.__bip.prompt(); window.__bip = null; } $('panel').classList.add('hide'); break;
     case 'close': $('panel').classList.add('hide'); break;
-    case 'reset': if (confirm('Erase all progress?')) { SAVE = { unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false }; SAVE2 = { unlocked: 0, ch: 0, cp: 0, age: 19, started: false }; persist(); $('panel').classList.add('hide'); showMenu(); } break;
+    case 'reset': if (confirm('Erase all progress?')) { SAVE = { unlocked: 0, ch: 0, cp: 0, debt: 180000, started: false, v: 2 }; SAVE2 = { unlocked: 0, ch: 0, cp: 0, age: 19, started: false }; persist(); $('panel').classList.add('hide'); showMenu(); } break;
     case 'resume': togglePause(false); break;
     case 'restart': togglePause(false); startChapter(G.ch, G.cp); break;
     case 'retry': startChapter(G.ch, G.cp); break;
@@ -6060,7 +6492,7 @@ function boot() {
   else showMenu();
   requestAnimationFrame(frame);
 }
-window.PIF = { G, P, P2, SAVE: () => SAVE, SAVE2: () => SAVE2, startChapter, CAM, IN, K, SKIP, R3, FX, giveGun };
+window.PIF = { G, P, P2, SAVE: () => SAVE, SAVE2: () => SAVE2, startChapter, CAM, IN, K, SKIP, R3, FX, giveGun, setGun, GUNS };
 boot();
 
 </script>
