@@ -4155,12 +4155,13 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
 
   // ---------- the passage behind the bookshelf: a short corridor that forks ----------
   // Left (south): a warm courtyard with the moon gate into Mandalink world.
-  // Right (straight on): the reading room (it used to be Meridian General's entrance).
-  // The "On the table" board sits in a small lamp-lit alcove off the corridor; past the fork on the right is the reading room.
+  // Right (straight on): the server room (it used to be Meridian General's entrance).
+  // The "On the table" board sits in a small lamp-lit alcove off the corridor; past the fork on the right is the server room.
   const VX0 = W / 2 + .05;
   const VR = {   // walkable pieces (with a little margin from the walls)
     corr: { x0: 5.4, x1: 9.3, z0: -.42, z1: 1.0 }, junc: { x0: 9.1, x1: 11.3, z0: -2.5, z1: 1.0 },
-    left: { x0: 8.8, x1: 12.4, z0: -5.85, z1: -2.3 }, right: { x0: 11.2, x1: 13.7, z0: -.85, z1: 1.65 }
+    left: { x0: 8.8, x1: 12.4, z0: -5.85, z1: -2.3 },
+    srA: { x0: 11.2, x1: 12.75, z0: -.55, z1: 1.2 }, srB: { x0: 11.2, x1: 14.1, z0: -.55, z1: -.2 }, srC: { x0: 11.2, x1: 14.1, z0: .85, z1: 1.2 }   // the server room, round its console
   };
   const inRect = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
   const darkWall = mat(0x1C1F25, { roughness: .95 }), darkCeil = mat(0x121418, { roughness: 1 });
@@ -4236,10 +4237,9 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   const mgView = new THREE.PointLight(0xDDF0FF, 0, 5, 2); mgView.position.set(mgX, 2, mgZ - 2); scene.add(mgView);
   addMarker(V(mgX, 2.25, mgZ + .45), 0xFFC27A, { egg: 'portal', vaultOnly: true });
 
-  // --- RIGHT: the hospital entrance ---
-  const polishT = tex(256, 256, (g, w, h) => { g.fillStyle = '#1C232C'; g.fillRect(0, 0, w, h); g.strokeStyle = '#26303B'; g.lineWidth = 2; for (let i = 0; i <= w; i += 128) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } });
-  polishT.wrapS = polishT.wrapT = THREE.RepeatWrapping; polishT.repeat.set(2, 2);
-  vslab(11.2, 15.0, -1.35, 2.0, 0, mat(0xffffff, { map: polishT, roughness: .12, metalness: .35 })); vslab(11.2, 15.0, -1.35, 2.0, 3.0, mat(0x10151B, { roughness: 1 }));
+  // --- RIGHT: the server room (Meridian General's entrance was here) ---
+  const srFloorMat = mat(0xffffff, { roughness: .55, metalness: .2 });   // the server room's raised floor (its tiles are drawn below)
+  vslab(11.2, 15.0, -1.35, 2.0, 0, srFloorMat); vslab(11.2, 15.0, -1.35, 2.0, 3.0, mat(0x10151B, { roughness: 1 }));
   wallZ(2.0, 11.2, 15.0, 3.0, mat(0x1A2028, { roughness: .9 })); wallZ(-1.35, 12.6, 15.0, 3.0, mat(0x1A2028, { roughness: .9 }));
   const hdX = 15.0, hdZ = .33;
   const hdWall = mat(0x232A33, { roughness: .8 });
@@ -4247,62 +4247,143 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // Meridian General's way in is the lift's down button now (see the hallway): this doorway is just wall.
   // The old doors, lights and red cross are kept off-stage so the vault code that animates them still runs.
   box(.12, 2.5, 1.115, hdWall, hdX, 1.25, .4425);
-  // --- the reading room: a desk with the second paper, a print of its network over the old doorway, a bookcase and an armchair by a lamp ---
-  const rdOak = mat(0x6B4A32, { roughness: .6 }), rdOakD = mat(0x4A3424, { roughness: .7 }), rdCloth = mat(0x2F4A5C, { roughness: .95 }), rdInk = mat(0x16181D);
-  const rdRug = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.9), mat(0xffffff, { roughness: 1, map: tex(512, 400, (g, w, h) => {
-    g.fillStyle = '#6E3B2E'; g.fillRect(0, 0, w, h); g.strokeStyle = '#D9B36A'; g.lineWidth = 10; g.strokeRect(18, 18, w - 36, h - 36);
-    g.strokeStyle = '#2F4A5C'; g.lineWidth = 6; g.strokeRect(40, 40, w - 80, h - 80);
-    for (let i = 0; i < 6; i++) { g.fillStyle = ['#D9B36A', '#2F4A5C', '#B8573E'][i % 3]; g.beginPath(); g.arc(w / 2, h / 2, 120 - i * 18, 0, Math.PI * 2); g.fill(); }
-  }) }));
-  rdRug.rotation.x = -Math.PI / 2; rdRug.position.set(12.9, .008, .35); rdRug.receiveShadow = true; rdRug.userData.walk = true; scene.add(rdRug);
-  // the desk against the old doorway, and its chair
-  const rdDesk = new THREE.Group(); rdDesk.position.set(14.62, 0, .44); rdDesk.userData.egg = 'readdesk'; scene.add(rdDesk);
-  box(.7, .05, 1.3, rdOak, 0, .76, 0, rdDesk);
-  [[-.3, -.6], [.3, -.6], [-.3, .6], [.3, .6]].forEach(([x, z]) => box(.05, .74, .05, rdOakD, x, .37, z, rdDesk));
-  box(.6, .14, .4, rdOakD, 0, .62, .38, rdDesk);
-  const rdP2 = new THREE.Mesh(new THREE.PlaneGeometry(.3, .4), new THREE.MeshStandardMaterial({ roughness: .9, map: tex(300, 400, (g, w, h) => {
-    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h); g.fillStyle = '#16181D'; g.font = `800 19px ${DISPLAY}`; g.textBaseline = 'top'; wrapText(g, 'Emotion-associated representations in the feed forward gates of a language model', 20, 20, 260, 23);
-    g.fillStyle = '#505764'; g.font = `500 13px "Instrument Sans", sans-serif`; g.fillText('Rayan Upadhyay, Sankar Balasubramanian', 20, 120); g.fillText('Journal of High School Science, 2026', 20, 138);
-    g.fillStyle = '#D5DBE3'; for (let y = 170; y < 380; y += 15) g.fillRect(20, y, 260 - (y % 45 === 11 ? 70 : 0), 5);
-  }) }));
-  rdP2.rotation.x = -Math.PI / 2; rdP2.rotation.z = -Math.PI / 2 - .12; rdP2.position.set(-.05, .787, -.1); rdDesk.add(rdP2);
-  box(.2, .02, .28, mat(0x2B45E0, { roughness: .8 }), .05, .795, .35, rdDesk);
-  cyl(.035, .03, .09, mat(0xEEF1F5, { roughness: .5 }), .12, .83, -.45, rdDesk, 14);
-  const rdDl = new THREE.Group(); rdDl.position.set(.18, .785, .48); rdDesk.add(rdDl);
-  cyl(.07, .08, .02, rdInk, 0, .01, 0, rdDl, 16); cyl(.012, .012, .4, rdInk, 0, .21, 0, rdDl, 8);
-  cyl(.05, .11, .12, mat(0xFFC93C, { emissive: 0xFFC27A, emissiveIntensity: .5, side: THREE.DoubleSide }), -.06, .4, 0, rdDl, 20);
-  const rdChair = new THREE.Group(); rdChair.position.set(14.0, 0, .44); scene.add(rdChair);
-  box(.45, .05, .45, rdOak, 0, .46, 0, rdChair); box(.05, .5, .45, rdOak, -.2, .72, 0, rdChair);
-  [[-.19, -.19], [.19, -.19], [-.19, .19], [.19, .19]].forEach(([x, z]) => box(.04, .45, .04, rdOakD, x, .225, z, rdChair));
-  // a print of the paper's network over the old doorway: neurons in six emotion colours
-  const rdPrint = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .8), new THREE.MeshBasicMaterial({ map: tex(900, 600, (g, w, h) => {
-    g.fillStyle = '#0E1420'; g.fillRect(0, 0, w, h);
-    const cols = ['#FFC93C', '#5B8DEF', '#E4572E', '#3F9E5B', '#A066D3', '#4FC3C7'], L = [5, 9, 12, 9, 6], X = i => 110 + i * 170, Y = (i, j) => h * .45 + (j - (L[i] - 1) / 2) * 46;
-    g.lineWidth = 1.2;
-    for (let i = 0; i < L.length - 1; i++) for (let a = 0; a < L[i]; a++) for (let b = 0; b < L[i + 1]; b++) { if ((a * 7 + b * 3 + i) % 3) continue; g.strokeStyle = cols[(a + b) % 6] + '55'; g.beginPath(); g.moveTo(X(i), Y(i, a)); g.lineTo(X(i + 1), Y(i + 1, b)); g.stroke(); }
-    for (let i = 0; i < L.length; i++) for (let j = 0; j < L[i]; j++) { g.fillStyle = cols[(i * 2 + j) % 6]; g.beginPath(); g.arc(X(i), Y(i, j), 11, 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = '#FFFFFF'; g.font = `800 25px ${DISPLAY}`; g.textBaseline = 'alphabetic'; g.fillText('Emotion-associated representations in the feed forward gates of a language model', 40, h - 70);
-    g.fillStyle = '#9FB0C8'; g.font = `500 20px "Instrument Sans", sans-serif`; g.fillText('Rayan Upadhyay and Sankar Balasubramanian · Journal of High School Science, 2026', 40, h - 36);
-  }) }));
-  rdPrint.rotation.y = -Math.PI / 2; rdPrint.position.set(hdX - .09, 1.72, .44); rdPrint.userData.egg = 'readdesk'; scene.add(rdPrint);
-  box(.03, .88, 1.28, rdOakD, hdX - .07, 1.72, .44);
-  // the bookcase on the north wall
-  const rdBc = new THREE.Group(); rdBc.position.set(13.1, 0, -1.12); scene.add(rdBc);
-  box(1.8, .04, .34, rdOakD, 0, 2.1, 0, rdBc); box(.04, 2.1, .34, rdOakD, -.88, 1.05, 0, rdBc); box(.04, 2.1, .34, rdOakD, .88, 1.05, 0, rdBc); box(1.8, 2.1, .02, rdOakD, 0, 1.05, -.16, rdBc);
-  const rdBookCols = [0x2B45E0, 0xE4572E, 0xFFC93C, 0x3F9E5B, 0xEEF1F5, 0x7A3F8A, 0x1F6B8C, 0xB8573E];
-  [.06, .56, 1.06, 1.56].forEach((y, r) => { box(1.72, .03, .32, rdOakD, 0, y, 0, rdBc); let x = -.82, k = r * 3;
-    while (x < .78) { const bw = .04 + ((k * 37) % 5) * .012, bh = .3 + ((k * 13) % 4) * .035; if ((k * 11) % 9 !== 0) box(bw, bh, .22, mat(rdBookCols[k % rdBookCols.length], { roughness: .8 }), x + bw / 2, y + .015 + bh / 2, .02, rdBc); x += bw + .006; k++; } });
-  // the armchair and the floor lamp in the corner
-  const rdArm = new THREE.Group(); rdArm.position.set(14.35, 0, 1.55); rdArm.rotation.y = Math.PI * .75; scene.add(rdArm);
-  box(.75, .4, .75, rdCloth, 0, .2, 0, rdArm); box(.75, .55, .16, rdCloth, 0, .62, -.3, rdArm); box(.14, .26, .75, rdCloth, -.32, .52, 0, rdArm); box(.14, .26, .75, rdCloth, .32, .52, 0, rdArm);
-  box(.6, .1, .55, mat(0x3A5A6E, { roughness: .95 }), 0, .45, .06, rdArm);
-  cyl(.2, .2, .03, rdOak, 13.55, .55, 1.72, null, 20); cyl(.025, .025, .54, rdOakD, 13.55, .27, 1.72, null, 8); box(.14, .04, .2, mat(0xE4572E, { roughness: .8 }), 13.55, .585, 1.72);
-  cyl(.015, .015, 1.55, rdInk, 14.8, .78, 1.85, null, 8); cyl(.13, .13, .02, rdInk, 14.8, .01, 1.85, null, 16);
-  cyl(.12, .2, .26, mat(0xFFE7B8, { emissive: 0xFFC98A, emissiveIntensity: .7, side: THREE.DoubleSide }), 14.8, 1.62, 1.85, null, 24);
-  const readLight = new THREE.PointLight(0xFFE2C0, 0, 6, 2); readLight.position.set(12.9, 2.6, .3); scene.add(readLight);
-  const readLamp = new THREE.PointLight(0xFFC98A, 0, 3, 2); readLamp.position.set(14.6, 1.5, 1.6); scene.add(readLamp);
-  addMarker(V(14.5, 1.25, .44), 0x7C8CFF, { egg: 'readdesk', vaultOnly: true });
-  views.readdesk = { pos: V(13.2, 1.6, .44), look: V(14.6, .9, .44) };
+  // --- the server room: racks along three walls, cable trays overhead, a raised floor, and a console in the middle ---
+  // The racks stand outside VR's server-room pieces (srA/srB/srC, round the console), so nothing can be walked through.
+  // One rack is the site itself (live numbers, drawn only while you're in here); one rack's door opens on a little model of the bedroom.
+  const SR = { leds: null, ledN: 0, led: [], t: 0, mode: '', scr: [], st: 0, fr: 0, f0: 0, fps: 0, door: 0, doorTo: 0, doorG: null, mini: null, on: false };
+  const srBody = mat(0x14171C, { roughness: .55, metalness: .45 }), srSteel = mat(0x3A424C, { roughness: .45, metalness: .6 }), srDark = mat(0x0C0E12, { roughness: .9 });
+  // rack fronts: server units of different heights, vents, drive bays and blank panels, drawn once per variant
+  const srFace = seed => tex(256, 512, (g, w, h) => {
+    g.fillStyle = '#0D1014'; g.fillRect(0, 0, w, h); g.fillStyle = '#2A3038'; g.fillRect(0, 0, 14, h); g.fillRect(w - 14, 0, 14, h);
+    g.fillStyle = '#47505B'; for (let y = 8; y < h; y += 12) { g.fillRect(4, y, 6, 3); g.fillRect(w - 10, y, 6, 3); }
+    const U = 12; let y = 6, k = seed;
+    while (y < h - 10) { const n = [1, 2, 1, 4, 2, 1, 3][k % 7], hh = Math.min(n * U - 2, h - 8 - y);
+      if (k % 9 === 4) { g.fillStyle = '#16191E'; g.fillRect(16, y, w - 32, hh); }
+      else { g.fillStyle = ['#1E232A', '#252B33', '#1A1E24'][k % 3]; g.fillRect(16, y, w - 32, hh); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(16, y, w - 32, 1);
+        if (n >= 2 && k % 2) { for (let x = 60; x < w - 30; x += 22) { g.fillStyle = '#12151A'; g.fillRect(x, y + 3, 18, hh - 6); g.fillStyle = '#39414B'; g.fillRect(x + 2, y + 5, 14, 2); } }
+        else { g.fillStyle = '#0E1115'; for (let x = 70; x < w - 30; x += 6) g.fillRect(x, y + 3, 3, hh - 6); }
+        g.fillStyle = '#5A6470'; g.fillRect(24, y + hh / 2 - 2, 26, 4); }
+      y += hh + 2; k = (k * 5 + 3) % 97; }
+  });
+  const srFaceT = [srFace(1), srFace(6), srFace(11)];
+  const srFloorT = tex(256, 256, (g, w, h) => {
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const x = i * 128, y = j * 128;
+      g.fillStyle = '#2C333C'; g.fillRect(x, y, 128, 128); g.fillStyle = '#353D47'; g.fillRect(x + 3, y + 3, 122, 122);
+      if ((i + j) % 2) { g.fillStyle = '#20262D'; for (let a = 16; a < 120; a += 9) for (let b = 16; b < 120; b += 9) g.fillRect(x + a, y + b, 4, 4); } }
+    g.fillStyle = '#14181D'; g.fillRect(0, 0, w, 3); g.fillRect(0, 127, w, 3); g.fillRect(0, 0, 3, h); g.fillRect(127, 0, 3, h);
+  });
+  srFloorT.wrapS = srFloorT.wrapT = THREE.RepeatWrapping; srFloorT.repeat.set(3.17, 2.8);
+  srFloorMat.map = srFloorT; srFloorMat.needsUpdate = true;
+  box(.05, .025, 2.55, srSteel, 11.22, .0125, -.08);   // the raised floor's aluminium edge where it meets the junction
+  const srLedAt = [], srLedCol = [0x3CFF7A, 0x3CFF7A, 0x3CFF7A, 0xFFB23C, 0x4FA8FF];
+  function srRack(x, z, ry, v, opts = {}){
+    const r = new THREE.Group(); r.position.set(x, 0, z); r.rotation.y = ry; scene.add(r);
+    if (opts.hollow) {   // sides, back, top and bottom, so the door can open on what's inside
+      box(.03, 2.0, .5, srBody, -.285, 1.0, 0, r); box(.03, 2.0, .5, srBody, .285, 1.0, 0, r); box(.54, 2.0, .03, srDark, 0, 1.0, -.235, r);
+      box(.54, .06, .47, srBody, 0, 1.97, .015, r); box(.54, .06, .47, srBody, 0, .03, .015, r);
+    } else {
+      box(.6, 2.0, .5, srBody, 0, 1.0, 0, r);
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(.54, 1.9), new THREE.MeshStandardMaterial({ map: srFaceT[v % 3], roughness: .6, metalness: .3 })); f.position.set(0, 1.0, .256); r.add(f);
+      for (let i = 0; i < 9; i++) srLedAt.push([r, -.2 + (i % 3) * .018, .2 + ((i * 7 + v * 3) % 17) * .1, .262, srLedCol[(i + v) % 5]]);
+    }
+    return r;
+  }
+  // the north row faces south, the south row faces north, the east row faces the way in
+  const srRacks = [];
+  [11.95, 12.6, 13.25, 13.9].forEach((x, i) => { srRacks.push(srRack(x, -1.08, 0, i, x === 13.25 ? { site: 1 } : {})); srRacks.push(srRack(x, 1.73, Math.PI, i + 4)); });
+  srRacks.push(srRack(14.7, -.45, -Math.PI / 2, 9)); srRacks.push(srRack(14.7, .85, -Math.PI / 2, 10));
+  const srDoorR = srRack(14.7, .2, -Math.PI / 2, 0, { hollow: 1 });
+  // patch cables looping between ports on the north and south racks
+  const srCableM = [0x2B7BFF, 0xFFC93C, 0xE4572E, 0x3CCF6A, 0xEEF1F5].map(c => mat(c, { roughness: .7 }));
+  srRacks.slice(0, 8).forEach((r, i) => { if (i === 4) return; for (let k = 0; k < 3; k++) { const y0 = .3 + ((i * 5 + k * 7) % 13) * .12, x0 = -.06 + k * .07, x1 = x0 + .05, y1 = y0 - .024;
+    const cv = new THREE.CatmullRomCurve3([V(x0, y0, .262), V(x0, y0 - .015, .285), V((x0 + x1) / 2, y1 - .05, .295), V(x1, y1 - .015, .285), V(x1, y1, .262)]);
+    const m = new THREE.Mesh(new THREE.TubeGeometry(cv, 10, .004, 4, false), srCableM[(i + k) % 5]); r.add(m); } });
+  // the cable trays overhead, hung from the ceiling, with bundles running along them and dropping into the racks
+  const srTray = (x, z, len, alongX) => { const t = new THREE.Group(); t.position.set(x, 2.55, z); if (!alongX) t.rotation.y = Math.PI / 2; scene.add(t);
+    box(len, .015, .3, srSteel, 0, 0, 0, t); box(len, .07, .012, srSteel, 0, .035, .144, t); box(len, .07, .012, srSteel, 0, .035, -.144, t);
+    [0, 1, 2, 3].forEach(k => box(len - .02, .03, .04, srCableM[k], 0, .024, -.09 + k * .06, t));
+    for (let s = -len / 2 + .3; s <= len / 2 - .2; s += .9) [-.13, .13].forEach(d => cyl(.006, .006, .44, srSteel, s, .23, d, t, 6));
+    return t; };
+  srTray(12.95, -1.08, 2.7, true); srTray(12.95, 1.73, 2.7, true); srTray(14.7, .2, 2.0, false);
+  [11.95, 12.6, 13.25, 13.9].forEach((x, i) => [-1.08, 1.73].forEach(z => cyl(.025, .025, .52, srCableM[(i + 2) % 5], x + .12, 2.27, z, null, 8)));
+  [-.45, .85].forEach(z => cyl(.025, .025, .52, srCableM[1], 14.7, 2.27, z + .12, null, 8));
+  // cold strip lights in the ceiling
+  [-.6, 1.25].forEach(z => box(2.6, .02, .08, new THREE.MeshStandardMaterial({ color: 0xBFD8FF, emissive: 0x8FB8FF, emissiveIntensity: 1.2 }), 12.95, 2.985, z));
+  // the status lights: one instanced mesh, coloured per light
+  SR.ledN = srLedAt.length;
+  SR.leds = new THREE.InstancedMesh(new THREE.BoxGeometry(.012, .012, .008), new THREE.MeshBasicMaterial({ color: 0xffffff }), SR.ledN);
+  { const m4 = new THREE.Matrix4(), c = new THREE.Color(); srLedAt.forEach(([r, lx, ly, lz, col], i) => { r.updateMatrixWorld(true); const p = r.localToWorld(V(lx, ly, lz)); m4.makeRotationY(r.rotation.y); m4.setPosition(p); SR.leds.setMatrixAt(i, m4); SR.leds.setColorAt(i, c.setHex(col)); SR.led.push({ c: col, rate: .6 + ((i * 37) % 23) / 6, ph: (i * 1.7) % 6.28, solid: i % 4 === 0 }); }); }
+  SR.leds.instanceMatrix.needsUpdate = true; if (SR.leds.instanceColor) SR.leds.instanceColor.needsUpdate = true; scene.add(SR.leds);
+  // the site's own rack: a nameplate and four small screens with live numbers
+  { const r = srRacks[4], plate = new THREE.Mesh(new THREE.PlaneGeometry(.5, .09), new THREE.MeshBasicMaterial({ map: tex(500, 90, (g, w, h) => { g.fillStyle = '#0A1A2E'; g.fillRect(0, 0, w, h); g.strokeStyle = '#4FA8FF'; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = '#CFE4FF'; g.font = `800 40px ${DISPLAY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('rayanupadhyay.com', w / 2, h / 2 + 2); }) }));
+    plate.position.set(0, 1.86, .262); r.add(plate); r.userData.egg = 'srsite';
+    box(.5, .32, .02, srDark, 0, 1.52, .266, r);
+    [['Frame rate', -.12, 1.6], ['Draw calls', .12, 1.6], ['Secrets found', -.12, 1.44], ['Your time', .12, 1.44]].forEach(([k, x, y]) => {
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding;
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(.22, .11), new THREE.MeshBasicMaterial({ map: t })); s.position.set(x, y, .278); r.add(s); SR.scr.push({ k, cv, t }); });
+  }
+  function srDraw(sc, val){
+    const g = sc.cv.getContext('2d'), w = 256, h = 128; g.fillStyle = '#061222'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(79,168,255,.08)'; for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1);
+    fitCtx(g); g.fillStyle = '#7FB8FF'; g.font = `600 22px "Instrument Sans", sans-serif`; g.textBaseline = 'top'; g.fillText(sc.k.toUpperCase(), 14, 12);
+    g.fillStyle = '#EAF4FF'; g.font = `800 52px ${DISPLAY}`; g.textBaseline = 'alphabetic'; g.fillText(val, 14, h - 18); sc.t.needsUpdate = true;
+  }
+  SR.scr.forEach(sc => srDraw(sc, '·'));
+  // the rack whose door opens: inside, a little low-detail model of the bedroom, only drawn while the door is open
+  { const dg = new THREE.Group(); dg.position.set(-.28, 1.0, .262); dg.userData.egg = 'srdoor'; srDoorR.add(dg); SR.doorG = dg;
+    const doorT = tex(280, 950, (g, w, h) => { g.fillStyle = '#1A1F26'; g.fillRect(0, 0, w, h); g.fillStyle = '#0B0D10'; for (let y = 60; y < h - 60; y += 10) for (let x = 24 + (y / 10 % 2) * 5; x < w - 24; x += 10) g.fillRect(x, y, 5, 5);
+      g.fillStyle = '#2A3038'; g.fillRect(0, 0, w, 40); g.fillRect(0, h - 40, w, 40); g.fillStyle = '#9FB0C8'; g.font = `700 26px "Instrument Sans", sans-serif`; g.textAlign = 'center'; g.fillText('RACK 07', w / 2, 30); });
+    const door = new THREE.Mesh(new THREE.BoxGeometry(.56, 1.9, .02), [srBody, srBody, srBody, srBody, new THREE.MeshStandardMaterial({ map: doorT, roughness: .6, metalness: .3 }), srBody]); door.position.set(.28, 0, .01); dg.add(door);
+    box(.02, .22, .03, srSteel, .5, 0, .03, dg);   // the handle
+    const mini = new THREE.Group(); mini.position.set(0, .62, -.02); mini.visible = false; srDoorR.add(mini); SR.mini = mini;
+    const L = c => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .35 });
+    box(.5, .02, .4, srSteel, 0, -.01, 0, mini);   // the shelf it stands on
+    box(.4, .01, .3, L(0x6B4A32), 0, .005, 0, mini);   // floor
+    box(.4, .22, .01, L(0x3B4250), 0, .12, -.155, mini); box(.01, .22, .3, L(0x3B4250), -.205, .12, 0, mini); box(.01, .22, .3, L(0x3B4250), .205, .12, 0, mini);
+    box(.12, .03, .17, L(0xEEF1F5), -.12, .025, -.06, mini); box(.12, .012, .1, L(0x2B45E0), -.12, .046, -.02, mini); box(.05, .015, .03, L(0xFFFFFF), -.12, .047, -.12, mini);   // bed
+    box(.12, .01, .05, L(0x6B4A32), .1, .06, -.12, mini); box(.012, .055, .04, L(0x4A3424), .05, .03, -.12, mini); box(.012, .055, .04, L(0x4A3424), .15, .03, -.12, mini); box(.05, .002, .03, L(0x9FB0C8), .1, .066, -.12, mini);   // desk and laptop
+    box(.04, .14, .1, L(0x4A3424), .18, .08, .06, mini); box(.012, .02, .035, L(0xE4572E), .16, .12, .05, mini);   // the bookshelf and its red notebook
+    box(.1, .07, .004, new THREE.MeshBasicMaterial({ color: 0xBFE6FF }), .08, .15, -.149, mini);   // window
+    box(.09, .003, .08, L(0xB8573E), 0, .012, .06, mini);   // rug
+    box(.03, .002, .02, new THREE.MeshBasicMaterial({ color: 0xFFC93C }), -.204, .15, -.04, mini);   // the portrait's card
+  }
+  const srLight = new THREE.PointLight(0x5C96FF, 0, 6, 2); srLight.position.set(12.9, 2.6, .3); scene.add(srLight);
+  const srGlow = new THREE.PointLight(0x3F7BFF, 0, 3.2, 2); srGlow.position.set(14.0, 1.3, .3); scene.add(srGlow);
+  // the console in the middle: it opens the project list, Latest
+  { const c = new THREE.Group(); c.position.set(13.4, 0, .32); c.userData.egg = 'srconsole'; scene.add(c);
+    box(.8, .78, .5, srBody, 0, .39, 0, c); box(.9, .04, .6, srSteel, 0, .82, 0, c);
+    box(.05, .42, .72, srBody, .2, 1.12, 0, c); cyl(.025, .025, .26, srSteel, .22, .96, 0, c, 8);
+    box(.16, .015, .44, srDark, -.12, .848, 0, c);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(.68, .38), new THREE.MeshBasicMaterial({ map: tex(680, 380, (g, w, h) => {
+      g.fillStyle = '#061222'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(79,168,255,.07)'; for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1);
+      g.fillStyle = '#7FB8FF'; g.font = `600 22px "Instrument Sans", sans-serif`; g.textBaseline = 'top'; g.fillText('$ ls ~/latest', 30, 24);
+      g.fillStyle = '#FFFFFF'; g.font = `800 46px ${DISPLAY}`; g.fillText('Latest', 30, 64);
+      g.font = `600 26px "Instrument Sans", sans-serif`; [['Emotions at the Gate', 'Published, 2026'], ['Mandalink on your phone', 'Out now']].forEach(([a, b], i) => { g.fillStyle = '#EAF4FF'; g.fillText(a, 30, 146 + i * 70); g.fillStyle = '#3CFF7A'; g.fillText(b, 420, 146 + i * 70); });
+      g.fillStyle = '#FFC93C'; g.font = `700 22px "Instrument Sans", sans-serif`; g.fillText('Click to open the projects', 30, h - 46);
+    }) }));
+    scr.rotation.y = -Math.PI / 2; scr.position.set(.172, 1.12, 0); c.add(scr); }
+  addMarker(V(13.15, 1.42, .32), 0x7FB8FF, { egg: 'srconsole', vaultOnly: true });
+  views.srconsole = { pos: V(12.25, 1.55, .32), look: V(13.4, 1.05, .32) };
+  views.srdoor = { pos: V(12.6, 1.5, .2), look: V(14.7, 1.15, .2) };
+  function srConsole(){ flyTo(views.srconsole.pos.clone(), views.srconsole.look, () => setTimeout(() => openPanel('vault'), reduce ? 0 : 500)); }
+  function srDoor(){
+    const go = () => { SR.doorTo = SR.doorTo ? 0 : 1; tone(SR.doorTo ? 300 : 220, .12, 'triangle', .04); if (SR.doorTo) { secret('serverroom'); say('Rack 07: a little model of the bedroom, kept running in here.', 3600); } };
+    if (Math.hypot(pos.x - 12.6, pos.z - .2) > 1.2) flyTo(views.srdoor.pos.clone(), views.srdoor.look, go); else go();
+  }
+  // in the room: the lights blink (still under reduced motion and Reduce effects), the site's screens update, the door swings
+  function srStep(dt, now){
+    SR.on = vaultOpen && !inWorld && entered && pos.x > 11.15 && pos.z > -1.4 && pos.z < 2.05;
+    if (SR.door !== SR.doorTo) { SR.door = reduce ? SR.doorTo : SR.doorTo > SR.door ? Math.min(1, SR.door + dt * 1.6) : Math.max(0, SR.door - dt * 1.6); const e = SR.door * SR.door * (3 - 2 * SR.door); SR.doorG.rotation.y = -1.25 * e; SR.mini.visible = SR.door > .01; }
+    if (!SR.on) { SR.f0 = 0; return; }
+    if (!SR.f0) { SR.f0 = now; SR.fr = 0; SR.st = 0; }
+    SR.fr++; if (now - SR.f0 >= 1000) { SR.fps = Math.round(SR.fr * 1000 / (now - SR.f0)); SR.fr = 0; SR.f0 = now; }
+    const still = reduce || lowFx, c = new THREE.Color();
+    if ((SR.t -= dt) <= 0 && (!still || SR.mode !== 's')) { SR.t = .12; SR.mode = still ? 's' : 'b';
+      SR.led.forEach((l, i) => { const lit = still || l.solid || Math.sin(now / 1000 * l.rate * 6.28 + l.ph) > -.2; SR.leds.setColorAt(i, c.setHex(l.c).multiplyScalar(lit ? 1 : .12)); });
+      if (SR.leds.instanceColor) SR.leds.instanceColor.needsUpdate = true; }
+    if ((SR.st -= dt) <= 0) { SR.st = .5;
+      const vals = [SR.fps ? `${SR.fps} fps` : '…', String(renderer.info.render.calls), `${found.size} of ${TOTAL}`, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })];
+      SR.scr.forEach((sc, i) => { if (sc.v !== vals[i]) { sc.v = vals[i]; srDraw(sc, vals[i]); } }); }
+  }
   const hdL = new THREE.Object3D(), hdR = new THREE.Object3D(), hdSpill = new THREE.PointLight(0x5FE0E8, 0), hdCool = new THREE.PointLight(0x7FD8F0, 0);
   const crossM = new THREE.MeshStandardMaterial({ color: 0xE4322A, emissive: 0xE4322A, emissiveIntensity: 1.2 });
   const cross = new THREE.Group(); cross.position.set(hdX - .07, 1.9, hdZ + 1.25);
@@ -4413,6 +4494,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     hollow: ['The Hollow', 'Inspired by every horror game where the scariest thing in the woods is whatever stands perfectly still while you\u2019re looking at it.'],
     wardrobe: ['Through the wardrobe', 'Inspired by every story where an ordinary door in an ordinary room opens onto somewhere it shouldn\u2019t.'],
     hideseek: ['Hide and seek', 'Rayan’s character follows you round the site, and it turns out it’s good at hiding too.'],
+    serverroom: ['The server room', 'Opened a rack door in the server room and found a little model of the bedroom inside.'],
     binary: ['The full stack', 'Inspired by loving every layer of building things, from the AI model all the way down to the 0s and 1s.']
   };
   const TOTAL = Object.keys(SECRETS).length, found = new Set();
@@ -4442,7 +4524,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     toast.classList.remove('on'); sc.classList.add('on'); clearTimeout(sc._t); sc._t = setTimeout(() => sc.classList.remove('on'), 6000);
     [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .22, 'square', .05), i * 90));
   }
-  const LABELS = { paper2board: 'Emotions in a language model, with Sankar Balasubramanian: read the paper', logbook: 'Rayan\u2019s logbook', lairexit: 'Back upstairs', lairboard: 'The lair scoreboard', rackinfo: 'The weapon rack', telescope: 'Look through the telescope', hatch: 'Back downstairs', ladder: 'Climb to the rooftop', lift: 'Take the lift', window: 'The sky outside', counter: 'Visitors so far', speakers: 'Play lo-fi', portal: 'Through the moon gate: Mandalink world', meddoor: 'Take the lift',  medkiosk: 'Lobby kiosk', cbstart: 'The pager: Code Black', medlift: 'Take the lift', halePlaque: 'A plaque in the lobby', sfClock: 'The Clockmaker’s clock', medexit: 'Back to the room', readdesk: 'The second paper, with Sankar Balasubramanian: read it', whiteboard: 'The whiteboard', swim: 'Swim corner', rusumm: 'Call Rayan’s character out', rufig: 'Rayan’s character: say hi', rufbuild: 'The build corner', reviews: 'My album reviews', shelfvinyl: 'On the shelf', alexa: 'Alexa', scratch: 'Scratch it', map: 'AgriBridge across India', apk: 'Download AgriBridge (Android)', abapp: 'A mockup of the AgriBridge app', chat: 'A walkie-talkie', builder: 'Play: block builder', switch: 'Light switch', radicals: 'Play: find the radical', screen: 'Use my laptop', crate: 'Dig through the crate', vaultbook: 'Pull the red book', wardrobe: 'Open the wardrobe', atticdoor: 'A cord hanging from the ceiling', sparelamp: 'The lamp', sparewin: 'The round window', sparebed: 'The mattress', attichome: 'Back downstairs', atticchair: 'An old armchair', attictrunk: 'An old trunk' };
+  const LABELS = { paper2board: 'Emotions in a language model, with Sankar Balasubramanian: read the paper', logbook: 'Rayan\u2019s logbook', lairexit: 'Back upstairs', lairboard: 'The lair scoreboard', rackinfo: 'The weapon rack', telescope: 'Look through the telescope', hatch: 'Back downstairs', ladder: 'Climb to the rooftop', lift: 'Take the lift', window: 'The sky outside', counter: 'Visitors so far', speakers: 'Play lo-fi', portal: 'Through the moon gate: Mandalink world', meddoor: 'Take the lift',  medkiosk: 'Lobby kiosk', cbstart: 'The pager: Code Black', medlift: 'Take the lift', halePlaque: 'A plaque in the lobby', sfClock: 'The Clockmaker’s clock', medexit: 'Back to the room', srconsole: 'The console: projects and what’s new', srdoor: 'Open the rack door', srsite: 'This site, live', whiteboard: 'The whiteboard', swim: 'Swim corner', rusumm: 'Call Rayan’s character out', rufig: 'Rayan’s character: say hi', rufbuild: 'The build corner', reviews: 'My album reviews', shelfvinyl: 'On the shelf', alexa: 'Alexa', scratch: 'Scratch it', map: 'AgriBridge across India', apk: 'Download AgriBridge (Android)', abapp: 'A mockup of the AgriBridge app', chat: 'A walkie-talkie', builder: 'Play: block builder', switch: 'Light switch', radicals: 'Play: find the radical', screen: 'Use my laptop', crate: 'Dig through the crate', vaultbook: 'Pull the red book', wardrobe: 'Open the wardrobe', atticdoor: 'A cord hanging from the ceiling', sparelamp: 'The lamp', sparewin: 'The round window', sparebed: 'The mattress', attichome: 'Back downstairs', atticchair: 'An old armchair', attictrunk: 'An old trunk' };
   // ---------- the season's trailer: a projector on the ceiling throws the season's poster onto the south wall ----------
   // Whichever season is running (or ?season=N) decides the poster and the trailer; clicking the picture plays that season's
   // video (seasons/sNN-trailer.mp4, which only downloads when someone presses play). The room is built before the season code,
@@ -4658,7 +4740,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     const shut = () => {
       shelfMoving = true; vaultOpen = false; tone(70, 1.2, 'sawtooth', .05, 110);
       const r0 = shelfPivot.rotation.y, l0 = vaultLight.intensity;
-      tween(.8, e => { vaultLight.intensity = l0 * (1 - e); boardLight.intensity = .8 * (1 - e); readLight.intensity = 1.5 * (1 - e); readLamp.intensity = .7 * (1 - e); mgLamp.intensity = 1.1 * (1 - e); crossLight.intensity = 0; });
+      tween(.8, e => { vaultLight.intensity = l0 * (1 - e); boardLight.intensity = .8 * (1 - e); srLight.intensity = 1.6 * (1 - e); srGlow.intensity = .8 * (1 - e); mgLamp.intensity = 1.1 * (1 - e); crossLight.intensity = 0; });
       tween(1.6, e => shelfPivot.rotation.y = r0 * (1 - e), () => { shelfMoving = false; say('The bookshelf is closed. The red notebook opens it again.'); });
     };
     closePanel();
@@ -4674,12 +4756,11 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     tween(.35, e => secretBook.rotation.z = b0 + .35 * Math.sin(e * Math.PI), () => {
       tween(1.8, e => shelfPivot.rotation.y = -1.35 * e, () => {
         vaultOpen = true; shelfMoving = false;
-        tween(1, e => { vaultLight.intensity = 1.6 * e; boardLight.intensity = .8 * e; readLight.intensity = 1.5 * e; readLamp.intensity = .7 * e; mgLamp.intensity = 1.1 * e; });
-        moveCam(V(4.0, 1.6, .3), -Math.PI / 2, 0, 1.2, () => say('A room behind the bookshelf: a moon gate to Mandalink world, a reading room, and a glass door to a greenhouse.', 5600));
+        tween(1, e => { vaultLight.intensity = 1.6 * e; boardLight.intensity = .8 * e; srLight.intensity = 1.6 * e; srGlow.intensity = .8 * e; mgLamp.intensity = 1.1 * e; });
+        moveCam(V(4.0, 1.6, .3), -Math.PI / 2, 0, 1.2, () => say('A room behind the bookshelf: a moon gate to Mandalink world, a server room, and a glass door to a greenhouse.', 5600));
       });
     });
   }
-  function readDesk(){ flyTo(views.readdesk.pos.clone(), views.readdesk.look, () => setTimeout(() => openPanel('research'), reduce ? 0 : 500)); }
 
   function splash(){
     const a = audio(); if (!a) return;
@@ -6575,6 +6656,15 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     const timer = tick ? setInterval(() => { try { tick(a.currentTime + .05); } catch (e) {} }, 100) : 0;
     return { stop(){ const t = a.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(0, t + .8); clearInterval(timer); setTimeout(() => { srcs.forEach(s => { try { s.stop(); } catch (e) {} }); try { bus.disconnect(); } catch (e) {} }, 1000); } };
   }
+  // a quiet server hum: a low mains tone and its harmonic, with soft fan noise
+  function ambHum(){
+    const a = audio(); if (!a) return null; const t0 = a.currentTime, bus = a.createGain(); bus.gain.setValueAtTime(0, t0); bus.gain.linearRampToValueAtTime(1, t0 + 1.5); bus.connect(out());
+    const srcs = [];
+    [[100, .010], [200, .004], [57, .006]].forEach(([f, v]) => { const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(bus); o.start(t0); srcs.push(o); });
+    const n = a.createBufferSource(); n.buffer = noise(a); n.loop = true; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .5; const g = a.createGain(); g.gain.value = .014; n.connect(f); f.connect(g); g.connect(bus); n.start(t0, Math.random()); srcs.push(n);
+    const b = a.createBufferSource(); b.buffer = brown(a); b.loop = true; const bf = a.createBiquadFilter(); bf.type = 'lowpass'; bf.frequency.value = 160; const bg = a.createGain(); bg.gain.value = .05; b.connect(bf); bf.connect(bg); bg.connect(bus); b.start(t0, Math.random()); srcs.push(b);
+    return { stop(){ const t = a.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(0, t + .6); setTimeout(() => { srcs.forEach(s => { try { s.stop(); } catch (e) {} }); try { bus.disconnect(); } catch (e) {} }, 800); } };
+  }
   function ambSet(k){
     if (!['off', 'rain', 'vinyl', 'city'].includes(k)) return; AMB.k = k; if (AMB.node) { AMB.node.stop(); AMB.node = null; }
     try { if (k === 'off') localStorage.removeItem('ru-ambient'); else localStorage.setItem('ru-ambient', k); } catch (e) {}
@@ -6585,6 +6675,9 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if ((AMB.t -= dt) > 0) return; AMB.t = .5;
     const want = AMB.k !== 'off' && rufIn() && !document.hidden;
     if (want && !AMB.node) AMB.node = ambStart(AMB.k); else if (!want && AMB.node) { AMB.node.stop(); AMB.node = null; }
+    // the server room's hum: only while you're in that room, through the same mute
+    const hum = SR.on && !document.hidden;
+    if (hum && !AMB.hum) AMB.hum = ambHum(); else if (!hum && AMB.hum) { AMB.hum.stop(); AMB.hum = null; }
     // the weather says rain: offer the rain sound, once a visit
     if (!RWX.offered && wxWet() && AMB.k === 'off' && rufIn() && performance.now() - (AMB.in || (AMB.in = performance.now())) > 6000) { RWX.offered = true; say(`Bangalore has ${RWX.desc || 'rain'} right now. Rain sounds are in the menu, under Settings › Room sound.`, 5200); }
     if (!rufIn()) AMB.in = 0;
@@ -6595,7 +6688,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   }
   { const st = document.createElement('style'); st.textContent = '.prow.pwrap{flex-wrap:wrap}.prow.pwrap>b{flex:1 1 100%}.pamb{display:flex;gap:6px;width:100%}.pamb .btn{flex:1;min-width:0;padding:0 8px!important}.pamb .btn[aria-pressed="true"]{background:var(--accent)!important;color:var(--on-accent)!important}'; document.head.appendChild(st); }
 
-  function roomXStep(dt, now){ drwStep(dt); wxStep(dt); ambStep(dt); if (!inWorld) clockStep(); }
+  function roomXStep(dt, now){ drwStep(dt); wxStep(dt); srStep(dt, now); ambStep(dt); if (!inWorld) clockStep(); }
   wxFetch();
 
   // ---------- guided tour ----------
@@ -10259,7 +10352,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // Everything lives in ru-phone: message threads and what you've read, liked posts, posts and messages the seasons pushed, and
   // the battery (it drains slowly while you're out and charges in your room). Seasons add messages and posts with R.phone.msg/post.
   const PHX = { th: {}, rd: {}, lk: [], pp: [], fl: {}, bat: 82, open: null, gear: {} };
-  try { Object.assign(PHX, JSON.parse(localStorage.getItem('ru-phone') || '{}')); } catch (e) {}
+  // texts and notes saved before the renames (the cellmate, the grocer) read with the new names
+  try { Object.assign(PHX, JSON.parse((localStorage.getItem('ru-phone') || '{}').replace(/Dinesh/g, 'Soham').replace(/Pillai/g, 'Kamath'))); } catch (e) {}
   // the character has no name and no Minecraft framing any more: drop its old texts that used them
   try { if (PHX.th && Array.isArray(PHX.th.blk)) { const k = PHX.th.blk.filter(m => !(m && !m[3] && /Vox|Minecraft|rename me/i.test(String(m[1])))); if (k.length !== PHX.th.blk.length) { PHX.th.blk = k; if (PHX.rd) PHX.rd.blk = Math.min(PHX.rd.blk || 0, k.length); } } } catch (e) {}
   ['th', 'rd', 'fl'].forEach(k => { if (!PHX[k] || typeof PHX[k] !== 'object' || Array.isArray(PHX[k])) PHX[k] = {}; }); ['lk', 'pp'].forEach(k => { if (!Array.isArray(PHX[k])) PHX[k] = []; });
@@ -13686,9 +13780,9 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     { id: 'radio', n: 'The numbers', who: 'Ravi uncle, on his radio', at: [150, 156], ask: 'Every night since the meteor, somebody reads numbers on 7.11 megahertz. My aerial can’t find where from. Three old relay boxes might. Listen at each.',
       steps: [[-200, -205, 'The relay box crackles. A flat voice: “Eighteen.” Then the hiss again.'], [205, -200, 'This one says: “Eleven.” Under the voice, very faint, the sound of waves.'], [-205, 200, 'Here the numbers have stopped. Just a song you know, played on a cheap speaker, somewhere a long way off.']],
       done: 'Ravi uncle writes it down. “Eighteen, eleven. That’s a date, beta, not a code.” He taps the pen on the page. “Or a code that’s also a date.”', pay: 1000 },
-    { id: 'ledger', n: 'Pages of debt', who: 'Mr. Pillai, the grocer', at: [-60, -36], ask: 'Thirty years of credit, and the wind took the book apart. Four pages are still out there. I can’t run a shop without knowing who owes me.',
+    { id: 'ledger', n: 'Pages of debt', who: 'Mr. Kamath, the grocer', at: [-60, -36], ask: 'Thirty years of credit, and the wind took the book apart. Four pages are still out there. I can’t run a shop without knowing who owes me.',
       steps: [[60, -150, 'A page in a drain: names, dates, small amounts. Some are crossed out in red. Most aren’t.'], [-170, 120, 'A page stuck to a lamp post. The same family on every line, going back years.'], [170, 60, 'A page under a scooter seat. At the bottom, in different ink: “Paid in full. Don’t ask how.”'], [-30, 220, 'The last page, folded into a paper boat in a puddle.']],
-      done: 'Mr. Pillai reads every page. Then he tears them in half. “I’ve carried these names long enough. Somebody can stop paying.”', pay: 800 }
+      done: 'Mr. Kamath reads every page. Then he tears them in half. “I’ve carried these names long enough. Somebody can stop paying.”', pay: 800 }
   ];
   const WATCH = { x: TW.x, z: TW.z, h: 56 };
   // its own card (same look as the secret card, but it doesn't hold up say())
@@ -14754,7 +14848,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     JAIL.bars = []; for (let x = -2.05; x <= 2.06; x += .22) JAIL.bars.push(bx(.05, 3.2, .05, steel, x, 1.6, -.3));
     JAIL.loose = JAIL.bars.reduce((b, q) => Math.abs(q.position.x - 1.24) < Math.abs(b.position.x - 1.24) ? q : b);
     bx(4.4, .08, .08, steel, 0, .1, -.3); bx(4.4, .08, .08, steel, 0, 3.15, -.3);
-    // the bunk bed: a steel frame with two tiers (Dinesh has the bottom one), mattresses, blankets and pillows; then the toilet
+    // the bunk bed: a steel frame with two tiers (Soham has the bottom one), mattresses, blankets and pillows; then the toilet
     [[-1.33, -4.24], [1.33, -4.24], [-1.33, -3.66], [1.33, -3.66]].forEach(([x, z]) => bx(.06, 1.9, .06, steel, x, .95, z));
     const mattM = mat(0x8A96A8, { roughness: .95 }), pilM = mat(0xE8E6DE, { roughness: .9 });
     [[.32, 0x5A6A4A], [1.5, 0x6A4A42]].forEach(([y, bl]) => { bx(2.66, .08, .62, steel, 0, y, -3.95); bx(2.6, .14, .56, mattM, 0, y + .11, -3.95);
@@ -15098,7 +15192,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   // goes you have 25 seconds to get where you should be; late, and a guard marches you there with a little more time. Yard
   // fights are a timing game (JF), broken up by the guards with a quarter-day for both of you; your gang's mates step in. Some
   // days the yard riots (JT.riot): the guards and the searchlight are busy, and nobody watches the rest of the prison. Your
-  // cellmate, Dinesh, has something to say at every hour. The old ways out still work; bail and breakouts end the sentence.
+  // cellmate, Soham, has something to say at every hour. The old ways out still work; bail and breakouts end the sentence.
   const JT_DAY = [['count', 'Morning count', 6, 15, 'cell'], ['bfast', 'Breakfast', 7, 30, 'caf'], ['work', 'Work', 8, 55, 'ws'], ['lunch', 'Lunch', 12, 25, 'caf'],
     ['yard', 'Yard time', 13, 50, 'yd'], ['work2', 'Work', 15, 40, 'ws'], ['dinner', 'Dinner', 18, 25, 'caf'], ['lock', 'Lockdown', 19, 30, 'cell']];
   const JT_LEN = JT_DAY.reduce((a, p) => a + p[3], 0), J_DOOR2 = [JX - .5, JX + .5, JZ - .75, JZ + .15];
@@ -15119,7 +15213,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function jtFree(mx, mz){ if (!jtHeld()) return false; if (JT.riot > 0) return true; return jtOpen() && (inBoxR(mx, mz, J_HALL) || inBoxR(mx, mz, J_CELL) || JT_INMATE.some(k => prIn(k, mx, mz))); }
   // the cell door: the four bars in the middle slide along the rail behind their neighbours
   function jtDoor(on){ JT.door = on; (JAIL.dbars || []).forEach(b => { b.position.x = b.userData.x0 + (on ? 1.02 : 0); b.position.z = on ? -.42 : -.3; }); if (LVL.jail) { const r = LVL.jail.rects.filter(q => q !== J_DOOR2); if (on) r.push(J_DOOR2); LVL.jail.rects = r; } }
-  // the people of the day: Dinesh in your cell, the gangs in the yard, and a second bench in the workshop
+  // the people of the day: Soham in your cell, the gangs in the yard, and a second bench in the workshop
   function jtBuild(){
     if (JT.built || !JAIL.g) return; JT.built = true; const g = JAIL.g;
     JAIL.dbars = (JAIL.bars || []).filter(b => Math.abs(b.position.x) < .45 && b !== JAIL.loose); JAIL.dbars.forEach(b => b.userData.x0 = b.position.x);
@@ -15137,7 +15231,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   }
   // what's said: by your cellmate, and by the gangs
   const DIN = {
-    intro: ['I’m Dinesh. Fourteen months for a cheque that bounced, and a manager who wanted an example made of somebody.', 'Bottom bunk’s mine. Don’t take it personally. Don’t take it at all.'],
+    intro: ['I’m Soham. Fourteen months for a cheque that bounced, and a manager who wanted an example made of somebody.', 'Bottom bunk’s mine. Don’t take it personally. Don’t take it at all.'],
     count: ['Stand by the bars for the count. They count twice and get two different numbers. Every morning.', 'Morning. Your face says you didn’t sleep. Nobody does, the first week.'],
     caf: ['Take the tray, eat what’s on it. Complaining about the food is how you meet the wrong people.', 'Sit with someone, or sit at the end. Never sit in the middle of somebody else’s table.', 'Thursday’s dal is the same as Wednesday’s dal. Only longer.'],
     ws: ['Number plates. Stamp, press, trim, check. Sixty rupees a plate, paid into your account on the outside. It adds up, if you’re thinking about bail.', 'The bench by the door is yours now. Mine’s by the window. The window doesn’t open.', 'Don’t touch the bolt cutters on the big bench. Everybody looks at them. The guards look at who looks at them.'],
@@ -15146,7 +15240,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     any: ['You’ll get used to the bell. That’s the worst part. You get used to it.', 'Count the days if it helps. It didn’t help me.', 'Outside, I sold insurance. Inside, I’m a very good listener.', 'The food’s bad, but it comes on time. More than I can say for my old employer.', 'If anyone asks, you didn’t do it. Nobody in here did. Ask around.']
   };
   const GANG_SAY = { ng: ['Bala: “Quiet day. Let’s keep it that way.”', 'A Northgate boy: “Bala says you can stand here. So stand here.”', 'Bala: “Inside, all you have is your word. Keep it.”'], cc: ['Kitta: “This corner’s ours. You’re welcome to the rest of the yard.”', 'A Canal crew boy: “You lost? The yard’s that way.”', 'Kitta: “We look after our own. Nobody else will.”'] };
-  function jtDin(){ const P = jtPhase().P[4], L = JT.cm < DIN.intro.length ? DIN.intro[JT.cm] : pickA(Math.random() < .3 ? DIN.any : DIN[P] || DIN.any); JT.cm++; jtSave(); say(`Dinesh: “${L}”`, 5200); }
+  function jtDin(){ const P = jtPhase().P[4], L = JT.cm < DIN.intro.length ? DIN.intro[JT.cm] : pickA(Math.random() < .3 ? DIN.any : DIN[P] || DIN.any); JT.cm++; jtSave(); say(`Soham: “${L}”`, 5200); }
   // a yard fight: a marker sweeps a bar, punch while it's in the middle; he swings every couple of seconds
   const JF = { on: false };
   function jfStart(m, why){ if (JF.on || !m) return; Object.assign(JF, { on: true, m, hp: 3, fh: 3, t: 0, x: 0, dir: 1, hitT: 1.6, help: 0, seen: false }); m.a.hold && m.a.hold(null); const [mx, mz] = toMap(pos.x, pos.z); yaw = Math.atan2(-(JX + m.x - mx), -(JZ + m.z - mz)); pitch = 0; say(why, 3000); tone(180, .3, 'sawtooth', .04, 120); }
@@ -15176,7 +15270,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (P[0] === 'lock' && !JT.hb) { JT.hb = 1; setTimeout(() => { if (jtHeld() && !jtOpen()) say('Lights low. One of the bars in this cell moves when you lean on it. The desk guard only watches his screen… most of the time.', 4600); }, 9000); }
     if (P[0] === 'yard') { JT.rt = jtDayN() >= 2 && JT.rd !== jtDayN() && Math.random() < .45 ? 18 + Math.random() * 14 : -1; JT.ft = 10 + Math.random() * 20; }
   }
-  // a stand-in for where each of them stands: Dinesh follows the day, the gangs keep their corners (or riot)
+  // a stand-in for where each of them stands: Soham follows the day, the gangs keep their corners (or riot)
   function jtPeople(dt, t, P, mx, mz){
     const D = JT.din, eat = P[4] === 'caf'; if (D) { const s = JT_SPOT[P[4]], tx = P[4] === 'cell' ? JT_DBUNK[0] : eat ? JT_DSEAT[0] : s[0] + 2.6, tz = P[4] === 'cell' ? JT_DBUNK[1] : eat ? JT_DSEAT[1] : s[1] + 1.8; if (Math.hypot(D.x - tx, D.z - tz) > 4 && !inBoxR(JX + D.x, JZ + D.z, [mx - 8, mx + 8, mz - 8, mz + 8])) { D.x = tx; D.z = tz; } D.a.g.position.set(D.x, 0, D.z); D.a.g.rotation.y = Math.atan2(-(mx - JX - D.x), -(mz - JZ - D.z)); try { D.a.anim(t, 0, 0); } catch (e) {} }
     if (D) { const bunk = P[4] === 'cell' && Math.hypot(D.x - JT_DBUNK[0], D.z - JT_DBUNK[1]) < .3, sat = bunk || eat && Math.hypot(D.x - JT_DSEAT[0], D.z - JT_DSEAT[1]) < .3; D.a.g.position.y = sat ? (bunk ? -.31 : -.34) : 0; if (sat) { D.a.g.rotation.y = Math.PI; D.a.legs.forEach(l => l.rotation.x = 1.45); D.a.arms.forEach(q => q.a.rotation.x = .9); } if (JT.dtray) JT.dtray.visible = eat; }
@@ -15191,7 +15285,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   // hold its sides; third person: the avatar carries it in front) until you sit at a table and eat, or the meal ends and you leave it
   // on the nearest table. A tray left on a table is cleared when the next meal starts.
   const JT_TBL = [[27.5, -5.6], [27.5, -2.6], [34.5, -5.6], [34.5, -2.6]];
-  const JT_DSEAT = [26.75, -6.42], JT_DBUNK = [-.75, -3.5];   // Dinesh's places: the canteen bench, facing the first table, and the edge of the bottom bunk   // Dinesh's place on the bench of the first table, facing it
+  const JT_DSEAT = [26.75, -6.42], JT_DBUNK = [-.75, -3.5];   // Soham's places: the canteen bench, facing the first table, and the edge of the bottom bunk   // Soham's place on the bench of the first table, facing it
   const JT_LEFT = [[26.7, -5.35, .1], [35.25, -2.85, -.15], [33.8, -5.85, 3.1]];
   const JT_MEAL = { bfast: 'Upma and a steel cup of sweet tea. It’s hot, which is something.', lunch: 'Rice, dal and a ladle of cabbage. The dal is thin. The rice is not.', dinner: 'Two chapatis, dal again, and a banana. The banana is the best thing you’ve eaten all week.' };
   const JTT = {};
@@ -15270,7 +15364,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       return { label: `Stamp a number plate (${JT.plate}/4)`, go(){ JT.plate++; tone(220 + JT.plate * 60, .08, 'square', .04); if (JT.plate >= 4) { JT.plate = 0; JT.made++; JT.w += 60; jtSave(); cashAdd(60, 'Prison wages: a number plate'); say(`A plate done: KA 01 ${String(1000 + Math.floor(Math.random() * 8999))}. ₹60 into your account. ${JT.w >= bailCost() ? 'That’s enough for bail.' : `Bail is ${inr(bailCost())}.`}`, 3000); } } }; }
     if (['bfast', 'lunch', 'dinner'].includes(P[0]) && !JT.ate && !JT.hold && near(37.9, -6.4, 1.1)) return { label: 'Collect your tray', go(){ JT.ate = true; JT.hold = P[0]; if (JT.cnt) JT.cnt.visible = false; tone(700, .1, 'triangle', .03); say('The server slides a tray across the counter. Find a seat at one of the tables.', 2800); } };
     if (JT.hold && jtIn('caf', mx, mz)) { const tb = JT_TBL.find(([x, z]) => near(x, z, 2.1)); if (tb) return { label: 'Sit down and eat', go(){ jtTrayDown(true); } }; }
-    if (JT.din && near(JT.din.x, JT.din.z, 1.7)) return { label: 'Talk to Dinesh', go: jtDin };
+    if (JT.din && near(JT.din.x, JT.din.z, 1.7)) return { label: 'Talk to Soham', go: jtDin };
     for (const [k, G] of Object.entries(JT_GANG)) if (P[0] === 'yard' && near(G.at[0], G.at[1], 2.4) && JT.riot <= 0) {
       if (!JT.gang) return { label: `Talk to ${G.lead}`, go(){ askChoice('gang', v => { if (v !== 'yes') return say(`${G.lead} shrugs. “Your choice. The yard’s a big place. Until it isn’t.”`, 3400); JT.gang = k; jtSave(); say(`${G.lead}: “You’re with ${G.n} now. We look out for you. You look out for us.”`, 4200); tone(520, .2, 'triangle', .04); }, { h: G.lead, q: `${G.lead} looks you up and down. “New. You’ll want friends in here. Stand with ${G.n}?”`, a: [['yes', `Join ${G.n}`], ['no', 'Not now']] }); } };
       if (JT.gang === k) return { label: `Talk to ${G.lead}`, go(){ say(pickA(GANG_SAY[k]), 3400); } };
@@ -22365,7 +22459,9 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (p.egg === 'atticdoor') return flyTo(views.atticdoor.pos.clone(), views.atticdoor.look, () => atEnter(false));
     if (p.egg === 'screen') return flyTo(views.screen.pos.clone(), views.screen.look, openROS);
     if (p.egg === 'vaultbook') return openVault();
-    if (p.egg === 'readdesk') return readDesk();
+    if (p.egg === 'srconsole') return srConsole();
+    if (p.egg === 'srdoor') return srDoor();
+    if (p.egg === 'srsite') return say('This rack is the site itself: its frame rate, draw calls, the secrets you’ve found and your own time, live.', 4200);
     if (p.egg === 'whiteboard') return flyTo(views.whiteboard.pos.clone(), views.whiteboard.look, () => openPanel('research'));
     if (p.egg === 'paper2board') return flyTo(views.paper2board.pos.clone(), views.paper2board.look, () => openPanel('research'));
     if (p.egg === 'swim') return flyTo(views.swim.pos.clone(), views.swim.look, () => { splash(); openPanel('swim'); });
