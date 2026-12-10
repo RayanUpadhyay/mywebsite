@@ -7,11 +7,11 @@ The plan for all 15 seasons, plus ideas saved for later. Each season is four wee
 The seasons are one story, told a month at a time. Every season can be played on its own, but none of them is filler: each is caused by the one before, and each causes the next. Live games that tried a loose, villain-of-the-month structure (Fortnite's later chapters, Destiny's early seasons) lost their players' trust; the ones remembered are the ones where the threads connect.
 
 ### The spine in one paragraph
-A Bangalore teenager survives the night a meteor lands, and spends the next two years learning that every time you save a city, somebody else pays for it. The meteor is a key, sent by the Keepers to lock a tear in the sky; turned the other way, it opens it. On the other side of the tear is {N} Prime: you, from a Bangalore where you sold the meteor's core on the first night and kept selling until there was nothing left to sell but other worlds. Prime feeds those worlds to the Collector. Every season's villain is somebody who found a way to profit from the tear's crisis, and every season's victory loosens the lock a little more, until Prime walks through. The ending (Season 15) asks you to be the one who pays.
+A Bangalore teenager survives the night a meteor lands, and spends the next two years learning that every time you save a city, somebody else pays for it. The meteor is a key, sent by the Keepers to lock a tear in the sky; turned the other way, it opens it. On the other side of the tear is {N} Prime: you, from a Bangalore where you sold the meteor's core on the first night and kept selling until there was nothing left to sell but other worlds. In Phase 1, every season's villain is somebody who found a way to profit from the tear's crisis, and every season's victory loosens the lock a little more, until Prime walks through. Then he escapes, to build the Shear: a machine that tears every universe apart and stitches the pieces into one he controls, built from one part taken from each world. You chase him through six of them. The ending (Season 15) asks you to be the one who pays.
 
 ### The theme: everyone pays
 One idea runs through every season and every villain: **a debt**. Somebody always charges for survival.
-- The Salvager sells meteor fragments (S1). Brine charges a toll for every roof (S2). Marigold sells "protection", and the ledger is literally a debt book (S3). Reyes bills the city for its own power (S4). Cinder's cult makes offerings (S5). The Vashk demand tribute (S6). Ssera trades Earth for her people's safety (S7). Prime collects worlds (S8), his governors in New Bangalore extract data, land, food, homes and water (S9–S14; the Architect's register of rebuilt homes is S12's), and the Collector is the creditor at the end of the chain (S15).
+- The Salvager sells meteor fragments (S1). Brine charges a toll for every roof (S2). Marigold sells "protection", and the ledger is literally a debt book (S3). Reyes bills the city for its own power (S4). Cinder's cult makes offerings (S5). The Vashk demand tribute (S6). Ssera trades Earth for her people's safety (S7). Prime collects worlds (S8), and the Shear takes one part from every world he passes through (S9–S14). At the end (S15), someone has to pay for all of it.
 - You are the only one who never charges. The question the saga keeps asking is whether that can last.
 
 ### Cause and effect (each season's ending starts the next)
@@ -24,21 +24,23 @@ One idea runs through every season and every villain: **a debt**. Somebody alway
 | 5 The Eruption | stopping Cinder from feeding the core to the volcano | the core fires one beam at the Moon, and the Vashk outpost there wakes up |
 | 6 Dark Side | breaking the Vashk fortress | Queen Ssera's ship escapes to Earth with the truth about the Collector, and her own plan |
 | 7 Scales | exposing Ssera's shapeshifters | her rift ship tears the sky open onto Prime's Bangalore |
-| 8 Incursion | ruining Prime's face in the last fight | he wins anyway. Your Bangalore is torn half apart, and the Keeper throws you into another universe before you see what's left |
-| 9–11 New Bangalore | freeing a world Prime conquered years ago, one governor at a time | each victory tells Prime exactly where you are |
-| 12 Blockfall | closing the Architect's tear, with Rayan's character holding it from the other side | the tear snaps shut on a sound nobody in New Bangalore should know: a Vashk distress beacon, on a frequency Prime watches |
-| 13 Homecoming | getting the Splinter out of Ssera's wreck | Ssera spends the last of her life covering your escape, and you learn your people aren't dead: Prime collected them |
-| 14 New Bangalore | the last governor | Prime is close enough to come for you himself |
-| 15 Convergence | killing Prime | the Collector comes to collect his debt in person, and the cycle has to be paid for |
-| 16 Warped | (Phase 3) the world you chose to restart is not quite the same one | the meteor misses the sea and hits the Kaveri reactor |
+| 8 Incursion | ruining Prime's face in the last fight | he escapes anyway, with the meteor core, to build the Shear |
+| 9 Strider | getting the giant's people off its back | Prime takes the Heart, and the giant stops for good |
+| 10 Unwound | going back to the moment Prime arrived | your being there is what lets him take the Escapement, and Rayan's character loses its arm saving you |
+| 11 Undertow | getting through the ice palace | Prime takes the Keel |
+| 12 Blockfall | the Mason, and the character choosing you over its arm | it leaves its home for good, carrying one block from it |
+| 13 Homecoming | getting the Splinter out of Ssera's wreck | Ssera spends the last of her life covering your escape; Prime comes to your city, looks at it, and leaves |
+| 14 Ashline | the Tailor, for the last part | it was a trap: the test cut tears Rayan's character apart |
+| 15 The Seam | stepping into the Shear's blast | every world is saved, and you're erased |
+| Phase 3 | (no seasons) | you wake at the end of time, outside every world |
 
 ### The mythology, and when each piece is revealed
 - **The tear** (seen from Season 1): a wound between universes that Prime keeps open. Seasons 1–7 show it growing.
 - **The meteor is a key** (the Keeper says so at the end of S1: "keys are made to open things"; Vorrak explains it in S6). Turned one way it locks the tear; turned the other, it opens it. It isn't a weapon, which is why everyone who tries to use it as one makes things worse.
-- **The Keepers** (S1's mysterious stranger; New Bangalore has its own in S10). The reveal, saved for S15: **every Keeper is a version of you, from a world where you chose to close the lock yourself.** Plants: the Keeper asks your name, then says "Remember that I asked" (she already knew); she hums the song from your room's speakers; she has a scar on the same hand you burn in S5; New Bangalore's Keeper is an old woman "with your eyes".
-- **{N} Prime** (glimpsed in S7, arrives in S8): the road not taken. In S1 the Salvager offers to buy the core and you refuse; Prime is the version of you who said yes. He isn't a cackling villain. He believes collecting is mercy: worlds that are going to fall anyway, falling quickly.
-- **The Collector** (named by Vorrak in S6, arrives in S15): the creditor. It doesn't hate anyone. It's owed.
-- **The cycle**: the seasons loop after 15. That isn't a technical accident; it's the Keepers' price. Closing the lock resets the world, and someone has to stay behind to keep it shut.
+- **The Keepers** (S1's mysterious stranger). The reveal, saved for S15 and Phase 3: **every Keeper is a version of you, from a world where you chose to close the lock yourself.** Plants: the Keeper asks your name, then says "Remember that I asked" (she already knew); she hums the song from your room's speakers; she has a scar on the same hand you burn in S5; an old woman "with your eyes" (planned for New Bangalore's Keeper in S10, and to be placed again now that Phase 2 has no New Bangalore). In Phase 3 you become the Keeper: the 1811 number is you.
+- **{N} Prime** (glimpsed in S7, arrives in S8): the road not taken. In S1 the Salvager offers to buy the core and you refuse; Prime is the version of you who said yes. He isn't a cackling villain. He believes the Shear is mercy: one world, his, instead of a hundred falling apart.
+- **The Shear** (from S9; planted in S1, S2 and S5): Prime's machine for cutting every universe apart and stitching it into one. The tear over Crash Isle was its test cut, and the core Cinder stole in S5 is its heart. It replaces the Collector of Worlds (earlier drafts' S15 villain): Vorrak's line about the Collector in S6 needs rewriting to point at the Shear.
+- **The end** (S15 and Phase 3): you take the Shear's blast and are erased, and wake at the end of time. Whether the seasons still loop after 15, and how they wrap into Phase 3, is still to decide.
 
 ### The people, and how they change
 - **You ({N})**: Phase 1, someone who survives things. Phase 2, someone who starts over with nothing in a world that isn't theirs. The ending is a choice about whether you're willing to pay what everyone else has been charging.
@@ -78,7 +80,7 @@ One idea runs through every season and every villain: **a debt**. Somebody alway
 ### Plants and payoffs (running list)
 | Planted | Where | Pays off |
 |---|---|---|
-| The Keeper asks your name: "Remember that I asked." | S1, the pier (built) | S15: she already knew, because she's you |
+| The Keeper asks your name: "Remember that I asked." | S1, the pier (built) | S15 and Phase 3: she already knew, because she's you |
 | The Salvager's buyer "pays in ash" | S1, after the Hauler (built) | S5: Cinder |
 | The Salvager offers to buy the core; you don't answer | S1 finale (built) | S8: Prime said yes |
 | Reyes's voice on the survivors' radio | S2, the camp | S3 (the ally) and S4 (the villain) |
@@ -91,34 +93,33 @@ One idea runs through every season and every villain: **a debt**. Somebody alway
 | Whitlock's missing-person posters | S3 | S4: he trades the accounts for a new name |
 | The core's beam | S1 trace, every season after | S5: it's aimed, and something answers |
 | Velvet walks out on Marigold | S3 | S7: first person replaced |
-| The cracked Moon | S6 | S16: it's where the meteor is pushed off course |
-| An old woman "with your eyes" | S10 | S15 |
-| Prime's ruined face | S8 | S9's ending (the mask) and S15 |
+| The cracked Moon | S6 | Warped (saved for later): it's where the meteor is pushed off course |
+| An old woman "with your eyes" | To place again (it was New Bangalore's Keeper, S10) | S15 and Phase 3 |
+| Prime's ruined face | S8 | S14 (Who He Was) and S15; the mask in S9 went with Neon Nights |
 | A payphone rings; a woman's voice says "Not yet." | City curiosity (built) | S15: the Keeper, who is you, holding the lock |
 | A crate manifest: "3 fragments. Buyer pays in ash." | City curiosity (built) | S5: Cinder was buying |
 | A newspaper dated next month, one word readable: WATER | City curiosity (built) | S2: the wave |
 | A child's drawing of a woman on the pier with her back turned | City curiosity (built) | S15: the Keeper |
 | Meera's print of someone on the bandstand roof, looking up before anything happened | Side quest "The last photographs" (built) | S15: the Keeper |
-| The numbers station: "Eighteen. Eleven." Then the song from your room's speakers | Side quest "The numbers" (built) | The lair safe (1811) now; S15: the Keeper hums the same song |
+| The numbers station: "Eighteen. Eleven." Then the song from your room's speakers | Side quest "The numbers" (built) | The lair safe (1811) now; S15: the Keeper hums the same song; Phase 3: you're the one who called |
 | A ledger page: "Paid in full. Don't ask how." | Side quest "Pages of debt" (built) | S3: the Syndicate's debt book |
 | Ssera backs into the rift light: “We came here running.” | S7 finale | S13: the rift threw her back into her wreck; she's the beacon, and she ran from Prime |
-| A Vashk beacon on a frequency Prime watches | S12 finale: heard through the closing tear, and New Bangalore's Keeper writes the frequency down | S13: it leads you home, to Ssera and the Splinter |
-| A single block by the character's figure on your shelf that glitches for a frame, then is fine (seasons on only) | From S9, in the Mids apartment | S12: it was the first block through, the tear's first crack |
-| Sam: “someone in the Mids says their balcony turned into a perfect cube overnight. like PERFECT” | S11, the next-season rumour (`TEASE_SAM[12]`) | S12: the first block patches |
-| The unknown number: “Some cities are built. Some are placed.” | S11, the next-season riddle (`TEASE_K[12]`) | S12: the Architect places a city |
-| The Architect's planning-office notices: “Damaged? Register your home for rebuilding” | S9 to S11, on New Bangalore walls after each season's damage | S12: the register is the list he hands Prime |
-| The character's private joke in Part 1 (it calls the beanbag “the throne”) | S12 Part 1 | S12 Part 3: the one texting you calls it “the beanbag”. It's the copy |
-| You can rename the character on your phone or in Style (`ru-buddyname`), and the real one always uses your name for it | Built, for every visitor (outside the seasons) | S12 Part 3: the copy signs off as “Vox” even if you renamed it. The Architect copied the figure, not what you call it. The second clue, next to the beanbag |
-| You can dress the character in other skins in Style › Companion (`ru-buddyskin`), and the real one wears whatever you picked | Built, for every visitor (outside the seasons) | S12 Part 3: the copy always wears the default skin, made from Rayan's photo, even if you changed it. The Architect copied the figure on the shelf, and the shelf figure never changes. The third clue, after the beanbag and the “Vox” name |
-| The shelf rule: in dangerous seasons the character goes back to the shelf before the danger and texts “I'll sit this one out. I'm on the shelf.” | S2 (built, seasons on only), then every dangerous season | S12 finale: its last text through the closing tear is the same line, “I’m on the shelf”, and this time it means it held the tear for you |
-| A Blackout text from the character that arrives twice, the second copy a few seconds late and word for word | S4, during the blackout (seasons on only) | S12: something was already listening on its line |
-| A Skyline photo on Flock: a blocky figure on a sky-district ledge. The character: “Not me. I was on the shelf all day.” | S10, a Flock post and its text reply (seasons on only) | S12: the copy had been made before the tear opened |
-| Its tip texts skip a week in S11, then resume as if nothing happened; asked, it says “What gap?” | S11 (seasons on only) | S12 Part 4: the week the Architect took its pattern |
-| The real character, sealed in the tower's foundation block | S12 Part 3 (a block that won't break, and taps back) | S12 Part 4: the twist |
+| A Vashk beacon on a frequency Prime watches | End of S12 (how it reaches you is still to decide; it was New Bangalore's Keeper) | S13: it leads you home, to Ssera and the Splinter |
 | Ssera's mothership in the Far Range | S7 trace | S13: the Splinter is still on board |
 | A half-built suit under a dust sheet on the garage ramp, wings folded, with "needs a power cell" on a note | S6 to S8 (add it to the garage once the boost pack and the Kite exist) | S13: the Kestrel, finished with a Vashk power cell, and your first flight |
-| The Splinter | S13 | S15: it's how you kill Prime in week two |
-| Prime collected your Bangalore's people, alive | S13 finale | S15: they're inside what the Collector is owed |
+| The Splinter | S13 | S15: it breaks the Shear from inside |
+| Prime collected your Bangalore's people, alive | S13 finale | S15: saved with every world when the Shear breaks (how they come home is still to plan) |
+| The tear over Crash Isle | S1 and S2 (built) | Phase 2: it was Prime's test cut for the Shear |
+| The core Cinder steals | S5 | Phase 2: it's the Shear's heart, which is why Prime takes nothing from your Bangalore in S13 |
+| "Hello, {N}." echoes over the dying giant | S9 finale | S14: the trap was being set |
+| Rayan's character loses its left arm | S10, The Lost Arm | S14: torn apart; S15: whole again, as a human |
+| Your being there is what lets Prime take the Escapement | S10 finale | S15: you cause the ending, by stepping into the blast |
+| It refuses to be made whole, to stay with you | S12, The Offer | S15: it's made whole for you |
+| The block from home | S12 finale | S15: it helps bring the character back |
+| Prime visits your Bangalore, looks, and leaves | S13 finale | S15: why you're the one who takes the blast |
+| Prime's old choice, when his own world tore | S14, Who He Was | S15: you make the other one |
+| A clock that never matches the time | S10 | S15: the end of time |
+| 1811 | S1 (the unknown number), the lair safe (built) | Phase 3: you're the Keeper, and the one who called |
 
 ### Site themes (each season reinvents the whole site, from Season 2)
 The 3D world, the simple view, the side panel, the phone, the HUD and the fonts all change with the season (`SEASON_THEMES` in `index.html`). The room keeps its layout, but its accent colours follow the theme.
@@ -132,13 +133,13 @@ The 3D world, the simple view, the side panel, the phone, the HUD and the fonts 
 | 6 | Dark Side | deep navy and cold white; monospaced readouts, thin lines |
 | 7 | Scales | iridescent green on near-black; type that slightly shifts, as if something's wearing it |
 | 8 | Incursion | split: red against blue, one universe bleeding into the other |
-| 9 | Neon Nights | magenta and cyan neon on black |
-| 10 | Skyline | open sky blue and cloud white; thin, airy serif |
-| 11 | Harvest | earth, wheat and rot: brown, gold and a sick grey-green |
-| 12 | Blockfall | stone grey, clay orange and a hard sky blue; chunky pixel display type, square corners and one-pixel hard shadows everywhere, as if the site had been placed, not drawn |
+| 9 | Strider | weathered stone and moss under a dusk sky; heavy carved type (proposed) |
+| 10 | Unwound | sepia, brass and clock-face cream; type whose animations run backwards (proposed) |
+| 11 | Undertow | deep sea blue at the top, pale sand at the bottom: the page's gradients turned upside down (proposed) |
+| 12 | Blockfall | stone grey, clay orange and a hard sky blue; chunky pixel display type, square corners and one-pixel hard shadows everywhere, as if the site had been placed, not drawn (from the earlier draft; still fits) |
 | 13 | Homecoming | the site's own Landfall look (cream, ink and yellow), faded and dusty, like a photo left in the sun |
-| 14 | Festival of Lights | deep indigo and gold |
-| 15 | Convergence | monochrome, with every earlier season's accent returning one at a time |
+| 14 | Ashline | charcoal and ash white, with torn edges; each panel lit as if from a different moment (proposed) |
+| 15 | The Seam | monochrome, with every earlier season's accent bleeding back in, one at a time |
 
 ## The rules that hold for every season
 
@@ -173,16 +174,16 @@ The 3D world, the simple view, the side panel, the phone, the HUD and the fonts 
 | 5 | **The Eruption** | 10 Mar – 6 Apr 2027 | The new volcano becomes Ember Island and ash falls on the city; a cult uses the stolen meteor core to wake it. Ends with the core firing a beam at the Moon, and something there answering. | Cinder, leader of the Kindled | Heat suit | Ember Island | Heat Suit / Ash Walker / Cinder |
 | 6 | **Dark Side** (space; replaces Deep Freeze) | 7 Apr – 4 May 2027 | The meteor was a key, and Cinder turned it. The Vashk Dominion's fleet on the Moon invades. Take the fight to their Moon fortress. Ends with their queen's ship slipping down to Earth. | High Commander Vorrak of the Vashk Dominion | Boost pack, and the Kite (fighter) | The launch pad on Crash Isle, a crashed landing pod, and a cracked Moon | Moonwalker / Ace / Vorrak's Armour |
 | 7 | **Scales** | 5 May – 1 Jun 2027 | Queen Ssera's shapeshifters replace people in Bangalore one by one, Velvet among them. Her crashed ship is a rift ship. Ends with the sky tearing open onto another Bangalore. | Queen Ssera | Truth lens and hover-sled | The wrecked mothership in the Far Range, and the tear in the sky | Alien Hunter / Truth Lens Agent / Vashk Disguise |
-| 8 | **Incursion** (multiversal) | 2 – 29 Jun 2027 | Another Bangalore presses down from the sky. Jump between the two cities and fight your evil double. **Prime wins:** your Bangalore is torn half apart, and the Keeper throws you into a new universe with a completely different map. | {N} Prime: you, from a Bangalore where you sold the core to the Salvager on the first night | Rift jumper | Your Bangalore is gone. Seasons 9–15 are on a new map | Rift Jumper / Other-Earth You / {N} Prime |
-| 9 | **Neon Nights** (Phase 2 begins) | 30 Jun – 27 Jul 2027 | You wake up in New Bangalore, a neon mega-city in another universe, with no ID and a device everyone wants. Vector, who runs the city's network, hunts you. Ends with the twist that Prime got here first, and Prime, masked now, beating you down. | Vector, CEO of Vector Systems | Hacking rig and hover-car | A Lowlights hideout and a neon strip in New Bangalore | Stacks Runner / Hologram / Vector |
-| 10 | **Skyline** (Phase 2 · Chapter 2) | 28 Jul – 24 Aug 2027 | Prime's viceroy lifts New Bangalore's districts into the sky, people and all, as tribute. Learn to counter, glide between floating islands, and meet this world's Keeper. Ends with a grey dust rotting the city's farms. | Baron Altitude, Prime's viceroy | Glider | An anchored sky island with New Bangalore's Keeper | Sky Diver / Updraft / Baron Altitude |
-| 11 | **Harvest** | 25 Aug – 21 Sep 2027 | A food shortage; farms spread across the island. | The Blight (rot) | Farming | New farmland | Farmer / Scarecrow / The Blight |
-| 12 | **Blockfall** (planned, not built) | 22 Sep – 19 Oct 2027 | A tear opens over New Bangalore and a blocky world spills through. Rayan's Minecraft character (its skin made from his photo) comes through first and guides you all season. Ends with the tear closing, and a Vashk beacon heard through it. | The Architect, New Bangalore's chief planner and Prime's governor of homes | Block placer | A frozen block district | Vox You / Tear Walker / Architect's Coat |
-| 13 | **Homecoming** (replaces The Drought) | 20 Oct – 16 Nov 2027 | You go back to your own Bangalore, alone and with no signal, for the Splinter: the weapon the Vashk built to kill Prime, still in Ssera's wrecked ship. Everyone is gone, and you meet no one from home. The distress beacon that led you there is Ssera herself, alive and dying in the wreck. She tells you Prime didn't kill your people, he collected them, and spends the last of her life so you can get back to New Bangalore. | Prime's collectors, and the Warden guarding the wreck | The Splinter, and the Kestrel (a flight suit you built and finally finish) | A sealed rift door on New Bangalore's waterfront | Homecomer / Unlisted / Warden's Shell |
-| 14 | **Festival of Lights** | 17 Nov – 14 Dec 2027 | An island-wide lantern festival. | The Snuffer | Fireworks you can launch | Lantern trees | Lantern Robe / Firework Suit / The Snuffer |
-| 15 | **Convergence** (Phase 2 finale) | 15 Dec 2027 – 11 Jan 2028 | You kill Prime in week two, as a surprise. Then what Prime was feeding arrives: the Collector of Worlds, with echoes of every villain you've beaten. Your final choice: close the lock yourself and become this world's Keeper (the cycle restarts, and you're the stranger at the pier), or refuse and let someone else pay. | {N} Prime (killed early), then the Collector of Worlds | Every tool you've earned | How the cycle restarts | Multiverse Traveller / Collector's Armour (plus The Keeper for owning every skin) |
+| 8 | **Incursion** (multiversal) | 2 – 29 Jun 2027 | Another Bangalore presses down from the sky. Jump between the two cities and fight your evil double. **Prime wins:** your Bangalore is torn half apart, and the Keeper throws you into a new universe with a completely different map. | {N} Prime: you, from a Bangalore where you sold the core to the Salvager on the first night | Rift jumper | Prime escapes with the core; Seasons 9–15 are in other universes (the ending is to be rewritten) | Rift Jumper / Other-Earth You / {N} Prime |
+| 9 | **Strider** (Phase 2 · The Shear begins) | 30 Jun – 27 Jul 2027 | A civilisation on the back of a walking giant the size of a mountain. Prime takes its Heart and the giant stops for good. | The Tollkeeper, the Harness, and Prime | The Tether | Still to plan | Shoulder Runner / Gaitkeeper / Harness Rig |
+| 10 | **Unwound** | 28 Jul – 24 Aug 2027 | Time runs backwards; only you move forwards. Rayan's character loses its left arm saving you. Your being there lets Prime take the Escapement. | The Second Hand, and Prime | The Rewind | Still to plan | Forwards / Hindsight / Second Hand's Coat |
+| 11 | **Undertow** | 25 Aug – 21 Sep 2027 | An upside-down ocean world, with gravity flipping at the tide lines. Prime takes the Keel. | The Leviathan Pilot, the Frost Warden | The Fin | Still to plan | Reefwalker / Slack Tide / Warden's Frost |
+| 12 | **Blockfall** | 22 Sep – 19 Oct 2027 | The character's home, a block world that rebuilds itself nightly. It's offered its arm back if it stays, and chooses you. | The Mason | The Builder's Cube | Still to plan | Native / Freeform / Mason's Plate |
+| 13 | **Homecoming** | 20 Oct – 16 Nov 2027 | Your own Bangalore, emptied, with no signal, for the Splinter in Ssera's wreck. Ssera, alive and dying, covers your escape. Prime comes, looks at your city, and leaves. Paid in Full Part 2 launches the same day. | Prime's collectors, and the Warden guarding the wreck | The Splinter, and the Kestrel (a flight suit you built and finally finish) | Still to plan | Homecomer / Unlisted / Warden's Shell |
+| 14 | **Ashline** | 17 Nov – 14 Dec 2027 | Prime's own torn, nameless world. Who he was. A trap: the test cut tears Rayan's character apart. | The Tailor, and Prime | Still to plan | Still to plan | Drifter / Undrawn / Prime's Old Coat |
+| 15 | **The Seam** (Phase 2 finale) | 15 Dec 2027 – 11 Jan 2028 | The space between worlds. The character comes back as a human. Prime fires the Shear; you take the blast, every world is saved, and you're erased. You wake at the end of time. | {N} Prime | Every tool you've earned | The end of time (Phase 3) | Seamwalker / Whole / the Shear's Light (plus The Keeper for owning every skin) |
 
-After Season 15, Phase 3 begins with Season 16 · Warped (12 Jan – 8 Feb 2028), in a Bangalore that phases between realities; see below.
+After Season 15 comes Phase 3 · rayanupadhyay: infinite, with no seasons (only the direction is decided; see below).
 
 ## Season 2 · High Water (16 December 2026 – 12 January 2027)
 
@@ -665,6 +666,8 @@ This time, it isn't yours.
 | 4 · 23 Jun | Prime (finale) | The two cities are almost touching, roof to roof, upside down. The last fight is in the gap between them. | Three phases:<br>1. A mirror fight: Prime copies your loadout, so you win by switching weapons in ways Prime doesn't expect.<br>2. On falling debris as gravity flips back and forth.<br>3. A rift duel, jumping between both cities mid-fight. Your last blow, through a closing rift, **ruins his face**. Then the last anchor holds, and Prime wins anyway. |
 
 **The finale: you lose (sets up Season 9).**
+
+> **To rewrite for Phase 2 · The Shear (December 2026):** Prime escapes at the end of this season, and he has the meteor core (it's the Shear's heart), so the Keeper can't hand it to you in step 4, and step 6's neon city is gone with New Bangalore. How the last scene leads into Season 9 · Strider is still to decide. The steps below are the old ending, kept until then.
 1. The final duel goes to the wire. Your last blow drives Prime through a rift as it snaps shut, and the edge of it **burns and ruins his face**. He screams, and covers it with one gauntlet.
 2. But the last anchor holds, and Prime wins anyway. Half his face hidden behind his hand, his foot on your chest on a rooftop that is coming apart: *“You were never going to win this one. But you’ve given me something to remember you by.”*
 3. The two cities touch. Your Bangalore starts to come apart around you, street by street, with everything Seasons 1–7 built on it. You never see how far it goes (Season 13 shows you).
@@ -715,240 +718,132 @@ This time, it isn't yours.
   - it cuts to silence on Prime's line *“Hello, {N}.”*
 
 ### What this changes for Seasons 9–15
-- From Season 9 the seasons take place in **a new universe with a completely different map**. Seasons 9–15 in the list were written for Bangalore, so they need adapting.
-- **Decided so far:** you arrive with your gear, and the rift jumper and meteor core come with you.
-- **Decided since:** the new world is New Bangalore, a neon mega-city. It replaces Bangalore and the bedroom for every visitor, and Bangalore only comes back once, wrecked, in Season 13 (see Phase 2 below).
+- **Changed (December 2026): Phase 2 is The Shear** (see below). Prime escapes at the end of Season 8, and from Season 9 you chase him through six universes, plus your own Bangalore once, in Season 13. New Bangalore, the neon city that earlier drafts put Seasons 9–15 in, is dropped.
+- You arrive with your gear, and the rift jumper comes with you.
+- **Still to decide:** how this season's last scene (the Keeper's “It can carry one. Go.” and the white light) leads into Season 9 · Strider. The finale above still has the Keeper hand you the meteor core, but in Phase 2 Prime has the core (Cinder stole it in Season 5, and it's the Shear's heart), so the finale needs rewriting to match.
 
-# Phase 2 · New Bangalore (Seasons 9–15, Phase 2 · Chapters 1–7)
+# Phase 2 · The Shear (Seasons 9–15, Phase 2 · Chapters 1–7)
 
-Phase 1 (Seasons 1–8) happened in Bangalore, and ended with Prime winning and your Bangalore torn half apart. Phase 2 happens in **New Bangalore**, a neon mega-city in another universe, where the Keeper's last act threw you. You arrive with everything you'd earned (weapons, tools, vehicles and skins), plus the meteor core and the rift jumper. The big thread of Phase 2: Prime has swallowed a hundred worlds, New Bangalore is the next on the list, and this time you have to be ready.
+Phase 1 (Seasons 1–8) happened in Bangalore, and ended with Prime escaping. In Phase 2 you chase him through **six universes, plus your own Bangalore**, which comes back once, in Season 13, and is the only Bangalore in Phase 2.
+
+### The thread
+- **The Shear:** Prime is building a machine that tears space and time apart, so every universe can be cut up and stitched into one he controls. He takes **one part from each world** he passes through, and each season is the world he's taking it from.
+- **It was always this:**
+  - the tear over Crash Isle (Seasons 1 and 2) was his test cut;
+  - the meteor core Cinder stole in Season 5 is the Shear's heart;
+  - so your own Bangalore paid its part long ago. In Season 13 he comes, looks at it, and leaves.
+- **Prime never explains the Shear in a speech.** It's shown: in what each world loses, in the gap where a part was, and in Season 14, in the world he came from.
 
 ### What Phase 2 changes for everyone (decided)
-- **New Bangalore replaces Bangalore.** From Season 9 the city every visitor walks out into is New Bangalore, not Bangalore, and it stays New Bangalore after the seasons, too.
-  - Bangalore is lost to you, along with everything Phase 1 left on its map: Crash Isle, the sunken district, Ember Island, the garage under the tower.
-  - **Except for Season 13 (Homecoming):** for those four weeks you're back in your own Bangalore, emptied, and the site's front door is your old bedroom again. At the end you go back to New Bangalore, and it stays that way.
-  - Season 15 doesn't bring it back.
-- **The bedroom changes too.** The site's front door becomes your new place in New Bangalore: a small apartment in the Mids, with rain and neon outside the window and a sky-train going past.
-  - Everything the room is there for comes with you: the desk, the laptop (RayanOS), research, projects, music and vinyl, the walkie-talkie and the simple view.
-  - So the site's content stays the same, in a new room.
+- **Seasons only.** Seasons are opt-in, so for everyone who hasn't switched them on, the bedroom and Bangalore stay exactly as they are. Nothing in Phase 2 reaches the simple view.
+- **No gore.** Rayan's character is made of blocks, so damage to it is missing blocks and light, never a wound.
+- **Rayan's character keeps its rules all phase:** no name, Rayan always in the third person, every line in its own voice. Its human form in Season 15 has its own face, not Rayan's.
 - **Your gear comes with you:** weapons, tools, vehicles, skins and saved progress.
-- **{N} Prime is the recurring villain of Phase 2:**
-  - Since Season 8 he wears a **metal mask**, forged to cover the face your last blow ruined. He calls himself the God-Emperor, and his iron mask becomes the face of Phase 2.
-  - Season 9: Vector has been taking Prime's calls. At the end, Prime comes through himself and beats you down.
-  - Seasons 10–14: Prime is behind or alongside each season's villain (in Season 13, his collectors are still cataloguing your empty Bangalore). Prime sends agents, turns up in person at least once, and keeps getting closer.
-  - Season 15 (Convergence): you kill Prime early, in week two, and the Collector of Worlds takes over as the final villain.
-- **The build:** New Bangalore is a new world built from scratch in `index.html`, the biggest build in the series. The new bedroom is a second big piece of work. Both need to be ready by Season 9 (30 June 2027).
+- **The build:** each universe is a new map, the biggest builds in the series. Season 13 reuses the Phase 1 Bangalore code (see its section).
 
-## Phase 2 · Chapter 1 (Season 9) · Neon Nights (30 June – 27 July 2027)
+### Still to decide
+- Whether the human character (Season 15 on) keeps the companion skins (`BLK_SKINS`).
+- How Season 8's last scene leads into Strider (see Season 8).
+- How the seasons wrap into Phase 3.
+- Where the site's front door is for opted-in visitors while a Phase 2 season runs (the bedroom, or somewhere in each universe).
+- Whether Prime gets the Seed in Season 12, or you keep it (Season 15 needs it to bring the character back).
+- How the Vashk beacon reaches you at the end of Season 12 (it used to be heard by New Bangalore's Keeper), and what wakes the Splinter now that Prime has the core.
+- Each season's map trace, Season 14's tool, the site themes for Seasons 9–11 and 14, and the trailers.
 
-### Story
-You wake up in the rain at the bottom of a city that goes up for ever. It's built in layers:
-- **the Stacks:** the crowded, flickering bottom;
-- **the Mids:** markets, sky-trains and noodle bars;
-- **the Spires:** clean glass towers above the clouds, for people who never look down.
+## Phase 2 · Chapter 1 (Season 9) · Strider (30 June – 27 July 2027)
 
-It looks like Bangalore, sort of, and it's called New Bangalore, but nothing is where it should be. Every door scans you, and you have no ID. And the device in your pocket is the most valuable thing in the city.
+**The world:** a civilisation living on the back of a walking giant the size of a mountain. The ground moves with its stride: streets tilt, markets sway, and every step is an earthquake you learn to time.
 
-**The cast**
-- **Vector (villain, original):** CEO of Vector Systems, which runs New Bangalore's network: every camera, door, drone and ID. He's smiling, polite, and always watching. He picks up the rift jumper's signal the night you arrive. *“Everything in my city has a price, and a serial number. You have neither. Let’s fix that.”*
-- **The Lowlights:** a crew of hackers and couriers living off-grid in the Stacks. They find you in week two, and they're the first people who help you.
-- **The meteor core:** quieter here. It's the only thing left of the Keeper, and every so often it shows you a glimpse of Prime's red city, getting closer.
+**Prime's part:** the Heart.
 
-**Cold open (30 Jun).**
-- The last thing you remember is white light.
-- Now: neon rain, the hum of a sky-train overhead, a wall of signs for places you've never heard of.
-- You're alone, and you're lost. No one you know, no map that makes sense, and the device in your hand glowing brighter the longer you hold it.
-- A drone drops out of the rain, its red eye turns towards you, and it starts to scan.
-
-**Parts (one a week)**
-
-| Week | Part | What you do | Boss |
+| Week | Part | What happens | Boss |
 |---|---|---|---|
-| 1 · 30 Jun | Stranger | Survive your first night alone in the Stacks with no ID: work out where to hide, where to eat, and which drones to avoid. Steal a forged ID chip so doors and trains stop stopping you. | **Glitch**, Vector's bounty hunter, who flickers in and out of sight with a holographic cloak. |
-| 2 · 7 Jul | Uplink | The Lowlights show you that the core can see New Bangalore's network. **Hacking:** take over cameras, open doors, turn drones against their owners and shut off a block's lights. | **Warden-9**, a security mech hunting you through a market while you hack its weak points in mid-fight. |
-| 3 · 14 Jul | Skyline | Climb from the Stacks to the Spires: wall-running up glass towers, a grappling line between buildings, and a **hover-car** chase through the sky lanes. | **Halo**, Vector's enforcer, in a fight on the outside of a moving sky-train. |
-| 4 · 21 Jul | Vector (finale) | Break into Vector Tower above the clouds. | Three phases:<br>1. Every system in the tower turns on you: turrets, doors and drones you have to hack in mid-fight.<br>2. A rooftop chase across the Spires.<br>3. Vector in a hard-light suit, made of the city's own network. |
+| 1 · 30 Jun | Footfall | You arrive on a world that walks. Learn its stride. | |
+| 2 · 7 Jul | Ribcage | Down into the giant's ribs. | **The Tollkeeper** |
+| 3 · 14 Jul | Kneel | The giant kneels, and a siege rig is strapped to its back. | **The Harness** |
+| 4 · 21 Jul | Last Step (finale) | Prime takes the Heart, and the giant stops for good. You get its people off before it falls. Over the dying giant, an echo: *“Hello, {N}.”* | |
 
-**The finale (sets up Season 10).**
-1. You beat Vector and cut him off from the network, and the whole city's ID system goes down for one night. The Stacks celebrate in the streets.
-2. **Twist:** in Vector's private vault, you find a red screen. Vector has been taking calls from someone wearing your face. Prime got to New Bangalore first, and Vector was preparing the city to be handed over.
-3. Vector's last words, as the Lowlights lead him away: *“You think I was building this for me? I was building it for them.”*
-4. In the sky over New Bangalore, a thin red line opens, like the start of a tear.
-5. **Prime comes through it himself.** He's the god-emperor in black and red, and the face you ruined is hidden behind a mask of beaten metal.
-6. **He beats you down.** It's a fight you can't win, on the roof of Vector Tower in the rain. He knows every move you have and he's stronger than in Season 8. He leaves you on the ground with the city's lights coming back on below.
-7. His words, through the mask: *“You took my face. I’ll take everything else.”* Then he's gone back through the tear, and it closes behind him. **Season 10.**
+- **What you keep:** the **Tether**, a grapple that holds on to moving surfaces.
+- **Skins:** Shoulder Runner (story), Gaitkeeper (challenge), Harness Rig (villain).
+- **Plant:** “Hello, {N}.” is Prime's line from Season 8's cold open. Here it's only an echo. It pays off in Season 14.
 
-### How it plays
-- **A whole new map:** New Bangalore.
-  - It's a vertical neon mega-city with three layers (the Stacks, the Mids, the Spires), sky-trains, rain, giant holograms and markets.
-  - It's built from scratch as its own world in `index.html` (the biggest build in the series).
-  - It replaces Bangalore for good, for every visitor.
-- **Hacking (the season's tool, a hacking rig built on the meteor core):**
-  - look at a camera, door, drone or turret and hack it with a quick timing puzzle;
-  - then use it: open, switch off, turn around, or take over.
-- **Movement:**
-  - **wall-running** along glass towers;
-  - a **grappling line** between buildings, which works with the rope swing from Season 3;
-  - **sky-trains** you can ride and fight on top of.
-- **The hover-car (kept):** flies in the sky lanes between towers. New Bangalore's version of the Comet.
-- **No ID:** until Chapter 1's forged chip, doors, trains and drones flag you. Afterwards, a wanted level works like Season 4's.
-- **Everything from Phase 1 carries over:** weapons, tools, vehicles and skins.
+## Phase 2 · Chapter 2 (Season 10) · Unwound (28 July – 24 August 2027)
 
-### What you keep
-- **Tools:** the hacking rig, and the hover-car.
-- **Skins:**
-  - Stacks Runner: finish the story;
-  - Hologram: the challenge, finish the Uplink chapter without being spotted by a single camera;
-  - Vector: beat him in the finale.
-- **Left on the map:** a Lowlights hideout in the Stacks, and a neon strip in the Mids that turns your colours.
+**The world:** time runs backwards. Rain falls up, people walk backwards and speak end-first, and only you move forwards. Each Part goes further back, towards the moment Prime arrived, so cause and effect come the wrong way round: you see what happened before you see why.
 
-### The trailer
-- **Look:**
-  - rain-soaked night, pink and cyan neon, giant holograms, steam from street vents;
-  - a city so tall you never see the ground or the sky.
-- **Type:** glitching neon signage, flickering and buzzing, that resolves into each title.
-- **Score:** synthwave and drum and bass, with a pulsing bassline, sky-train rumble and rain, and a vocoded voice saying the city's name.
+**Prime's part:** the Escapement.
 
-## Phase 2 · Chapter 2 (Season 10) · Skyline (28 July – 24 August 2027)
-
-### Story
-Prime beat you on the roof of Vector Tower and went back through his tear. He didn't leave New Bangalore alone. A week later, whole districts start **lifting off the ground**: blocks of the Mids tear free of their foundations and rise into the clouds, people and all, and drift up towards the red line in the sky. Prime is taking New Bangalore up into the sky, piece by piece, as a tribute to his empire.
-
-**The cast**
-- **Baron Altitude (villain, original):** Prime's viceroy in New Bangalore. A tall, theatrical aristocrat in a flight coat and brass goggles, who rules from a sky-fortress built on the first district he lifted. He serves the God-Emperor, and wants his own throne. *“Down there you were a nobody. Up here, you are a long way to fall.”*
-- **The Lowlights:** the hacker crew who patched you up after Prime's beating.
-- **The Keeper of New Bangalore (twist):** this world has a Keeper too. An old woman with the same eyes as yours, who has been waiting for you. **Every world has a Keeper**, and Prime has killed most of them. She's one of the last.
-
-**Cold open (28 Jul).**
-- You wake up in a Lowlights safehouse, bandaged and sore, a week after Prime's beating.
-- The floor shakes. Out of the window, a whole block of flats across the street, lights still on and laundry still on the lines, tears free of the ground and starts to rise.
-- People lean out of its windows, screaming. It rises past you, up into the clouds, and keeps going.
-
-**Parts (one a week)**
-
-| Week | Part | What you do | Boss |
+| Week | Part | What happens | Boss |
 |---|---|---|---|
-| 1 · 28 Jul | Back on Your Feet | Recover from Prime's beating and learn a new way to fight: a **combo and counter system**, practised against the Lowlights in their training yard, so next time you're not so easy to read. Then a block lifts with people still in it, and you get the **glider** (the season's tool) to go after it. | **The Lifters:** Altitude's gravity engineers, fought on a district as it rises, with the ground falling away around you. |
-| 2 · 4 Aug | The Floating City | Glide between districts drifting in the clouds, linked by cables, gantries and airships. Rescue the people still in them and cut the cables pulling them upwards. Meet New Bangalore's Keeper, hiding on one of the lifted islands. | **The Gale**, Altitude's flagship gunship: a fight in the air with the glider and the boost pack. |
-| 3 · 11 Aug | Freefall | Altitude finds out where the Keeper is hiding and sends the whole island tumbling. Ride it down, then glide and grapple through falling debris to get her out in time. | **Altitude's Wardens:** knights in winged armour, fought in mid-air on falling pieces of the city. |
-| 4 · 18 Aug | Altitude (finale) | Assault the sky-fortress at the top of the lifted city, just below the tear. | Three phases:<br>1. Up the outside of the fortress against cannons and gunships.<br>2. Through its gravity halls, where up keeps changing.<br>3. Baron Altitude on the fortress's open deck, with the tear above you and the city far below. |
+| 1 · 28 Jul | Aftermath | You arrive after it's all over, and it starts going backwards. | |
+| 2 · 4 Aug | The Unbreaking | A battle playing backwards: the wounded get up, the broken walls go back together. | **The Second Hand** |
+| 3 · 11 Aug | The Lost Arm | Rayan's character saves you from a time-cut and loses its left arm to it. The arm comes apart into blocks. It stays one-armed for the rest of the phase. | |
+| 4 · 18 Aug | First Step (finale) | You reach the moment Prime arrived, and find that your being there is what lets him take the Escapement. | |
 
-**The finale (sets up Season 11).**
-1. You beat Altitude and cut the fortress's engines. The lifted districts sink slowly back down and settle on the ground, people and all.
-2. Altitude's last words, as the God-Emperor's tear pulls him up into it: *“He doesn’t forgive failure. Neither should you.”*
-3. One island doesn't come down: it stays anchored in the sky over the Mids, with the Keeper living on it (the season's trace).
-4. Last shot: the lifted districts brought something down with them from the other side, a grey dust that settles on New Bangalore's vertical farms. By morning, the crops on every farm tower are rotting. **Season 11.**
+- **What you keep:** the **Rewind**.
+- **Skins:** Forwards (story), Hindsight (challenge), Second Hand's Coat (villain).
+- **Plant:** a clock that never matches the time. It pays off at the end of time, in Season 15.
+- **The arm:** missing blocks and light, nothing else. The character doesn't make a speech about it.
 
-### How it plays
-- **The glider (kept):**
-  - jump off anything tall and glide;
-  - updrafts from vents and fans carry you higher;
-  - it works with the boost pack, the rope swing and the grapple, so New Bangalore's height becomes a playground.
-- **Floating districts:**
-  - pieces of the city drifting in the clouds, linked by cables, gantries and airships;
-  - some rise and fall over time, so a route that's open now may not be in a minute.
-- **The combo and counter system** (new from Part 1, and it stays): chain light and heavy attacks into combos, and time a counter as an enemy's blow lands to reverse it. Prime will find you harder to read in later seasons.
-- **Freefall:** set pieces where the ground drops away and you fight or glide on falling debris.
-- **Air battles:** gunships and airships you board with the glider or the boost pack.
-- **Everything from Phase 1 and Season 9 carries over.**
+## Phase 2 · Chapter 3 (Season 11) · Undertow (25 August – 21 September 2027)
 
-### What you keep
-- **Tool:** the glider.
-- **Skins:**
-  - Sky Diver: finish the story;
-  - Updraft: the challenge, cross the floating city from one end to the other without touching the ground;
-  - Baron Altitude: beat the finale.
-- **Left on the map:** the anchored island over the Mids, where New Bangalore's Keeper lives.
+**The world:** an upside-down ocean world. The sea is the sky, reef cities hang from it, and gravity flips at the tide lines, which move.
 
-### The trailer
-- **Look:** golden-hour clouds, wind and height, with the neon city glowing far below and whole districts drifting past the camera.
-- **Type:** elegant, airy lettering that drifts in and settles, like it's floating.
-- **Score:** soaring strings and wind, the creak of cables, and an airship's deep engine drone, building to a huge swell as the camera drops off the edge and glides.
+**Prime's part:** the Keel.
 
-## Phase 2 · Chapters 3 and 6 (Seasons 11 and 14, to be re-planned for New Bangalore)
-The original list (Harvest, Festival of Lights) was written for Bangalore, and needs re-planning around New Bangalore. Prime recurs through all of them, getting closer each season. Season 12 and Season 13 are planned below. Whatever Season 11 becomes, its ending should leave New Bangalore damaged and unrepaired, because that's what the Architect is answering.
-
-## Phase 2 · Chapter 4 (Season 12) · Blockfall (22 September – 19 October 2027) · planned, not built
-
-> **To reword (December 2026):** the character no longer has a name (no Vox), isn't called a Minecraft character, can't be renamed (`ru-buddyname` is gone), and is now a friendly greeter who talks about Rayan in the third person. The Character roadmap and Blockfall (Season 12, including the plants-and-payoffs rows about renaming it and the "Vox You" skin) still use the old framing and should be reworded to match before they're built. Not rewritten yet.
-
-### Story
-Three seasons in a row, New Bangalore has been broken and nobody has fixed it: Vector's network went down (S9), Altitude's districts came back down crooked (S10), and the farms rotted (S11). The city's planning office has a waiting list of damaged homes four years long. Its chief planner has stopped waiting.
-
-**The cast**
-- **The Architect (villain, original):** New Bangalore's chief planner, in a grey site coat with a pencil behind his ear and a tablet full of half-approved permits. He watched the city get wrecked season after season and decided the problem was the material. Blocks don't rot, don't sag and don't need a network; when one breaks, you put another in. So he opened a tear onto a world made of them, and he's rebuilding New Bangalore in its image, a home at a time, for free. Every rebuilt home goes on his register. The register goes to Prime, because a city of blocks is the easiest kind to count, and to collect. He is Prime's governor of homes, and he thinks that's a fair price for a roof that never leaks.
-  - He never explains this in a speech. The register is shown (Part 3), and his one line about it comes in the finale, when you ask why: *“You can count blocks. Nobody ever counted us.”*
-- **Vox, Rayan's Minecraft character (ally, then the twist):** the blocky figure from your shelf, its skin made from a photo of Rayan. It's called Vox unless you've renamed it, and it isn't Rayan: it talks in its own voice. It comes through the tear first, before any patch of blocks reaches the street, and it's on your side from the first scene. It knows the blocky world, texts you all season, and fights beside you. It doesn't explain where it's from; it says “Rayan sent me”, and won't say more. It's never called a Keeper, and isn't one.
-- **The Surveyor (lieutenant, original):** the Architect's site manager, with a measuring staff and a crew of creatures that pull up whatever you've built.
-- **The Keeper of New Bangalore (S10):** she's the one who hears the beacon at the end.
-
-**Cold open (22 Sep).** A rainy night in the Mids apartment. The figure on your shelf is gone. A single block sits where it stood, warm. Out of the window, a balcony across the street has turned into a perfect cube, lit from inside. Your phone buzzes, from a contact you didn't add: *“It’s me. Don’t touch the cube balcony. Meet me on the roof.”*
-
-**Parts (one a week)**
-
-| Week | Part | What you do | Boss |
+| Week | Part | What happens | Boss |
 |---|---|---|---|
-| 1 · 22 Sep | First Light | Block patches appear across the Mids: a pavement, a bus shelter, a staircase that wasn't there. Rayan's character finds you on the roof and teaches you to break blocks and pick them up. From blocks out of three patches, you craft the **block placer** (the season's tool). | **The patch at the market:** a growing patch you have to break apart before it swallows the stalls, while it keeps placing itself back. |
-| 2 · 29 Sep | Spread | The patches grow and join up, and creatures come through with them: **stone golems** (slow, heavy, shrug off bullets, break when you knock their core block out) and **cube swarmers** (small cubes that roll in packs and rebuild each other). Seal the three sources, the places where the tear touches the street, with Rayan's character fighting beside you. | **The Hollow Golem** at the third source: a golem built around the source itself, which you take apart block by block while your character holds the swarmers off. |
-| 3 · 6 Oct | The Build | The Architect's tower rises out of the planning office, a block at a time, up into the tear. Climb it with the block placer: stairs, bridges and ledges you place yourself, while swarmers pull your bridges out from under you. Your character texts you the way up. Halfway up, a block in the foundation that won't break, and taps back. | **The Surveyor**, on the tower's open top floor, measuring where your blocks are and pulling them out. |
-| 4 · 13 Oct | The Copy (finale) | The one texting you since the middle of Part 3 wasn't Rayan's character. The Architect copied it and sealed the real one in the foundation block, and the copy has been telling him where your bridges were. | Three phases:<br>1. **The corrupted copy:** your character's shape and moves, its skin glitching between blocks and static, fought on a floor that keeps rebuilding.<br>2. **The Architect**, placing walls and stairs around you faster than you can break them.<br>3. The tear: the real character, freed, holds it shut from the other side while you break the Architect's last block. |
+| 1 · 25 Aug | Fall Up | Arrive, and learn to cross a flip. | |
+| 2 · 1 Sep | Tide Lines | Chasing the moving tide lines. | **The Leviathan Pilot** |
+| 3 · 8 Sep | The Frozen Shelf | The ice palace. | **The Frost Warden** |
+| 4 · 15 Sep | Keelhaul (finale) | Prime takes the Keel. | |
 
-**The finale (sets up Season 13).**
-1. The Architect's tower comes apart from the top down. The patches across the city stop growing, but don't go back: one district stays blocks, frozen mid-rebuild (the season's trace).
-2. The Architect, on the ground in the rain, still holding the register: *“You can count blocks. Nobody ever counted us.”* He hands it over without being asked. Prime has a copy already.
-3. The real character holds the tear from the far side until it closes. Its last text, as the tear shrinks: *“Tell Rayan I’m fine. I’m on the shelf.”* When you get home, the figure is back on your shelf, with one corner chipped.
-4. The tear snaps shut, and in the second it closes it carries a sound nobody in New Bangalore should know: a Vashk distress call, faint, on a frequency Prime's network watches. On the anchored island, New Bangalore's Keeper writes the frequency down. **Season 13.**
+- **What you keep:** the **Fin**, for gliding in water and in air.
+- **Skins:** Reefwalker (story), Slack Tide (challenge), Warden's Frost (villain).
+- The Frost Warden and the ice palace come from Deep Freeze (saved for later, below); its idea A can give the Warden its reason.
 
-### How it plays
-- **The block placer (kept):** place a block where you're looking (stairs, bridges, walls, cover) and break one with a few hits. You carry a limited stack, refilled from patches and broken creatures. It works on any surface in New Bangalore, and the blocks you place fade after a while outside the season.
-- **Block patches:** areas of the map that have turned to blocks. They grow over the season, and anything in them (cars, stalls, lamp posts) becomes a block version of itself.
-- **Your character as an ally:** it follows you in the city and fights beside you in Part 2: it places cover, throws blocks and holds swarmers back. It's never shown hurt and never dies; when a hit would land, it's pulled back through the tear for a moment and steps out again a few seconds later, a little dusty. In Part 3 the copy fights beside you instead, a little worse, which is the only clue in a fight.
-- **Its role, Part by Part:**
-  - Part 1: it finds you on the roof, shows you how to break and pick up blocks, and calls the beanbag “the throne” when you're back in the apartment.
-  - Part 2: it fights beside you, reads the patches for you (it can feel where a source is), and texts the way to each one.
-  - Part 3: halfway up the tower the texts change hands. The copy writes the same way, with two slips: it calls the throne “the beanbag”, it signs off as “Vox” even if you renamed it, and it's always in the default skin made from Rayan's photo, even if you dressed yours in another one (the real one, freed in Part 4, steps out in whatever you picked). In fights it hides a beat too long.
-  - Part 4: the copy is the first phase of the finale. The real one, freed from the foundation block, holds the tear from the far side and is the last thing you hear from.
-- **What it never does:** explain where it's from beyond “Rayan sent me”, give a speech, or speak as Rayan.
-- **Creatures:** stone golems and cube swarmers are original, made only of plain blocks in the season's palette.
-- **Not Minecraft's:** naming Minecraft and using a blocky look is fine, but there are no copied Minecraft mobs, characters, textures, sounds or music. The blocks are plain colours with a simple bevel, the creatures are the season's own, and the sound is the season's own.
+## Phase 2 · Chapter 4 (Season 12) · Blockfall (22 September – 19 October 2027)
 
-### What you keep
-- **Tool:** the block placer.
-- **Skins** (each with Night and Ember variants, like every season skin):
-  - Vox You: finish the story;
-  - Tear Walker: the challenge, clear a Part without your character being pulled back through the tear;
-  - Architect's Coat: beat the Architect in the finale.
-- **Left on the map:** a frozen block district in the Mids, rebuilt halfway and stopped, which you can climb and place blocks in for good.
+**The world:** a block world that rebuilds itself, and the home of Rayan's character. The map remakes itself every night.
 
-### The trailer
-- **Look:** a night city in the rain that turns to blocks a street at a time, as if something is placing it; the blocky figure watching from a shelf, then from a rooftop.
-- **Type:** the title built one block at a time, the last block placed late.
-- **Score:** soft piano that slowly goes square, rain on hard surfaces, and the click of a block going in. The last shot is the chipped figure on the shelf, which you understand only at the end.
+**Prime's part:** the Seed.
 
-### Still to plan
-- The block placer's controls on phones, the golems' and swarmers' exact fights, the Hollow Golem's look, and Season 11's ending, so the cold open follows from it.
+| Week | Part | What happens | Boss |
+|---|---|---|---|
+| 1 · 22 Sep | Home | The character takes you home. | |
+| 2 · 29 Sep | Rebuild | | **The Mason** |
+| 3 · 6 Oct | The Offer | Its world offers it its arm back if it stays. It chooses you. A quiet Part. | |
+| 4 · 13 Oct | Seedfall (finale) | It leaves, carrying one block from home. | |
+
+- **What you keep:** the **Builder's Cube**.
+- **Skins:** Native (story), Freeform (challenge), Mason's Plate (villain).
+- **The Offer is quiet:** no speech about loyalty. Its choice is shown by what it does: it walks back to you with one arm.
+- **Blocks:** plain colours with a simple bevel. Nothing copied from any other game: no mobs, characters, textures, sounds or music.
+- **Replaces** the earlier Blockfall draft (the Architect, the copy, Vox and the rename clues). That draft went with New Bangalore and with the character's name.
 
 ## Phase 2 · Chapter 5 (Season 13) · Homecoming (20 October – 16 November 2027)
 
+Your Bangalore, the only Bangalore in Phase 2, with every season's trace still standing and no signal, for the Splinter in Ssera's wreck. Part 4 is now **Visitor**: Prime comes, looks at your city, and leaves. **Paid in Full Part 2 launches the same day** the season starts (20 October 2027).
+
 ### Why you go back
-- **The signal (plant it in Season 12):** New Bangalore's Keeper (met in Season 10) picks up a Vashk distress beacon, faint, on a frequency Prime's network watches. It's coming from your old universe: from Queen Ssera's crashed ship in the Far Range (Season 7). Under the distress call, a manifest: the ship carried **the Splinter**, a weapon the Vashk built to kill Prime.
+- **The signal (plant it at the end of Season 12):** a Vashk distress beacon, faint, on a frequency Prime watches. It's coming from Queen Ssera's crashed ship in the Far Range (Season 7). Under the distress call, a manifest: the ship carried **the Splinter**, a weapon the Vashk built against Prime. (How it reaches you is still to decide; it used to be heard by New Bangalore's Keeper.)
 - **Why it matters:** Prime knows every move you have, because he is you. He has never seen the Splinter.
-- **The door:** the Keeper finds the seam, where Prime's red city still touches your Bangalore. The rift jumper can make one trip through it, and one back. You go alone.
+- **The door:** a seam where the tear still touches your Bangalore. The rift jumper can make one trip through it, and one back. You go alone.
 
 ### The world: your Bangalore, emptied
 - **Everyone is gone, and you meet no one from home all season.** No bodies, no survivors, no messages. Tea still on the tables at Rosa's stall. Frank's camp abandoned mid-meal. Doors open. Cars stopped in the middle of the road with the engines off.
-- **No phone:** your old phone was lost in Season 8, and your New Bangalore phone shows "No service" for the whole season. No map pins, no texts. You find your way by landmarks you know: the Meteor Watch, the dark tower, Crash Isle's dead core, Ember Island's smoke.
+- **No phone:** your old phone was lost in Season 8, and the phone you carry shows "No service" for the whole season. No map pins, no texts. You find your way by landmarks you know: the Meteor Watch, the dark tower, Crash Isle's dead core, Ember Island's smoke.
 - **It's the Phase 1 map, wrecked in places and perfectly intact in others:** Prime's red towers fused upside down into the skyline, rift cliffs where districts used to be, and every season's trace still standing.
 - **Prime's collectors** are the only thing moving: silent drones and walkers that go street by street, scanning and tagging what's left, a catalogue still being written. They don't attack until they've scanned you.
-- **The bedroom is the front door again, for this season only:** your old room, untouched, with dust on the vinyl. Everything the room is there for still works: the desk, the laptop, research, projects and music.
+- **The bedroom is the front door again:** your old room, untouched, with dust on the vinyl. Everything the room is there for still works: the desk, the laptop, research, projects and music.
 - **The quiet is the point.** No crowd, no traffic, no music in the streets.
 
 ### The surprise (decided)
 - The distress beacon isn't automatic. **It's Ssera.**
 - At the end of Season 7 she backed into the light of the opening rift. It didn't take her anywhere. It threw her back, broken, into her own crashed ship, and she has been dying slowly in its cargo bay ever since, wired into what's left of its systems, keeping the beacon going and the Splinter locked.
-- **She was waiting for Prime.** She assumed he'd come for the one weapon that could kill him, and she meant to make him pay for it. It's you.
+- **She was waiting for Prime.** She assumed he'd come for the one weapon that could stop him, and she meant to make him pay for it. It's you.
 - She doesn't apologise for Season 7, and you don't forgive her. But she's the only one who can tell you what happened:
-  - *“He didn’t kill them. He took them. A world’s worth more with people in it.”* Prime collected your Bangalore's people, not its streets. They're alive, somewhere inside his collection.
+  - *“He didn’t kill them. He took them. A world’s worth more with people in it.”* Prime collected your Bangalore's people, not its streets. They're alive, somewhere.
   - *“We built it after he took our first world. We never got close enough to use it.”*
 - It pays off her Season 7 last line, *“We came here running.”*
 
@@ -969,121 +864,87 @@ Three seasons in a row, New Bangalore has been broken and nobody has fixed it: V
 | 1 · 20 Oct | Return | The seam, the Crash Isle pier, the dead core. The walk into an empty city with no signal. Your old room. The first collector drones, and learning to stay out of their scans. The beacon, faint, from somewhere north. |
 | 2 · 27 Oct | The Empty City | Gather what you need from the places you knew. In the garage under your tower, under a dust sheet: **the Kestrel**, the flight suit you never finished. Neel's lab has his notes on Vashk power cells, the one thing it was missing. Then Frank's camp and Rosa's stall, all abandoned mid-moment. Climb the Meteor Watch to take a bearing on the beacon. Prime's tags are on everything. |
 | 3 · 3 Nov | The Wreck | Cross the Far Range to Ssera's mothership, past the collectors. **The Warden**, the machine Prime left guarding the wreck, in a boss fight inside the ship. In the cargo bay, the beacon's source: Ssera, alive. The reveal, and where everyone went. She gives you a power cell from the ship's core. Back in the garage, the Kestrel wakes up: **first flight**, out of the ramp and over the empty city. |
-| 4 · 10 Nov | Leaving (finale) | The Splinter needs the meteor core to wake, and waking it calls every collector in the red city. You fly the Splinter out of the Far Range in the Kestrel, with the collectors' drones chasing you through the valleys and over the fused red city. Ssera holds the ship's last power on them, which burns out what's keeping her alive, so you can reach the seam: *“Go. I ran from him long enough.”* Last shot: New Bangalore. The Splinter's readout locks onto one signal, Prime's. Under it, thousands of faint ones: everyone he collected, still alive. |
+| 4 · 10 Nov | Visitor (finale) | Waking the Splinter calls every collector in the red city. You fly it out of the Far Range in the Kestrel, with the collectors' drones chasing you through the valleys and over the fused red city. Ssera holds the ship's last power on them, which burns out what's keeping her alive, so you can reach the seam: *“Go. I ran from him long enough.”* Then, from the seam, you see **Prime** walk into your city. He looks at it for a long time, and leaves. He doesn't look for you, and he says nothing. The Splinter's readout locks onto his signal as he goes. Under it, thousands of faint ones: everyone he collected, still alive. |
+
+- **Prime's visit is wordless.** No line, no threat. This is the city he could have been from, and the one he already took the core from. It's why, in Season 15, you're the one who steps in front of the Shear.
 
 ### How it plays
 - **Stealth before fighting:** the collectors only turn hostile once they've scanned you. Breaking line of sight, hiding in cars and doorways, and the old scanner (Season 1) jamming them all keep you unlisted.
 - **Navigating without a phone:** landmarks, the beacon's pulse on your HUD when you face the right way, and the Meteor Watch's view.
-- **Flight (from Part 3):** the Kestrel turns the empty city into somewhere you can cross in seconds, and the finale into a chase through the air. Collector drones can follow you up; walkers can't.
+- **Flight (from Part 3):** the Kestrel turns the empty city into somewhere you can cross in seconds, and the finale into a chase through the air. The collectors' drones can follow you up; walkers can't.
 - **Old tools come home:** the scanner, the boat, the rope launcher, the Kite. Every Phase 1 tool has a use in the empty city.
 - **Places that remember:** walking into somewhere a Phase 1 character used to be (Frank's camp, Rosa's stall, the Keeper's pier) plays a short sound of how it used to be, then cuts to the quiet. You hear the place, never the people.
 - **The Splinter (kept):** a weapon with one purpose, which pays off in Season 15. Outside the finale it's shown, not used.
 
 ### What you keep
-- **The Splinter:** it's how you kill Prime in Season 15's week two.
-- **The Kestrel (flight suit):** you keep it for the rest of Phase 2, so Seasons 14 and 15 can use flight across New Bangalore. Wearing it is a skin as well as a tool.
+- **The Splinter:** it breaks the Shear from inside in Season 15.
+- **The Kestrel (flight suit):** you keep it for the rest of Phase 2, so Seasons 14 and 15 can use flight. Wearing it is a skin as well as a tool.
 - **Skins:** Homecomer (finish the story), Unlisted (the challenge: cross the Far Range without being scanned) and Warden's Shell (beat the Warden).
-- **The map trace (in New Bangalore, for good):** a sealed rift door on the waterfront that hums when you walk past.
 
 ### Still to plan
-- The Kestrel's final look and flight feel, the collectors' and the Warden's look, Ssera's two or three scenes (short, quiet, and true to the dialogue rules), and the trailer.
-- **The build:** it needs the Phase 1 Bangalore code kept in `index.html` after Season 9 (not deleted when New Bangalore arrives), with no crowd or traffic, a wrecked set dressing (the fused red city, rift cliffs, abandoned cars and stalls), the phone set to No service, and the old bedroom. That's much cheaper than a new map.
+- The Kestrel's final look and flight feel, the collectors' and the Warden's look, Ssera's two or three scenes (short, quiet, and true to the dialogue rules), Prime's visit (how long, and from where you see it), the map trace, and the trailer.
+- What wakes the Splinter (an earlier draft had it need the meteor core, which Prime now has).
+- **The build:** it needs the Phase 1 Bangalore code, with no crowd or traffic, a wrecked set dressing (the fused red city, rift cliffs, abandoned cars and stalls), the phone set to No service, and the old bedroom.
 
-## Phase 2 · Chapter 7 (Season 15) · Convergence (15 December 2027 – 11 January 2028)
+## Phase 2 · Chapter 6 (Season 14) · Ashline (17 November – 14 December 2027)
 
-### The surprise
-Phase 2 has built up to one fight: you against {N} Prime. Season 15 gives it to players early, and then pulls the floor out.
+**The world:** Prime's own world, torn and nameless: chunks of it drift apart, and each one is stuck in a different moment.
 
-**Parts (outline)**
+| Week | Part | What happens | Boss |
+|---|---|---|---|
+| 1 · 17 Nov | Drift | Crossing between the chunks. | |
+| 2 · 24 Nov | Who He Was | The chunks show who Prime used to be, and the choice he made when his own world tore. | |
+| 3 · 1 Dec | The Last Part | The last part the Shear needs. | **The Tailor** |
+| 4 · 8 Dec | Torn (finale) | A trap. Prime's test cut hits Rayan's character, and it's torn apart into blocks and light, with one short last line. Nothing graphic. | |
+
+- **The last line:** short, in its own voice, Rayan in the third person, and no speech. Still to write.
+- **“Hello, {N}.”:** the echo from Season 9 was the trap being set.
+- **Until Season 15, for opted-in players, the companion is gone:** the shelf figure stays where it is, its thread is silent and its contact is greyed out. It doesn't come out in the room or the city.
+- **Skins:** Drifter (story), Undrawn (challenge), Prime's Old Coat (villain).
+- **Still to plan:** the tool you keep, what Prime's old choice was in detail (shown, never explained by him), and the Tailor's fight.
+
+## Phase 2 · Chapter 7 (Season 15) · The Seam (15 December 2027 – 11 January 2028)
+
+**The world:** the space between worlds, where every world bleeds into the others.
 
 | Week | Part | What happens |
 |---|---|---|
-| 1 · 15 Dec | The Last Hunt | Prime's red city finally breaks through into New Bangalore's sky. With everything you've earned across both phases, you take the fight to Prime, and this time you're ready. |
-| 2 · 22 Dec | Prime | **You kill Prime**, with the Splinter from Season 13, the one weapon Prime has never seen. It's the fight the whole series has built up to, and it happens in week two, not the finale. Prime's last words, with a laugh that turns into a cough: *“You think I was the end of the line? I was running too. I fed it worlds so it wouldn’t eat mine.”* Then every screen in New Bangalore goes dark. |
-| 3 · 29 Dec | The Collector | **The new villain arrives:** **the Collector of Worlds.** It's what Prime was feeding: something vast and patient that eats universes whole. Every villain was running from a bigger one: Ssera fled Prime, and Prime fed the Collector to stay alive. It brings **echoes of every villain you've beaten**, pulled out of the worlds it ate: the Salvager, Captain Brine, Marigold, Reyes, Cinder, Vorrak, Ssera, Vector. They come back, one after another. |
-| 4 · 5 Jan | Convergence (finale) | The final showdown with the Collector, using every tool and vehicle from both phases. **Your final choice decides how the cycle restarts:** the seasons loop back to Season 1, and what you choose here changes how Landfall begins next time round. |
+| 1 · 15 Dec | Bleed | Every world you've been to, running into each other. |
+| 2 · 22 Dec | Returned | The block from home, the Seed and the builders' gate bring Rayan's character back as a human: two arms, its own face (not Rayan's), and still no name. |
+| 3 · 29 Dec | The Approach | With every tool you've earned. |
+| 4 · 5 Jan | Erased (finale) | Prime fires the Shear. You step into the blast and absorb it, and the Splinter breaks the Shear from inside. Every world is saved. Prime is left beyond the closing tears. You're erased, and the human character is standing where you were. Black. A faint heartbeat. The last shot: you wake at the end of time, a vast still place with every world spread out far away. One title card: **“rayanupadhyay: infinite”**. |
 
-**The final choice (decided in the story bible):** close the lock yourself and become the Keeper. The seasons loop to Season 1, and the stranger who hands you the scanner at the pier is you. Refusing is allowed; then someone you've met across the saga (Reyes's radio voice, Rosa, Frank, Velvet: whoever you helped most) steps in and pays instead, and that's who meets you at the pier next time.
+- **Skins:** Seamwalker (story), Whole (challenge), the Shear's Light (villain), plus The Keeper for owning every skin.
+- **The ending pays off Prime's old choice:** you make the other one.
+- **Replaces** Convergence (killing Prime in week two, the Collector of Worlds and the echoes of every villain).
 
-**Still to plan:** the Collector's look and voice, how each echo fights, and the three phases of the final fight.
+# Phase 3 · rayanupadhyay: infinite (the direction, not finished detail)
 
-**Skins:** Multiverse Traveller (story), Collector's Armour (villain), and The Keeper for owning every skin (unchanged from the original list).
+- **No seasons.** It starts where Season 15 ends: you, at the end of time, outside every world, able to step into any moment of any world.
+- **Ideas:**
+  - you become the Keeper. The 1811 number from Season 1 was you: you're the one who called;
+  - the first question is whether the human character can reach you.
+- **Still to plan:** everything else, and how the seasons wrap into it.
+- Warped, which was planned as Season 16, is saved for later (below).
 
-# Phase 3 · Shifting Bangalore (from Season 16, Phase 3 · Chapter 1)
+## Warped (saved for later; it was planned as Season 16)
 
-## Phase 3 · Chapter 1 (Season 16) · Warped (12 January – 8 February 2028)
-
-### How it starts
-- Season 15 ends with the lock closed and the world restarted, with you (or whoever paid instead) as the Keeper at the pier.
-- But the restarted world isn't quite the old one. The Moon is still cracked from Season 6, and on the night of Landfall its pull bends the meteor's path by a few kilometres. The Keeper sees it happen and can't stop it. The meteor misses the sea off the west coast, and comes down instead on the **Kaveri Energy Research Facility**, a (fictional) experimental reactor on the edge of the city.
-- The core and the reactor together don't explode. They **break space-time**.
-
-### The world: a Bangalore phasing between realities
-- **It's Bangalore again**, a new one in a new cycle. It won't stay put: the whole world **phases in and out of different realities**.
-- Every few minutes there's a shimmer, and the city around you swaps for another version of itself. The streets keep roughly the same layout, so you always know where you are, but everything on them changes. Some of the realities it falls into:
-  - **Prehistoric Bangalore:** jungle and swamp, giant ferns, and something large moving between the trees;
-  - **Medieval Bangalore:** a walled fort town, a market of tents, guards on the walls;
-  - **Far-future Bangalore:** gleaming towers, sky-traffic and silent drones;
-  - **Drowned Bangalore:** the flood from Season 2 that never drained;
-  - **Frozen Bangalore:** the ice age that never happened in your world;
-  - **Ruined Bangalore:** empty, overgrown, a hundred years after everyone left;
-  - **Echoes of the old seasons:** Phase 1's Bangalore, and even flashes of New Bangalore's neon.
-- **Shifts happen without warning at first,** then you learn to read the signs: a shimmer in the air, a ringing sound, a colour cast creeping in.
-- **The reactor** sits at the centre, in every reality at once: the one thing that never changes. It's where the season ends.
+The meteor misses the sea and lands on the Kaveri Energy Research Facility, a (fictional) experimental reactor on the edge of the city. The core and the reactor together don't explode: they **break space-time**, and the whole city phases between realities.
+- **The realities:** prehistoric, medieval, far-future, drowned (the Season 2 flood that never drained), frozen, ruined, and echoes of the old seasons. The street layout stays roughly the same, so you always know where you are.
+- **The mechanic:** a ledge too high in one reality is a staircase in another; the **phase anchor** (built from the core) holds you through a shift, and later chooses the reality.
+- **The villain:** the reactor, sentient, pulling in each version of Bangalore to study it and keeping the pieces it likes. It speaks through anything electrical in each reality.
 - **No gore or radiation sickness.** It's played as reality bending, not as a realistic nuclear disaster.
+- It was planned to follow Convergence through the cracked Moon (Season 6). Where it fits now is still to decide.
 
-### Ideas for how it plays
-- **Reality shifts as a mechanic:**
-  - a ledge that's too high in one reality is a staircase in another;
-  - a locked door in the future stands open in the ruins;
-  - a river you can't cross in the swamp is a bridge in the medieval fort.
-  - You wait for the right reality, or later force a shift yourself.
-- **The phase anchor (the season's tool):**
-  - built from the meteor core;
-  - early on it holds you in place during a shift, so you don't get carried off into the wrong reality;
-  - later it lets you choose which reality to shift into.
-  - You keep it afterwards.
-- **Things that follow you across shifts:** some enemies and some people come through with you, and some don't. Lose a pursuer by shifting away from them.
-- **People you knew:**
-  - versions of Phase 1 characters in different realities: a medieval Frank, a far-future Velvet, a prehistoric Keeper;
-  - some remember you, and some never met you.
-- **A stability meter** for the whole city, shown on the phone: it drops each week as the shifts get faster and wilder, until the finale at the reactor.
+# Character roadmap (Rayan's character, outside the seasons)
 
-### The villain: the reactor, awake (decided)
-- The reactor at the Kaveri facility takes in the meteor core's power and **becomes sentient**.
-- It's the one thing that exists in every reality at once. Shifting the city between realities is how it's learning: it pulls in each new version of Bangalore to study it, and keeps the pieces it likes.
-- The more it learns, the more it wants to keep, and Bangalore's own reality is the next one on its list to be filed away.
-- It speaks through anything electrical in every reality: a radio in the medieval fort, a hologram in the future, a buzzing street lamp in the ruins. Its voice changes to fit each one.
-
-### Still to plan
-- Chapters, bosses (one per reality would suit it), skins, the map trace and the trailer.
-- **The build:**
-  - the season engine counts 15 seasons and loops (`seasonInfo`, `SEASON_NAMES`, `SEASON_FILES`), so Phase 3 means letting it go past 15;
-  - each reality is a reskin of the same street layout, with its own buildings, ground, sky, props and people, swapped as a set when the world shifts;
-  - starting from the Phase 1 Bangalore code keeps that manageable, but it's still the biggest build in Phase 3.
-
-## Deep Freeze (saved for a future season)
-
-The sea freezes, and an ice palace grows on it. The skates are the tool, with a cold meter, thin ice, whiteouts and the palace as an interior level. The skins are Ice Skater, Snow Ranger and Frost Warden.
-
-The direction to use when it's built (idea A):
-- The Frost Warden is an ancient guardian sleeping in the ice. It froze the sea deliberately, to keep something under it asleep.
-- You fight it all season, thinking it's the villain.
-- When you win, the ice breaks and what it was guarding wakes up.
-- Its last words: *“I held them for a thousand years. You let them go in a day.”*
-
-The first draft (the Warden as Dr. Neel, frozen by a sliver of the meteor core) was dropped. Two allies turning bad in a row was one too many.
-
-# Character roadmap (Rayan's Minecraft character, outside the seasons)
-
-> **To reword (December 2026):** the character no longer has a name (no Vox), isn't called a Minecraft character, can't be renamed (`ru-buddyname` is gone), and is now a friendly greeter who talks about Rayan in the third person. The Character roadmap and Blockfall (Season 12, including the plants-and-payoffs rows about renaming it and the "Vox You" skin) still use the old framing and should be reworded to match before they're built. Not rewritten yet.
-
-Rayan's Minecraft character (its skin made from his photo, `downloads/avatar/`) isn't a season thing: it's for every visitor. Season 12 gives it a story; everything here works whether seasons are on or not.
+> **Reworded (December 2026):** the character has no name, isn't called a Minecraft character, can't be renamed (`ru-buddyname` is gone), and is a friendly greeter who talks about Rayan in the third person. Its Phase 2 story (below) replaces the earlier Blockfall draft.
+Rayan's character (a blocky figure built from Rayan's photo, `downloads/avatar/`) isn't a season thing: it's for every visitor. Phase 2 gives it a story, for opted-in players only; everything else here works whether seasons are on or not.
 
 **Built:**
 - In the simple view's hero: it walks about, turns when you drag it, and follows you down the page.
 - In the room: a figure on the shelf calls it out or sends it back. It follows you round the bedroom, sits on the beanbag when you stand still, dances while a record plays, walks over to whatever you click and says a line about it, nudges you towards hidden extras you haven't found, and cheers when you find one.
-- On the phone: it's a contact (Vox), texts tips and jokes, and answers when you text it. You can rename it from its thread or from Style › Companion (`ru-buddyname`, 16 characters, “Reset to Vox”); the simple view never names it.
+- On the phone: it's a contact, "Rayan's character" (`blkNm()`). It has no name and can't be renamed. It texts little (a tip or a joke at most twice a visit, only while you're apart), talks in person instead, and answers when you text it.
 - In the room, with a life of its own: errands to the shelf, the desk, the window and the build corner (it may ignore you until you click it or something else). It types at the desk while RayanOS is open, flops into the beanbag when a record starts and then dances, flips through the reviews notebook, looks out of the window at night and naps on the bed or beanbag late. It walks ahead on the Tour and the Start here flight and points at each stop, reacts to what you click (excited at the AgriBridge map, a bow at the moon gate, trying on the swim medals), turns its head with yours when you stand facing it, and holds up a “Nice fit!” sign when you change your outfit or skin. It places blocks in the build corner where you click (they stay for the visit), and it remembers returning visitors and the last thing they found (`ru-buddy-mem`).
 - In the city: it comes out with you and walks beside you, waves at passers-by, waits at crossings, rides in the passenger seat, runs along the street under you while you swing or stand on a roof, stops at shop windows and jogs to catch up, leads you to your pin and waits there, nudges you towards curiosities you haven't found, poses in photo mode, splashes in the tower pool and naps on your home's bed at night. In fights it's an ally: it throws blocks from behind cover and cheers, and ducks out of sight when things get rough. It never dies and is never shown hurt.
 - With the pet: it plays fetch and helps with walks when one is due.
@@ -1093,8 +954,15 @@ Rayan's Minecraft character (its skin made from his photo, `downloads/avatar/`) 
 - Season 1 and 3: it comes along; nothing there is a flood or a collapse.
 - Season 4 (Blackout) and Season 5 (The Eruption): back to your bedroom shelf.
 - Season 6 to 8: the shelf in your room; in any season set in Prime's world (S8), the shelf it's sent back to is in your room in Bangalore, and it texts from there.
-- The New Bangalore seasons (S9 to S15): the shelf in the Mids apartment. In S12 it's the other way round: it leaves the shelf first.
+- Phase 2 (S9 to S15): it comes along into the other universes (it's part of the story), except where a season sends it back to your bedroom shelf. From S14's finale to S15's second Part it's gone (below).
+
+**Its Phase 2 story (seasons on only, plan only):**
+- **The rules don't change:** no name, Rayan in the third person, its own voice, every line factual about Rayan. Damage is missing blocks and light, never a wound, and nothing graphic. None of it reaches the simple view, whose hero always keeps the default.
+- **S10 · Unwound:** it saves you from a time-cut and loses its left arm, which comes apart into blocks. It stays one-armed for the rest of the phase, in the room and the city as well as the season, for opted-in players (proposed: its throws, waves and poses work with one arm).
+- **S12 · Blockfall:** it takes you to its home, a block world. Its world offers it its arm back if it stays, and it chooses you, quietly. It leaves with one block from home.
+- **S14 · Ashline:** Prime's test cut hits it, and it's torn apart into blocks and light, with one short last line. Until S15, for opted-in players, it's gone: the shelf figure stays where it is, its thread is silent and its contact is greyed out, and it doesn't come out in the room or the city.
+- **S15 · The Seam:** the block from home, the Seed and the builders' gate bring it back as a human, with two arms and its own face (not Rayan's), still with no name. At the end, it's standing where you were.
+- **Still to decide:** whether the human form keeps the companion skins (`BLK_SKINS`), what it looks like in the room and the city after S15, and whether the seasons looping back changes any of it.
 
 **Later (not built yet):**
 - **Hidden RayanOS terminal commands:** `summon`, `dance` and `wave` on the room's laptop, unlisted in `help` and documented in README's Secrets section.
-- **The lair:** a Vox You case in the suit gallery (`lxSuits`) once the skin is earned in Season 12.
