@@ -2375,9 +2375,18 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true;
     (parent || scene).add(mesh); return mesh;
   }
+  // Text on a sign never runs off its canvas: drawn without a maxWidth, a line that would cross the edge (with a 3.5%
+  // margin) is drawn in a smaller font, down to 55%, and squeezed only past that. Canvases are often drawn before the
+  // display font has loaded, and the fallback font is wider, which is what used to cut the ends off.
+  function fitCtx(g){
+    if (g.ruFit) return g; g.ruFit = true; const W = g.canvas.width;
+    const fit = fn => function(t, x, y, mw){ if (mw != null) return fn.call(g, t, x, y, mw); const p = W * .035, a = g.textAlign, av = a === 'center' ? 2 * Math.min(x, W - x) - 2 * p : a === 'right' || a === 'end' ? x - p : W - x - p, tw = g.measureText(t).width;
+      if (av < W * .15 || tw <= av) return fn.call(g, t, x, y); const f0 = g.font, k = Math.max(.55, av / tw); g.font = f0.replace(/(\d+(?:\.\d+)?)px/, (m, n) => (n * k).toFixed(1) + 'px'); fn.call(g, t, x, y, av); g.font = f0; };
+    g.fillText = fit(g.fillText); g.strokeText = fit(g.strokeText); return g;
+  }
   function tex(w, h, draw){
     const c = document.createElement('canvas'); c.width = w; c.height = h;
-    draw(c.getContext('2d'), w, h);
+    draw(fitCtx(c.getContext('2d')), w, h);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
     t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
   }
@@ -4118,7 +4127,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     vault: ['The room behind the bookshelf', 'Two doors to two worlds, and the idea that the best work happens behind closed doors.'],
     scratch: ['Record scratch', 'Inspired by the music I have on repeat.'],
     hellgate: ['Hell Unleashed', 'Went through the portal under the tower, and Rayan’s character brought you back through the builders’ gate.'],
-    sewers: ['Under the tower', 'Opened the basement’s sublevel door and climbed down into the storm drain.'],
+    sewers: ['Under the tower', 'Opened the basement’s sublevel door and found the crypt under the tower.'],
     lakebed: ['Past the island', 'Dived to the bed of the lake and found what was tied to the old bicycle.'],
     jailbreak: ['Four ways out', 'Got out of Granite Hill by all four routes: the staff door, the shower drain, the yard fence and the visitor door.'],
     prisonledger: ['The warden’s ledger', 'Read the warden’s complaints at Granite Hill. Nobody fixed any of them.'],
@@ -10649,7 +10658,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     MET.streaks = []; for (let i = 0; i < 14; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(1.2, .08, .08), new THREE.MeshBasicMaterial({ color: i % 4 ? 0xFFE8B0 : 0x3CE870 })); s.position.set(-30 + i * 4.4, 1.8 + (i % 3) * .5, (i % 2 ? 1 : -1) * 2.4); rideG.add(s); MET.streaks.push(s); }
     g.traverse(o => { if (o.isMesh) o.userData.noPick = true; });
   }
-  function metSign(name){ const c = MET.sign.c.getContext('2d'), w = 1024, h = 160; c.fillStyle = '#1F9A4A'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = `900 84px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name.toUpperCase(), w / 2, h / 2 + 6); MET.sign.t.needsUpdate = true; }
+  function metSign(name){ const c = fitCtx(MET.sign.c.getContext('2d')), w = 1024, h = 160; c.fillStyle = '#1F9A4A'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = `900 84px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name.toUpperCase(), w / 2, h / 2 + 6); MET.sign.t.needsUpdate = true; }
   function metEnter(S){ if (A || EV || !S) return; if (!TWR.sc) buildTwr(); if (DRV.on) getOut(true); metStation(); MET.cur = S; MET.train.position.x = 60; MET.tstate = 'in'; MET.tt = 0;
     fade(() => { web.p = null; drawWeb(); walkTarget = null; inWorld = true; zone = 'twr'; vy = 0; showFloor('ugm'); metSign(S.name); pos.set(-14.5, 1.6, 3); yaw = -Math.PI / 2; pitch = -.05; TWR.liftArm = false; closePanel(); dock.classList.remove('on'); hotEl.hidden = false; $('#worldBack').hidden = false; $('#worldBack').textContent = 'Back to your room'; uiZone(); say(`${S.name} station, Green Line. The next train is pulling in.`, 3200); }, '#06070B'); tone(523, .2, 'triangle', .04); }
   function metLeave(S, n){ const t = S || MET.cur; if (!t) return; const p = t.n;
@@ -11875,7 +11884,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       const vault = TWR.vault = new THREE.Group(); vault.position.set(-19.7, 2, 0); g.add(vault); const dm = mat(0x8A8F99, { metalness: .8, roughness: .3 }); const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, .5, 32), dm); disc.rotation.z = Math.PI / 2; vault.add(disc); TWR.vaultDisc = disc;
       for (let i = 0; i < 6; i++) { const b = box(.15, .15, 1.2, mat(0x5A5E68, { metalness: .8 }), .3, Math.cos(i) * 1.2, Math.sin(i) * 1.2, disc); b.rotation.x = i; }
       const hole = new THREE.Mesh(new THREE.CircleGeometry(1.9, 32), new THREE.MeshBasicMaterial({ color: 0x050507 })); hole.rotation.y = Math.PI / 2; hole.position.x = .05; vault.add(hole);
-      const warn = TWR.warn = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, map: tex(512, 128, (c, w, h) => { c.fillStyle = '#FFC93C'; c.fillRect(0, 0, w, h); c.fillStyle = '#16181D'; c.font = `900 50px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SUBLEVEL: DO NOT OPEN', w / 2, h / 2 + 3); }) })); warn.scale.set(4, 1, 1); warn.position.set(-19.2, 3.8, 0); g.add(warn);
+      // the warning is a plate on the wall beside the door (it was a sprite above it, poking out into the room and up through the 4.2 m ceiling)
+      const warn = TWR.warn = new THREE.Mesh(new THREE.PlaneGeometry(1.8, .9), zMat(new THREE.MeshStandardMaterial({ roughness: .7, map: tex(512, 256, (c, w, h) => { c.fillStyle = '#FFC93C'; c.fillRect(0, 0, w, h); c.fillStyle = '#16181D'; c.fillRect(0, 0, w, 10); c.fillRect(0, h - 10, w, 10); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 84px ${DISPLAY}`; c.fillText('SUBLEVEL', w / 2, h * .34); c.font = `900 60px ${DISPLAY}`; c.fillText('DO NOT OPEN', w / 2, h * .7); }) }))); warn.rotation.y = Math.PI / 2; warn.position.set(-19.93, 2.5, -3.3); g.add(warn);
       R.push([-20, -18.6, -2.4, 2.4]); }
     // lobby: the front doors to the street on the west wall
     { const { g, R } = mk('lobby', 0xD9D4C8, 0xEEF1F5, 0xFFE8C0); solid(R, g, 8, 1.1, 2, mat(0x3A3D44), 2, .55, -9); solid(R, g, 4, .8, 1.6, mat(0x5A6E8A), -6, .4, 8); solid(R, g, 4, .8, 1.6, mat(0x5A6E8A), 6, .4, 8);
@@ -12907,9 +12917,10 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function decor(parts, parent){ if (!parts.length) return null; const m = new THREE.Mesh(bake(parts), propM()); m.castShadow = m.receiveShadow = true; m.userData.noPick = true; parent.add(m); return m; }
   const B3 = (w, h, d, col, x, y, z, ry = 0, rx = 0, rz = 0) => [gB(w, h, d), col, x, y, z, rx, ry, rz], C3 = (r, h, col, x, y, z, seg = 10, rt) => [new THREE.CylinderGeometry(rt == null ? r : rt, r, h, seg), col, x, y, z];
   const S3 = (r, col, x, y, z, seg = 8) => [new THREE.SphereGeometry(r, seg, Math.max(4, seg - 2)), col, x, y, z];
-  function signTex(txt, sub, bg, fg){ return tex(512, 128, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; c.font = `900 ${sub ? 56 : 66}px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, w / 2, sub ? h * .4 : h / 2 + 3); if (sub) { c.font = `700 24px ${DISPLAY}`; c.fillText(sub, w / 2, h * .8); } }); }
+  // a sign's canvas has the plane's own proportions (asp = width / height), so its letters are never stretched or squashed
+  function signTex(txt, sub, bg, fg, asp = 4){ const H = Math.round(clamp(512 / asp, 64, 512)); return tex(512, H, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; const big = Math.min(h * (sub ? .44 : .52), 96); c.font = `900 ${big}px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, w / 2, sub ? h * .4 : h / 2 + h * .02); if (sub) { c.font = `700 ${Math.min(h * .19, 40)}px ${DISPLAY}`; c.fillText(sub, w / 2, h * .8); } }); }
   BLC.signMs = [];
-  function signPlane(txt, sub, bg, fg, w, h, parent, x, y, z, ry = 0){ const t = signTex(txt, sub, bg, fg), m = zMat(new THREE.MeshStandardMaterial({ map: t, emissive: 0xFFFFFF, emissiveMap: t, emissiveIntensity: .3 })); BLC.signMs.push(m); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.y = ry; p.userData.noPick = true; parent.add(p); return p; }
+  function signPlane(txt, sub, bg, fg, w, h, parent, x, y, z, ry = 0){ const t = signTex(txt, sub, bg, fg, w / h), m = zMat(new THREE.MeshStandardMaterial({ map: t, emissive: 0xFFFFFF, emissiveMap: t, emissiveIntensity: .3 })); BLC.signMs.push(m); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.y = ry; p.userData.noPick = true; parent.add(p); return p; }
   // ---------- clearing space: take a building out of the city, collision and all ----------
   function hideLot(b){ if (b.hide) return; b.hide = true; detTop(b, -1); (BLC.noProps = BLC.noProps || []).push([b.x0, b.x1, b.z0, b.z1]); b.im.setMatrixAt(b.i, new THREE.Matrix4().makeScale(0, 0, 0)); b.im.instanceMatrix.needsUpdate = true;
     const box = BL.boxes.find(q => q.x0 === b.x0 && q.x1 === b.x1 && q.z0 === b.z0 && q.z1 === b.z1); if (box) { BL.boxes.splice(BL.boxes.indexOf(box), 1); BL.grid.forEach(L => { const i = L.indexOf(box); if (i >= 0) L.splice(i, 1); }); }
@@ -13580,9 +13591,9 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const BUS_ROUTES = ['500D', '335E', '201R', 'G-4', '356C', '410FA', 'V-500K'];
   const ADS = [['FIX-IT MOBILES', 'Cracked screen? 20 minutes.', '#1E5AA8', '#FFC93C'], ['SAFFRON TABLE', 'Biryani till midnight', '#8A1E1E', '#FFE08A'], ['THE COPPER TAP', 'Craft beer · open late', '#3A1E12', '#E8B04A'], ['PALM GROVE VILLAS', 'Villas for sale. Gated. Green.', '#2E5A3A', '#F4E8C0'], ['MANDALINK', 'Learn the radicals behind Chinese', '#C0271C', '#FFE29A'], ['CIRCUIT STREET', 'Phones · laptops · power banks', '#16181D', '#3CE8E8'], ['GREEN LINE METRO', 'Faster than Silk Board', '#1F7A45', '#FFFFFF']];
   // (named drawBusBoard: a second drawBoard here replaced the lair scoreboard's and broke the lair as it built)
-  function drawBusBoard(c, i){ const g = c.getContext('2d'), W = c.width, H = c.height, now = Date.now() / 1000; g.fillStyle = '#0A0C10'; g.fillRect(0, 0, W, H); g.fillStyle = '#FFB000'; g.font = `700 ${H * .12}px ui-monospace,monospace`; g.textBaseline = 'top'; g.fillText('BMTC · ARRIVALS', 10, 8);
+  function drawBusBoard(c, i){ const g = fitCtx(c.getContext('2d')), W = c.width, H = c.height, now = Date.now() / 1000; g.fillStyle = '#0A0C10'; g.fillRect(0, 0, W, H); g.fillStyle = '#FFB000'; g.font = `700 ${H * .12}px ui-monospace,monospace`; g.textBaseline = 'top'; g.fillText('BMTC · ARRIVALS', 10, 8);
     for (let r = 0; r < 4; r++) { const route = BUS_ROUTES[(i * 3 + r) % BUS_ROUTES.length], period = 360 + ((i * 7 + r * 13) % 5) * 120, mins = Math.ceil(((period - ((now + i * 97 + r * 211) % period)) / 60)); g.fillStyle = r === 0 && mins <= 1 ? '#3CE870' : '#FFB000'; g.font = `600 ${H * .13}px ui-monospace,monospace`; g.fillText(route.padEnd(7) + (mins <= 1 ? 'Due' : mins + ' min'), 10, H * .26 + r * H * .18); } }
-  function drawAd(c, k){ const [t, sub, bg, fg] = ADS[k % ADS.length], g = c.getContext('2d'), W = c.width, H = c.height; g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${H * .26}px ${DISPLAY}`; g.fillText(t, W / 2, H * .4); g.font = `600 ${H * .13}px "Instrument Sans", sans-serif`; g.fillText(sub, W / 2, H * .72); g.textAlign = 'left'; }
+  function drawAd(c, k){ const [t, sub, bg, fg] = ADS[k % ADS.length], g = fitCtx(c.getContext('2d')), W = c.width, H = c.height; g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${H * .26}px ${DISPLAY}`; g.fillText(t, W / 2, H * .4); g.font = `600 ${H * .13}px "Instrument Sans", sans-serif`; g.fillText(sub, W / 2, H * .72); g.textAlign = 'left'; }
   // ---------- life on the lake ----------
   // Built the first time you're by the lake in the city (lakeBuild, from lakeStep, which runs from littleStep). Everything is
   // in map coordinates inside the lake (LAKE) and sits on or in the water (y .12):
@@ -13695,7 +13706,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       P.push(B3(.08, 2.6, .08, 0x3A3D44, x + .9, 1.3, z - 1.6), B3(.08, 2.6, .08, 0x3A3D44, x + .9, 1.3, z + 1.6), B3(1.5, .08, 3.6, 0x2A6A4A, x + .65, 2.62, z), B3(.05, 2.2, 3.3, 0x9FD8FF, x + 1.25, 1.4, z), B3(.45, .1, 2.6, 0x6A4E3A, x + .9, .5, z), B3(.06, 2.4, .06, 0x16181D, x - .2, 1.2, z + 2.1), B3(.5, .5, .04, 0x2A6A4A, x - .2, 2.5, z + 2.1)); blrBox(x + 1.15, x + 1.35, z - 1.7, z + 1.7);
       const c = document.createElement('canvas'); c.width = 256; c.height = 120; drawBusBoard(c, n); const tx = new THREE.CanvasTexture(c), bd = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .56), new THREE.MeshBasicMaterial({ map: tx })); bd.position.set(x + 1.17, 2.0, z); bd.rotation.y = -Math.PI / 2; G.add(bd); BUS.boards.push({ c, tx, i: n });
       BUS.stops.push({ x: x - .3, z, name: BUS_NAMES[n], i: n }); SVC.push({ x: x - .3, z, kind: 'bus:' + n });
-      if (n % 2 === 0) { P.push(B3(.7, 2, .7, 0x2A2D33, x + .95, 1, z - 3), B3(.04, .3, .5, 0x3CE8E8, x + .58, 1.4, z - 3)); blrBox(x + .6, x + 1.3, z - 3.35, z - 2.65); const atm = document.createElement('canvas'); atm.width = 128; atm.height = 48; const ag = atm.getContext('2d'); ag.fillStyle = '#1E5AA8'; ag.fillRect(0, 0, 128, 48); ag.fillStyle = '#fff'; ag.font = '800 26px sans-serif'; ag.textAlign = 'center'; ag.textBaseline = 'middle'; ag.fillText('ATM 24×7', 64, 25); const am = new THREE.Mesh(new THREE.PlaneGeometry(.6, .22), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(atm) })); am.position.set(x + .58, 1.85, z - 3); am.rotation.y = -Math.PI / 2; G.add(am); SVC.push({ x: x - .1, z: z - 3, kind: 'atm' }); }
+      if (n % 2 === 0) { P.push(B3(.7, 2, .7, 0x2A2D33, x + .95, 1, z - 3), B3(.04, .3, .5, 0x3CE8E8, x + .58, 1.4, z - 3)); blrBox(x + .6, x + 1.3, z - 3.35, z - 2.65); const atm = document.createElement('canvas'); atm.width = 128; atm.height = 48; const ag = fitCtx(atm.getContext('2d')); ag.fillStyle = '#1E5AA8'; ag.fillRect(0, 0, 128, 48); ag.fillStyle = '#fff'; ag.font = '800 26px sans-serif'; ag.textAlign = 'center'; ag.textBaseline = 'middle'; ag.fillText('ATM 24×7', 64, 25); const am = new THREE.Mesh(new THREE.PlaneGeometry(.6, .22), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(atm) })); am.position.set(x + .58, 1.85, z - 3); am.rotation.y = -Math.PI / 2; G.add(am); SVC.push({ x: x - .1, z: z - 3, kind: 'atm' }); }
       n++; }
     decor(P, G);
     // billboards on a few rooftops facing the street
@@ -15699,11 +15710,11 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
 
   // ======================= under the tower: the service tunnels, the sewers and the portal =======================
   // The basement's old sublevel door (TWR.vault) opens onto two more floors of the tower scene, laid out from walkable corridors
-  // (TUN_WALK); everything else on the floor is solid and drawn as rock, so what you see and what stops you are the same rects.
-  // Service tunnel 3 (floor 'tun'): a long utility corridor with a drain gutter, pipes and cable trays, caged lamps, a pump room to the north and a
-  // collapsed store to the south. A grate at its east end drops into the sewers (floor 'sew'): brick walkways either side of a
-  // channel of water, plank crossings, an overflow room, and in the chamber at the west end, something that shouldn't be there:
-  // a ring of black stone round a slow red light. The portal leads to Hell Unleashed (block headed `Hell Unleashed`).
+  // (TUN_WALK); everything else on the floor is solid stone, so what you see and what stops you are the same rects. It's a crypt:
+  // stone vaults, burial niches, sconces and candles, no rails or signs. The crypt (floor 'tun') has a chamber with two sarcophagi
+  // and the caretaker's log to the north and a collapsed vault to the south; a slab at its east end lifts onto steps down to the
+  // lower crypt (floor 'sew'), flooded down the middle, with a side vault and, in the hall at the west end, something that
+  // shouldn't be there: a ring of black stone round a slow red light. The portal leads to Hell Unleashed (block headed `Hell Unleashed`).
   // Finds go in the phone's Notes (TUN.f), saved with the rest in ru-tunnels.
   const TUN = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem('ru-tunnels') || '{}') || {}; } catch (e) {} return { open: !!s.open, f: s.f || {}, near: null, built: false }; })();
   const tunSave = () => { try { localStorage.setItem('ru-tunnels', JSON.stringify({ open: TUN.open, f: TUN.f })); } catch (e) {} };
@@ -15713,72 +15724,138 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   };
   // the solid rest of a floor, row by row in half-metre strips, merged along x
   function tunSolid(walk, extra){ const out = []; for (let z = -13.5; z < 13.5; z += .5) { let x0 = null; for (let x = -19.5; x <= 19.75; x += .5) { const cx = x + .25, cz = z + .25, w = x < 19.75 && (walk.some(r => cx > r[0] && cx < r[1] && cz > r[2] && cz < r[3]) && !(extra || []).some(r => cx > r[0] && cx < r[1] && cz > r[2] && cz < r[3])); if (!w && x < 19.75) { if (x0 === null) x0 = x; } else if (x0 !== null) { out.push([x0, x, z, z + .5]); x0 = null; } } } return out; }
-  function tunFloor(id, floorT, wallC, ceilC, extra){
+  // boxes merged into one mesh, with UVs taken from world position (2 m of texture per repeat) so a stone texture runs
+  // across every wall at the same scale whatever the box's size
+  function tunMerge(boxes, m){
+    const pos = [], nor = [], uv = [], idx = []; let off = 0;
+    boxes.forEach(([w, h, d, x, y, z]) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); const P = g.attributes.position, N = g.attributes.normal;
+      for (let v = 0; v < P.count; v++) { const px = P.getX(v), py = P.getY(v), pz = P.getZ(v), nx = Math.abs(N.getX(v)), ny = Math.abs(N.getY(v)); pos.push(px, py, pz); nor.push(N.getX(v), N.getY(v), N.getZ(v)); uv.push(...(nx > .5 ? [pz / 2, py / 2] : ny > .5 ? [px / 2, pz / 2] : [px / 2, py / 2])); }
+      for (let q = 0; q < g.index.count; q++) idx.push(g.index.getX(q) + off); off += P.count; g.dispose(); });
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(idx);
+    const mesh = new THREE.Mesh(G, m); mesh.receiveShadow = true; mesh.userData.noPick = true; return mesh;
+  }
+  // a stone barrel vault over a corridor: half a cylinder along x ('x') or z ('z'), springing from the walls at 1.4 m and
+  // meeting the 3.4 m ceiling at its crown (a wide room gets a flatter, elliptical vault). UVs from world position again.
+  function tunVault(g, m, ax, a0, a1, c, half){
+    const L = a1 - a0, G = new THREE.CylinderGeometry(1, 1, L, 20, 1, true, ax === 'x' ? 0 : Math.PI / 2, Math.PI);
+    if (ax === 'x') { G.rotateZ(Math.PI / 2); G.scale(1, 2, half); G.translate((a0 + a1) / 2, 1.4, c); } else { G.rotateX(Math.PI / 2); G.scale(half, 2, 1); G.translate(c, 1.4, (a0 + a1) / 2); }
+    const P = G.attributes.position, U = G.attributes.uv; for (let v = 0; v < P.count; v++) { const along = ax === 'x' ? P.getX(v) : P.getZ(v), lat = ax === 'x' ? P.getZ(v) - c : P.getX(v) - c; U.setXY(v, along / 2, (P.getY(v) + Math.abs(lat)) / 2); }
+    const mesh = new THREE.Mesh(G, m); mesh.userData.noPick = true; g.add(mesh); return mesh;
+  }
+  // where a vault stops at a crossing or a room, the stone between its arch and the flat 3.45 m ceiling above (a spandrel)
+  function tunSpan(g, m, ax, at, c, half){
+    const sh = new THREE.Shape(); sh.moveTo(-half, 0); sh.lineTo(-half, 2.06); sh.lineTo(half, 2.06); sh.lineTo(half, 0); for (let k = 1; k < 20; k++) { const t = k / 20 * Math.PI; sh.lineTo(half * Math.cos(t), 2 * Math.sin(t)); }
+    const G = new THREE.ShapeGeometry(sh); const U = G.attributes.uv, P = G.attributes.position; for (let v = 0; v < P.count; v++) U.setXY(v, P.getX(v) / 2, (P.getY(v) + 1.4) / 2);
+    if (ax === 'x') { G.rotateY(Math.PI / 2); G.translate(at, 1.4, c); } else G.translate(c, 1.4, at);
+    const mesh = new THREE.Mesh(G, m); mesh.userData.noPick = true; g.add(mesh); return mesh;
+  }
+  // a vault with a spandrel at each end
+  function tunBay(g, m, ax, a0, a1, c, half){ tunVault(g, m, ax, a0, a1, c, half); [a0, a1].forEach(a => { if (!(ax === 'x' && Math.abs(a) > 19.3)) tunSpan(g, m, ax, a, c, half); }); }   // the floor's end walls close the far ends
+  function tunFloor(id, floorT, wallM, ceilC, extra){
     const g = new THREE.Group(); g.visible = false; TWR.sc.add(g); TWR.floors[id] = g;
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(40, 28), new THREE.MeshStandardMaterial({ map: floorT, roughness: .95 })); fl.rotation.x = -Math.PI / 2; fl.userData.walk = true; g.add(fl);
-    const ce = new THREE.Mesh(new THREE.PlaneGeometry(40, 28), mat(ceilC, { roughness: 1, side: THREE.DoubleSide })); ce.rotation.x = Math.PI / 2; ce.position.y = 3.4; g.add(ce);
-    const solid = tunSolid(TUN_WALK[id], extra), P = solid.map(([x0, x1, z0, z1]) => B3(x1 - x0, 3.4, z1 - z0, wallC, (x0 + x1) / 2, 1.7, (z0 + z1) / 2)); decor(P, g);
+    const ct = wallM.map.clone(); ct.needsUpdate = true; ct.repeat.set(20, 14); const ce = new THREE.Mesh(new THREE.PlaneGeometry(40, 28), new THREE.MeshStandardMaterial({ map: ct, color: ceilC, roughness: 1 })); ce.rotation.x = Math.PI / 2; ce.position.y = 3.45; g.add(ce);
+    // the walls, plus a stone border all round the floor so the corridors' ends are closed
+    const solid = tunSolid(TUN_WALK[id], extra); g.add(tunMerge(solid.map(([x0, x1, z0, z1]) => [x1 - x0, 3.45, z1 - z0, (x0 + x1) / 2, 1.725, (z0 + z1) / 2]).concat([[.4, 3.45, 28.8, 19.8, 1.725, 0], [.4, 3.45, 28.8, -19.6, 1.725, 0], [40, 3.45, .4, 0, 1.725, 13.6], [40, 3.45, .4, 0, 1.725, -13.6]]), wallM));
     TWR.rects[id] = solid.map(([x0, x1, z0, z1]) => [x0 + .4, x1 - .4, z0 + .4, z1 - .4]);   // twrValid pads every rect by .4: the wall's face is the edge
     return g;
   }
+  // stone, drawn once: flagstones for the floor, coursed blocks for the walls and vaults (wet and greener in the lower crypt)
+  function tunStoneTex(kind){
+    const t = tex(256, 256, (c, w, h) => { const wet = kind === 'wet', base = kind === 'flag' ? [112, 104, 92] : wet ? [70, 76, 68] : [128, 118, 102];
+      const sh = (k, a = 1) => `rgba(${base.map(v => Math.max(0, Math.min(255, Math.round(v * k)))).join(',')},${a})`;
+      c.fillStyle = 'rgb(38,34,30)'; c.fillRect(0, 0, w, h);
+      if (kind === 'flag') { for (let y = 0, r = 0; y < h; r++) { const rh = 40 + (r * 37 % 3) * 12; for (let x = -(r * 29 % 50); x < w; ) { const bw = 50 + ((x * 7 + r * 13) % 4) * 18; c.fillStyle = sh(.82 + ((x + r * 31) % 5) * .06); c.fillRect(x + 2, y + 2, bw - 4, Math.min(rh, h - y) - 4); x += bw; } y += rh; } }
+      else for (let y = 0, r = 0; y < h; y += 32, r++) for (let x = -(r % 2) * 40; x < w; ) { const bw = 56 + ((x + r * 17) % 3) * 16; c.fillStyle = sh(.8 + ((x * 3 + r * 7) % 6) * .05); c.fillRect(x + 2, y + 2, bw - 4, 28); x += bw; }
+      for (let i = 0; i < 2600; i++) { c.fillStyle = Math.random() < .5 ? 'rgba(0,0,0,.08)' : 'rgba(255,240,220,.05)'; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      c.strokeStyle = 'rgba(20,16,12,.35)'; c.lineWidth = 1; for (let i = 0; i < 9; i++) { let x = Math.random() * w, y = Math.random() * h; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (Math.random() - .5) * 22; y += Math.random() * 14; c.lineTo(x, y); } c.stroke(); }
+      if (wet) for (let i = 0; i < 60; i++) { c.fillStyle = 'rgba(70,110,60,.18)'; c.beginPath(); c.arc(Math.random() * w, h * (.6 + Math.random() * .4), 3 + Math.random() * 9, 0, 7); c.fill(); } });
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  }
   function buildTunnels(){
-    TUN.built = true; const T = (w, h, f) => tex(w, h, f);
-    const conc = T(128, 128, (c, w, h) => { c.fillStyle = '#4A4A46'; c.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '20,20,18' : '120,120,112'},.12)`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); } c.strokeStyle = 'rgba(0,0,0,.25)'; c.strokeRect(0, 0, w, h); }); conc.wrapS = conc.wrapT = THREE.RepeatWrapping; conc.repeat.set(20, 14);
-    const brick = T(128, 128, (c, w, h) => { c.fillStyle = '#3A2E28'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 * 16; x < w + 16; x += 32) { c.fillStyle = `hsl(14,${30 + Math.random() * 10}%,${22 + Math.random() * 8}%)`; c.fillRect(x - 15, y + 1, 30, 14); } }); brick.wrapS = brick.wrapT = THREE.RepeatWrapping; brick.repeat.set(20, 14);
-    // ---- the service tunnel
-    const gt = tunFloor('tun', conc, 0x3A3B3A, 0x232425);
+    TUN.built = true; const T = (w, h, f) => tex(w, h, f); TUN.fl = [];
+    const flag = tunStoneTex('flag'); flag.repeat.set(10, 7);
+    const wallM = new THREE.MeshStandardMaterial({ map: tunStoneTex('wall'), roughness: .95 }), wetM = new THREE.MeshStandardMaterial({ map: tunStoneTex('wet'), roughness: .7, metalness: .05 });
+    const vaultM = new THREE.MeshStandardMaterial({ map: wallM.map, roughness: .95, side: THREE.DoubleSide, color: 0xB8B0A4 }), wetVM = new THREE.MeshStandardMaterial({ map: wetM.map, roughness: .75, side: THREE.DoubleSide, color: 0xA8B0A4 });
+    const flameM = new THREE.MeshBasicMaterial({ color: 0xFFB050 }), dark = new THREE.MeshBasicMaterial({ color: 0x0C0A09 });
+    // a sconce: an iron bracket on a pilaster with a bowl and a flame; a candle: wax and a flame (flames flicker in tunStep)
+    const flame = (g, x, y, z, s = 1) => { const f = new THREE.Mesh(new THREE.ConeGeometry(.045 * s, .16 * s, 8), flameM); f.position.set(x, y, z); g.add(f); TUN.fl.push(f); return f; };
+    const sconce = (P, g, x, z, sd) => { P.push(B3(.06, .06, .3, 0x1E1C1A, x, 1.75, z - sd * .15), C3(.1, .08, 0x2A2622, x, 1.8, z - sd * .3, 10, .14)); flame(g, x, 1.93, z - sd * .3, 1.4); };
+    const candle = (P, g, x, y, z) => { P.push(C3(.025, .12, 0xE8DCC0, x, y + .06, z, 8)); flame(g, x, y + .17, z, .6); };
+    const slabT = T(256, 96, (c, W, H) => { c.fillStyle = '#8A8070'; c.fillRect(0, 0, W, H); for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,240,220'},.07)`; c.fillRect(Math.random() * W, Math.random() * H, 2, 2); } c.strokeStyle = 'rgba(40,32,24,.55)'; c.lineWidth = 3; c.strokeRect(10, 10, W - 20, H - 20);
+      c.fillStyle = 'rgba(40,32,24,.5)'; for (let r = 0; r < 2; r++) for (let k = 0; k < 11; k++) if (Math.random() < .75) c.fillRect(28 + k * 18, 32 + r * 24, 9 + Math.random() * 5, 9); });   // worn lettering nobody can read any more
+    const slabM = new THREE.MeshStandardMaterial({ map: slabT, roughness: .9 });
+    // a row of burial niches on a wall face (z = face, sd = which way the wall faces): two tiers, some sealed with carved slabs, some open with candles
+    const niches = (P, g, x, face, sd, seed) => [.52, 1.06].forEach((y, r) => { const sealed = (seed + r * 3) % 5 < 3;
+      P.push(B3(1.7, .08, .14, 0x6A6256, x, y - .26, face - sd * .05), B3(1.7, .08, .1, 0x6A6256, x, y + .26, face - sd * .03));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .44), sealed ? slabM : dark); m.position.set(x, y, face - sd * .012); m.rotation.y = sd > 0 ? Math.PI : 0; g.add(m);
+      if (!sealed && (seed + r) % 2) candle(P, g, x + .4, y - .22, face - sd * .08); });
+
+    // ---- the crypt (floor 'tun'): stone vaults on the same plan as before
+    const gt = tunFloor('tun', flag, wallM, 0x9A9284);
+    // vaults over the corridors, stopped at each crossing (a flat stone bay with spandrels round it); the rooms have flat stone ceilings on beams
+    [[-19.4, -10], [-6, 6], [10, 19.6]].forEach(([a, b]) => tunBay(gt, vaultM, 'x', a, b, 0, 2)); tunBay(gt, vaultM, 'z', 2, 8, -8, 2); tunBay(gt, vaultM, 'z', -8, -2, 8, 2);
     const P = [];
-    // a utility corridor: painted lower walls with a safety line, yellow edge lines on the floor, a drain gutter along the north
-    // wall, pipes on brackets low on the south wall, cable trays hung under the roof on both walls (all inside the walls' .4
-    // padding). Each run stops at its side's opening: the store to the south (x 6 to 10), the pump room to the north (-10 to -6).
-    const run = (sd, f) => (sd < 0 ? [[-19.4, 6], [10, 19.6]] : [[-19.4, -10], [-6, 19.6]]).forEach(([a, b]) => f((a + b) / 2, b - a, a, b));
-    const every = (a, b, st, f) => { for (let x = a + st / 2; x < b; x += st) f(x); };
-    [-1, 1].forEach(sd => run(sd, (cx, L, a, b) => { const z = sd * 1.985;
-      P.push(B3(L, 1.1, .02, 0x3E4A44, cx, .55, z), B3(L, .06, .02, 0xC8A02A, cx, 1.13, z), B3(L, .006, .07, 0xC8A02A, cx, .003, sd * 1.25));
-      P.push(B3(L, .05, .26, 0x2A2D33, cx, 2.9, sd * 1.84), B3(L, .04, .04, 0xC8902A, cx, 2.95, sd * 1.8), B3(L, .04, .04, 0x2A5A9A, cx, 2.95, sd * 1.9));
-      every(a, b, 2.5, x => P.push(B3(.06, .35, .06, 0x2A2D33, x, 3.1, sd * 1.72)));
-      if (sd > 0) { P.push(B3(L, .012, .3, 0x101214, cx, .006, 1.72), B3(L, .02, .04, 0x5A5E68, cx, .01, 1.55)); every(a, b, 3, x => P.push(B3(.5, .014, .3, 0x34383C, x, .013, 1.72))); }   // the gutter, its kerb and grates
-      else { P.push(B3(L, .22, .22, 0x4F6A7A, cx, .5, -1.72), B3(L, .12, .12, 0x7A4A3A, cx, .9, -1.8)); every(a, b, 2.5, x => P.push(B3(.08, .9, .14, 0x2A2D33, x, .5, -1.9))); }   // a water main, a smaller pipe, brackets
-    }));
-    P.push(B3(2.2, 1, 1.2, 0x7A5A2A, 8, .6, -11.5), B3(2.2, .1, 1.3, 0x5A4020, 8, 1.15, -11.5), C3(.25, .2, 0x16181D, 7.2, .25, -10.85, 10), C3(.25, .2, 0x16181D, 8.8, .25, -10.85, 10));   // a maintenance cart
-    P.push(B3(3, 2.4, .8, 0x5A6A5A, -8, 1.2, 12.9), C3(.35, 2.2, 0x6A7A6A, -11.5, 1.1, 12.6, 12), C3(.35, 2.2, 0x6A7A6A, -4.5, 1.1, 12.6, 12));   // the pump room
-    P.push(B3(1.4, 1.2, 1.4, 0x6A4E3A, 4.5, .6, -12.4), B3(1.2, .9, 1.2, 0x6A4E3A, 11.5, .45, -12.4), B3(2, .6, 1.1, 0x5A4E44, 5.2, .3, -9.6));   // the collapsed store
-    decor(P, gt); TWR.rects.tun.push([7, 9, -12.1, -10.9], [-9.5, -6.5, 12.5, 13.4], [4, 5.2, -13.1, -11.7], [10.9, 12.1, -13, -11.8]);
-    const lamp = (g, x, y, z, col) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.3, .16, .16), new THREE.MeshBasicMaterial({ color: col })); m.position.set(x, y, z); g.add(m); };
-    for (let x = -16; x <= 16; x += 8) lamp(gt, x, 3.25, 0, 0xFFE2A8); lamp(gt, 8, 3.25, -8, 0xFFE2A8); lamp(gt, -8, 3.25, 9, 0xFFE2A8);
-    [[-10, 0], [10, 0], [8, -9], [-8, 10]].forEach(([x, z], i) => { if (lowFx && i > 1) return; const l = new THREE.PointLight(0xFFD8A0, .9, 16, 2); l.position.set(x, 3, z); gt.add(l); });
-    const sign = (g, txt, sub, x, y, z, ry, w = 3.2, bg = '#E8C04A', fg = '#16181D') => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * .28), new THREE.MeshBasicMaterial({ map: tex(512, 144, (c, W, H) => { c.fillStyle = bg; c.fillRect(0, 0, W, H); c.fillStyle = fg; c.font = `900 50px ${DISPLAY}`; c.textAlign = 'center'; c.fillText(txt, W / 2, 66); c.font = '700 26px sans-serif'; c.fillText(sub, W / 2, 112); }) })); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m; };
-    sign(gt, 'SERVICE TUNNEL 3', 'AUTHORISED STAFF ONLY', -17, 2, -1.97, 0);
-    sign(gt, 'SEWER ACCESS ↓', 'BBMP STORM DRAIN · DO NOT ENTER ALONE', 17.5, 2, -1.97, 0, 3.2, '#1E3A5A', '#F2F4F7');
-    const graf = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.4), new THREE.MeshBasicMaterial({ transparent: true, map: tex(512, 210, (c, W, H) => { c.clearRect(0, 0, W, H); c.font = `900 64px ${DISPLAY}`; c.fillStyle = 'rgba(200,40,30,.85)'; c.save(); c.translate(30, 130); c.rotate(-.05); c.fillText('IT HUMS AT NIGHT', 0, 0, W - 60); c.restore(); c.font = '700 30px sans-serif'; c.fillStyle = 'rgba(240,240,240,.7)'; c.fillText('— don’t follow the warm air', 120, 190); }) })); graf.position.set(-1, 1.6, 1.97); graf.rotation.y = Math.PI; gt.add(graf);
-    // the ladder back up, and the grate down
-    decor([B3(.06, 3.2, .06, 0x8A8F99, -19.1, 1.6, -.35), B3(.06, 3.2, .06, 0x8A8F99, -19.1, 1.6, .35), ...[0, 1, 2, 3, 4, 5, 6].map(k => B3(.06, .05, .7, 0x8A8F99, -19.1, .3 + k * .45, 0))], gt);
-    const gr = new THREE.Mesh(new THREE.CircleGeometry(.75, 24), new THREE.MeshStandardMaterial({ color: 0x1A1A1C, roughness: .6, metalness: .6, map: tex(128, 128, (c, W, H) => { c.fillStyle = '#2A2A2C'; c.fillRect(0, 0, W, H); c.fillStyle = '#050506'; for (let x = 14; x < W; x += 16) c.fillRect(x, 8, 7, H - 16); }) })); gr.rotation.x = -Math.PI / 2; gr.position.set(17.5, .02, 0); gt.add(gr);
-    // ---- the sewers
-    const gs = tunFloor('sew', brick, 0x2E2420, 0x1E1816, [[-9, 19.6, -1.1, 1.1]]);
-    const wt = T(128, 128, (c, W, H) => { c.fillStyle = '#1E2A22'; c.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++) { c.strokeStyle = 'rgba(120,150,110,.25)'; c.beginPath(); const y = Math.random() * H; c.moveTo(0, y); c.bezierCurveTo(W * .3, y - 6, W * .6, y + 6, W, y); c.stroke(); } }); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(8, 1);
+    // ribs and pilasters every 4 m down the main vault; the niches between them; a sconce on every other pilaster
+    for (let x = -18; x <= 18; x += 4) { [-1, 1].forEach(sd => { const open = sd > 0 ? x > -10.4 && x < -5.6 : x > 5.6 && x < 10.4; if (open) return; P.push(B3(.34, 1.4, .24, 0x7A7064, x, .7, sd * 1.92), B3(.44, .12, .32, 0x6A6256, x, 1.42, sd * 1.9)); if ((x / 4 + (sd > 0 ? 0 : 1)) % 2 === 0) sconce(P, gt, x, sd * 1.88, sd); }); }
+    for (let x = -16; x <= 16; x += 4) [-1, 1].forEach(sd => { const open = sd > 0 ? x > -11 && x < -5 : x > 5 && x < 11; if (!open) niches(P, gt, x, sd * 2, sd, Math.abs(x * 7 + sd * 3)); });
+    for (let x = -18; x <= 18; x += 4) { const rb = new THREE.TorusGeometry(1, .07, 6, 20, Math.PI); rb.scale(2, 2, 1); rb.rotateY(Math.PI / 2); P.push([rb, 0x7A7064, x, 1.4, 0]); }
+    // the north chamber: two sarcophagi and the caretaker's lectern with his log
+    const sarc = (g, x, z, ry) => { const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = ry; g.add(s); const Q = [B3(2.2, .86, 1, 0x7E7468, 0, .43, 0), B3(2.36, .14, 1.12, 0x6E655A, 0, .93, 0), B3(2.2, .1, 1.04, 0x5E564C, 0, .05, 0)]; decor(Q, s);
+      [-1, 1].forEach(sd => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .55), slabM); m.position.set(0, .48, sd * .505); m.rotation.y = sd > 0 ? 0 : Math.PI; s.add(m); }); };
+    sarc(gt, -11.3, 11.3, 0); sarc(gt, -4.7, 11.3, 0);
+    P.push(B3(.5, 1.05, .4, 0x4A3A2A, -8, .52, 12.95), B3(.62, .06, .5, 0x5A4632, -8, 1.08, 12.9, 0, -.25), B3(.44, .02, .32, 0xD8CCA8, -8, 1.12, 12.88, 0, -.25));   // the lectern and the open log
+    candle(P, gt, -11.9, .93 + .07, 11.1); candle(P, gt, -4.1, 1, 11.5); candle(P, gt, -7.6, 1.11, 12.7);
+    // the collapsed vault to the south: fallen blocks and a broken rib where the cart used to be
+    [[8, -11.5, 2.2, .9, 1.2, .2], [4.6, -12.4, 1.2, 1.2, 1.4, -.3], [11.5, -12.4, 1.2, .9, 1.2, .5], [5.2, -9.6, 2, .5, 1.1, .1], [7.2, -12.6, 1, .5, .8, .8], [9.4, -10.6, .8, .4, .7, -.6]].forEach(([x, z, w, h, d, r]) => P.push(B3(w, h, d, 0x7A7064, x, h / 2 - .02, z, r, (r * 7 % 1) * .2, (r * 3 % 1) * .15)));
+    { const rb = new THREE.TorusGeometry(1.2, .1, 6, 12, Math.PI * .6); P.push([rb, 0x7A7064, 9.2, .3, -11.2, Math.PI / 2 - .2, .4, 0]); }
+    // the way back up: stone steps into the west wall, to the dark doorway the sublevel door opens on
+    for (let k = 0; k < 4; k++) P.push(B3(.25, .2 + k * .2, 2.4, 0x7A7064, -18.62 - k * .25, (.2 + k * .2) / 2, 0));
+    { const d = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.4), dark); d.position.set(-19.39, 1.5, 0); d.rotation.y = Math.PI / 2; gt.add(d); }
+    // the way down: a floor slab with an iron ring at the east end, and a carved arrow pointing down on the end wall
+    { const sl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshStandardMaterial({ color: 0x6E665A, roughness: .9, map: slabT })); sl.rotation.x = -Math.PI / 2; sl.position.set(17.5, .012, 0); gt.add(sl);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(.16, .025, 6, 16), new THREE.MeshStandardMaterial({ color: 0x2A2622, metalness: .7, roughness: .5 })); ring.rotation.x = -Math.PI / 2; ring.position.set(17.5, .035, .45); gt.add(ring);
+      const ar = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.MeshStandardMaterial({ roughness: .9, map: T(128, 128, (c, W, H) => { c.fillStyle = '#7E7468'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(30,24,18,.75)'; c.fillRect(56, 18, 16, 60); c.beginPath(); c.moveTo(36, 74); c.lineTo(92, 74); c.lineTo(64, 110); c.fill(); }) })); ar.position.set(19.58, 2.1, 0); ar.rotation.y = -Math.PI / 2; gt.add(ar); }
+    for (let x = -12.5; x <= -3.5; x += 3) P.push(B3(.3, .3, 5.3, 0x6A6054, x, 3.3, 10.75)); for (let x = 4; x <= 12; x += 2.7) P.push(B3(.3, .3, 5.3, 0x6A6054, x, 3.3, -10.75));   // the rooms' ceiling beams
+    decor(P, gt);
+    TWR.rects.tun.push([7, 9, -12.1, -10.9], [-9.5, -6.5, 12.5, 13.4], [4, 5.2, -13.1, -11.7], [10.9, 12.1, -13, -11.8], [-12, -10.6, 11.2, 11.4], [-5.4, -4, 11.2, 11.4], [-19.0, -18.95, -.8, .8]);
+    TUN.lights = [];
+    [[-10, 0], [10, 0], [8, -9], [-8, 10]].forEach(([x, z], i) => { if (lowFx && i > 1) return; const l = new THREE.PointLight(0xFFB060, 1.1, 16, 2); l.position.set(x, 2.2, z); gt.add(l); TUN.lights.push([l, 1.1, i * 1.7]); });
+
+    // ---- the lower crypt (floor 'sew'): flooded down the middle, stone slab bridges, the portal hall at the west end
+    const SPB = [];
+    const gs = tunFloor('sew', tunStoneTex('wet'), wetM, 0x8A9284, [[-9, 19.6, -1.1, 1.1]]);
+    gs.children[0].material.map.repeat.set(10, 7);
+    [[-9, 0], [4, 19.6]].forEach(([a, b]) => tunBay(gs, wetVM, 'x', a, b, 0, 4)); tunBay(gs, wetVM, 'z', 4, 9, 2, 2);
+    for (let z = -12; z <= 12; z += 3) SPB.push(B3(10.3, .3, .3, 0x4E5248, -14.25, 3.3, z)); for (let x = -2; x <= 6; x += 2.5) SPB.push(B3(.3, .3, 4.3, 0x4E5248, x, 3.3, 11.25));   // beams in the portal hall and the side vault
+    const wt = T(128, 128, (c, W, H) => { c.fillStyle = '#1A2420'; c.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++) { c.strokeStyle = 'rgba(120,150,110,.25)'; c.beginPath(); const y = Math.random() * H; c.moveTo(0, y); c.bezierCurveTo(W * .3, y - 6, W * .6, y + 6, W, y); c.stroke(); } }); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(8, 1);
     const water = TUN.water = new THREE.Mesh(new THREE.PlaneGeometry(28.6, 2.2), new THREE.MeshStandardMaterial({ map: wt, roughness: .2, metalness: .3, color: 0x9AB09A })); water.rotation.x = -Math.PI / 2; water.position.set(5.3, -.25, 0); water.userData.noDecal = true; gs.add(water);
-    const SP = [B3(28.6, .3, .15, 0x4A3A30, 5.3, -.12, -1.15), B3(28.6, .3, .15, 0x4A3A30, 5.3, -.12, 1.15), B3(28.6, .1, 2.3, 0x0E120E, 5.3, -.4, 0)];
-    [-2, 12].forEach(x => SP.push(B3(1.2, .08, 2.6, 0x6A4E2E, x, .04, 0), B3(.06, .9, .06, 0x5A5E68, x - .55, .45, -1.2), B3(.06, .9, .06, 0x5A5E68, x - .55, .45, 1.2)));
-    for (let x = -8; x <= 18; x += 4) SP.push(B3(.5, 3.4, .5, 0x3A2A22, x, 1.7, -3.75), B3(.5, 3.4, .5, 0x3A2A22, x, 1.7, 3.75), B3(.5, .4, 8, 0x3A2A22, x, 3.2, 0));   // the brick ribs of the vault
+    const SP = SPB.concat([B3(28.6, .3, .15, 0x5A5E54, 5.3, -.12, -1.15), B3(28.6, .3, .15, 0x5A5E54, 5.3, -.12, 1.15), B3(28.6, .1, 2.3, 0x0E120E, 5.3, -.4, 0)]);
+    [-2, 12].forEach(x => SP.push(B3(1.3, .14, 2.7, 0x6E7266, x, .05, 0), B3(1.5, .5, .3, 0x5A5E54, x, -.2, -1.2), B3(1.5, .5, .3, 0x5A5E54, x, -.2, 1.2)));   // stone slab bridges on piers, no rails
+    for (let x = -8; x <= 18; x += 4) { [-1, 1].forEach(sd => { if (sd > 0 && x > -.4 && x < 4.4) return; SP.push(B3(.4, 1.4, .26, 0x5E6258, x, .7, sd * 3.9)); }); const rb = new THREE.TorusGeometry(1, .07, 6, 20, Math.PI); rb.scale(4, 2, 1); rb.rotateY(Math.PI / 2); SP.push([rb, 0x5E6258, x, 1.4, 0]); }
+    for (let x = -6; x <= 18; x += 4) [-1, 1].forEach(sd => { if (sd > 0 && x > -1 && x < 5) return; niches(SP, gs, x, sd * 4, sd, Math.abs(x * 5 + sd)); });
+    for (let x = -6; x <= 18; x += 8) sconce(SP, gs, x, -3.86, -1);
+    // the way back up: steps into the east wall
+    for (let k = 0; k < 4; k++) SP.push(B3(.22, .2 + k * .2, 1.8, 0x5E6258, 18.65 + k * .22, (.2 + k * .2) / 2, 2.5));
+    { const d = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), dark); d.position.set(19.59, 1.5, 2.5); d.rotation.y = -Math.PI / 2; gs.add(d); }
+    // the side vault: a sarcophagus, an urn, a fallen slab with the waterlogged notebook on it
+    sarc(gs, 4, 12.7, 0); SP.push(C3(.42, .9, 0x6A5E50, -1.5, .45, 12.6, 14, .28), C3(.3, .12, 0x5A4E42, -1.5, .96, 12.6, 14), B3(1.2, .4, .8, 0x6A6E62, 6.2, .2, 10.2, .3), B3(.3, .03, .22, 0xC8BC98, 6.15, .415, 10.2, .4));
+    candle(SP, gs, 3.3, .99, 12.5); candle(SP, gs, 4.7, .99, 12.9);
     decor(SP, gs);
-    // the water is solid, except where the two planks cross it (rects are inset by twrValid's .4 padding)
     TWR.rects.sew = TWR.rects.sew.filter(r => !(r[2] > -1.6 && r[3] < 1.6 && r[0] > -9.6)).concat([[-9, -2.6], [-1.4, 11.4], [12.6, 19.75]].map(([x0, x1]) => [x0 + .4, x1 - .4, -1.1 + .4, 1.1 - .4]));
-    for (let x = -6; x <= 18; x += 6) lamp(gs, x, 3.25, 3, 0xBFD8B0);
-    [[0, 3], [14, -3]].forEach(([x, z]) => { const l = new THREE.PointLight(0xA8C8A0, .7, 14, 2); l.position.set(x, 3, z); gs.add(l); });
-    decor([B3(.06, 3.2, .06, 0x8A8F99, 19.1, 1.6, 2.15), B3(.06, 3.2, .06, 0x8A8F99, 19.1, 1.6, 2.85), ...[0, 1, 2, 3, 4, 5, 6].map(k => B3(.06, .05, .7, 0x8A8F99, 19.1, .3 + k * .45, 2.5))], gs);
-    decor([B3(2.4, 1.4, 1, 0x4A4D55, 4, .7, 12.7), C3(.5, 1.2, 0x5A5E68, -1.5, .6, 12.6, 12), B3(1.2, .5, .8, 0x6A5A48, 6.2, .25, 10.2)], gs); TWR.rects.sew.push([2.8, 5.2, 12.2, 13.4], [-2, -1, 12.1, 13.1], [5.6, 6.8, 9.8, 10.6]);
-    sign(gs, 'OVERFLOW 2', 'IN HEAVY RAIN, LEAVE', 2, 2.2, 3.97, Math.PI, 2.6, '#1E3A5A', '#F2F4F7');
+    TWR.rects.sew.push([2.8, 5.2, 12.2, 13.4], [-2, -1, 12.1, 13.1], [5.6, 6.8, 9.8, 10.6], [19.05, 19.1, 2, 3]);
+    [[2, 2.6], [12, -2.6]].forEach(([x, z], i) => { const l = new THREE.PointLight(0xFFB060, .8, 14, 2); l.position.set(x, 2.2, z); gs.add(l); TUN.lights.push([l, .8, 3 + i]); });
+    const stone = new THREE.MeshStandardMaterial({ color: 0x141214, roughness: .9, metalness: .1 });
     // the chamber, and the portal in it
     const ch = new THREE.Group(); ch.position.set(-15.5, 0, 0); gs.add(ch); TUN.portal = ch;
-    const stone = new THREE.MeshStandardMaterial({ color: 0x141214, roughness: .9, metalness: .1 }), ring = new THREE.Mesh(new THREE.TorusGeometry(1.6, .32, 12, 40), stone); ring.position.y = 1.7; ring.rotation.y = Math.PI / 2; ch.add(ring);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.6, .32, 12, 40), stone); ring.position.y = 1.7; ring.rotation.y = Math.PI / 2; ch.add(ring);
     for (let k = 0; k < 12; k++) { const r = new THREE.Mesh(new THREE.BoxGeometry(.28, .5, .2), stone); const a = k / 12 * Math.PI * 2; r.position.set(0, 1.7 + Math.sin(a) * 1.95, Math.cos(a) * 1.95); r.rotation.x = -a; ch.add(r); }
     const pc = document.createElement('canvas'); pc.width = pc.height = 256; const pt = new THREE.CanvasTexture(pc); pt.encoding = THREE.sRGBEncoding; TUN.pc = pc; TUN.pt = pt;
     const disc = TUN.disc = new THREE.Mesh(new THREE.CircleGeometry(1.45, 40), new THREE.MeshBasicMaterial({ map: pt, transparent: true, side: THREE.DoubleSide })); disc.position.y = 1.7; disc.rotation.y = Math.PI / 2; ch.add(disc);
     decor([B3(1.4, .2, 4.4, 0x1A1618, 0, .1, 0), B3(.6, .3, .6, 0x1A1618, 0, .25, 2.4), B3(.6, .3, .6, 0x1A1618, 0, .25, -2.4)], ch); TWR.rects.sew.push([-16.2, -14.8, -2.3, 2.3]);
     const pl = TUN.pl = new THREE.PointLight(0xFF3A1A, 1.6, 18, 2); pl.position.set(-14, 1.8, 0); gs.add(pl);
     // old, strange things round it: chalk marks on the floor, a builder's plaque nobody can read
-    const chalk = new THREE.Mesh(new THREE.CircleGeometry(4.2, 48), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(512, 512, (c, W, H) => { c.clearRect(0, 0, W, H); c.strokeStyle = 'rgba(220,210,190,.35)'; c.lineWidth = 3; for (let r = 150; r < 250; r += 40) { c.beginPath(); c.arc(W / 2, H / 2, r, 0, 7); c.stroke(); } for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; c.save(); c.translate(W / 2 + Math.cos(a) * 200, H / 2 + Math.sin(a) * 200); c.rotate(a); c.fillStyle = 'rgba(220,210,190,.4)'; c.fillRect(-6, -10, 3 + (k % 3) * 3, 20); c.restore(); } }) })); chalk.rotation.x = -Math.PI / 2; chalk.position.set(-13, .02, 0); chalk.userData.noDecal = true; gs.add(chalk);
+    const chalk = new THREE.Mesh(new THREE.CircleGeometry(3.9, 48), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(512, 512, (c, W, H) => { c.clearRect(0, 0, W, H); c.strokeStyle = 'rgba(220,210,190,.35)'; c.lineWidth = 3; for (let r = 150; r < 250; r += 40) { c.beginPath(); c.arc(W / 2, H / 2, r, 0, 7); c.stroke(); } for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; c.save(); c.translate(W / 2 + Math.cos(a) * 200, H / 2 + Math.sin(a) * 200); c.rotate(a); c.fillStyle = 'rgba(220,210,190,.4)'; c.fillRect(-6, -10, 3 + (k % 3) * 3, 20); c.restore(); } }) })); chalk.rotation.x = -Math.PI / 2; chalk.position.set(-13, .02, 0); chalk.userData.noDecal = true; gs.add(chalk);
     const plq = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .7), new THREE.MeshStandardMaterial({ color: 0x8A7A5A, metalness: .7, roughness: .4, map: tex(256, 128, (c, W, H) => { c.fillStyle = '#9A8A6A'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(40,30,20,.7)'; for (let r = 0; r < 4; r++) for (let k = 0; k < 14; k++) if (Math.random() < .8) c.fillRect(14 + k * 16, 22 + r * 24, 8 + Math.random() * 6, 10); }) })); plq.position.set(-19.35, 1.8, -5); plq.rotation.y = Math.PI / 2; gs.add(plq);
     [gt, gs].forEach(g => g.traverse(o => { if (o.isMesh) o.userData.noPick = true; })); try { zRank(gt); zRank(gs); } catch (e) {}
   }
@@ -15792,17 +15869,19 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (TWR.sc && TWR.floors.b1 && !TUN.built) try { buildTunnels(); } catch (e) { console.error(e); TUN.built = true; }
     if (TWR.vaultDisc && TUN.open) { TWR.vaultDisc.rotation.y = -1.2; TWR.vaultDisc.position.set(.6, -.6, 2.2); }
     let act = null; const f = TWR.floor, here = inWorld && zone === 'twr' && !EV && !A;
+    // the sconces and candles flicker (still under reduced motion and Reduce effects)
+    if (here && (f === 'tun' || f === 'sew') && TUN.lights && !reduce && !lowFx) { const t = now / 1000; TUN.lights.forEach(([l, b, ph]) => { l.intensity = b * (.88 + Math.sin(t * 7.3 + ph) * .06 + Math.sin(t * 13.1 + ph * 2) * .05); }); TUN.fl.forEach((m, i) => { m.scale.y = .85 + Math.sin(t * 9 + i * 1.3) * .15; }); }
     if (here && f === 'sew' && TUN.pc) { const t = now / 1000; if (!TUN.pt0 || t - TUN.pt0 > (reduce ? .5 : .05)) { TUN.pt0 = t; tunPortalDraw(reduce ? t * .2 : t); } if (TUN.water) TUN.water.material.map.offset.x = reduce ? 0 : (t * .05) % 1; if (TUN.pl) TUN.pl.intensity = 1.4 + (reduce ? 0 : Math.sin(t * 2.1) * .3); }
     if (here) {
-      if (f === 'b1' && pos.x < -17 && Math.abs(pos.z) < 2.4) act = TUN.open ? ['Climb down to the service tunnel', () => tunGo('tun', [-17.6, 0], -Math.PI / 2, 'Service tunnel 3. Warm air, from somewhere further down.')] : ['Open the sublevel door', () => { TUN.open = true; tunSave(); tone(120, .8, 'sawtooth', .04, 60); say('The wheel turns, stiff with years of paint. The door swings in on a ladder and warm, damp air.', 3600); }];
+      if (f === 'b1' && pos.x < -17 && Math.abs(pos.z) < 2.4) act = TUN.open ? ['Climb down into the crypt', () => tunGo('tun', [-17.6, 0], -Math.PI / 2, 'A crypt, under the tower. Old stone, old candles, and warm air from somewhere further down.')] : ['Open the sublevel door', () => { TUN.open = true; tunSave(); tone(120, .8, 'sawtooth', .04, 60); say('The wheel turns, stiff with years of paint. The door swings in on a ladder and warm, damp air.', 3600); }];
       else if (f === 'tun') {
         if (pos.x < -17.6 && Math.abs(pos.z) < 1.6) act = ['Climb back up to the basement', () => tunGo('b1', [-16.6, 0], Math.PI / 2)];
-        else if (Math.hypot(pos.x - 17.5, pos.z) < 1.4) act = ['Lift the grate and climb down', () => { tunGo('sew', [18, 2.5], Math.PI / 2, 'The storm drain. Water, brick and a red glow somewhere at the far end.'); if (tunNote('sew', 'Under the tower: service tunnel 3 runs east from the basement’s sublevel door, and a grate at its end drops into the storm drain.')) setTimeout(() => secret('sewers'), 3800); }];
-        else if (Math.hypot(pos.x + 8, pos.z - 11.8) < 1.6 && !TUN.f.pump) act = ['Read the pump room log', () => { tunNote('pump', 'Pump room log, service tunnel 3: “Night readings up again. Drain 2 warm to the touch at 3 a.m. Inspector says it’s the pipes. It is not the pipes.”'); say('The last entries are all about the heat in the drain below. It’s in your phone’s Notes.', 3400); }];
-        else if (Math.hypot(pos.x - 8, pos.z + 9.6) < 1.5 && !TUN.f.store) act = ['Look through the collapsed store', () => { tunNote('store', 'In the collapsed store off service tunnel 3: a helmet, a torch with no batteries, and a chalk arrow on the wall pointing down.'); say('A helmet, a dead torch, and a chalk arrow on the wall. It points down.', 3200); }];
+        else if (Math.hypot(pos.x - 17.5, pos.z) < 1.4) act = ['Lift the slab and climb down', () => { tunGo('sew', [18, 2.5], Math.PI / 2, 'The lower crypt is flooded. Water, stone, and a red glow somewhere at the far end.'); if (tunNote('sew', 'Under the tower: an old crypt runs east from the basement’s sublevel door, and a slab at its end lifts onto steps down to a flooded lower crypt.')) setTimeout(() => secret('sewers'), 3800); }];
+        else if (Math.hypot(pos.x + 8, pos.z - 11.8) < 1.6 && !TUN.f.pump) act = ['Read the caretaker’s log', () => { tunNote('pump', 'The caretaker’s log, in the crypt under the tower: “Warm again at 3 a.m. The lower crypt is warm to the touch. The surveyor says it’s the drains. It is not the drains.”'); say('The last entries are all about the heat in the crypt below. It’s in your phone’s Notes.', 3400); }];
+        else if (Math.hypot(pos.x - 8, pos.z + 9.6) < 1.5 && !TUN.f.store) act = ['Look through the collapsed vault', () => { tunNote('store', 'In the collapsed vault off the crypt: a helmet, a torch with no batteries, and a chalk arrow on the wall pointing down.'); say('A helmet, a dead torch, and a chalk arrow on the wall. It points down.', 3200); }];
       } else if (f === 'sew') {
-        if (pos.x > 17.6 && pos.z > 1.4 && pos.z < 3.6) act = ['Climb back up to the tunnel', () => tunGo('tun', [16, 0], -Math.PI / 2)];
-        else if (Math.hypot(pos.x - 6.2, pos.z - 10.2) < 1.5 && !TUN.f.over) act = ['Read the waterlogged notebook', () => { tunNote('over', 'A notebook in Overflow 2, most of it washed out: “…the ring was here before the drain was. They built the drain round it. Whoever made it wrote the instructions on the plaque, and nobody can read them…”'); say('Most of it has washed away. What’s left is about the ring in the far chamber. It’s in your Notes.', 3600); }];
+        if (pos.x > 17.6 && pos.z > 1.4 && pos.z < 3.6) act = ['Climb back up to the crypt', () => tunGo('tun', [16, 0], -Math.PI / 2)];
+        else if (Math.hypot(pos.x - 6.2, pos.z - 10.2) < 1.5 && !TUN.f.over) act = ['Read the waterlogged notebook', () => { tunNote('over', 'A notebook in the lower crypt’s side vault, most of it washed out: “…the ring was here before the crypt was. They built the crypt round it. Whoever made it wrote the instructions on the plaque, and nobody can read them…”'); say('Most of it has washed away. What’s left is about the ring in the far chamber. It’s in your Notes.', 3600); }];
         else if (pos.x < -18.4 && Math.abs(pos.z + 5) < 1.2) act = ['Read the plaque', () => say('Raised marks in rows, like writing, but no language you know. Someone has scratched one word underneath in English: “ONE WAY.”', 4200)];
         else if (Math.hypot(pos.x + 14.4, pos.z) < 2.2) act = [HU.s.done ? 'Step through the portal (it’s safe now)' : 'Step through the portal', () => { try { hellEnter(); } catch (e) { console.error(e); } }];
       }
@@ -16232,7 +16311,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     huHud.hidden = huBtn.hidden = huBlkBtn.hidden = true; HU.near = null; huCoverClear(); BL.off.y = 0; BL.mapG.position.y = 0; BL.lvl = null; camera.layers.set(0); if (BL.sc) { BL.sc.fog.near = 35; BL.sc.fog.far = 170; } try { BLC.sky.visible = true; } catch (e) {}
     try { povBtn.textContent = tpv ? '1st person' : '3rd person'; } catch (e) {} HU.s.carry = HU.carry; huSave(); }
   function huLeave(msg){ if (!HU.on || HU.busy || HU.die) return; HU.busy = true; HU.lock = 3;
-    fade(() => { huOff(); HU.busy = false; enterTwr('sew', [-11.5, 0], -Math.PI / 2); setTimeout(() => say(msg || 'You’re standing in the storm drain again, just short of the light, as if you never stepped through. He’s still beside you. Whatever was started down there is waiting.', 5600), 1400); }, '#200404'); }
+    fade(() => { huOff(); HU.busy = false; enterTwr('sew', [-11.5, 0], -Math.PI / 2); setTimeout(() => say(msg || 'You’re standing in the lower crypt again, just short of the light, as if you never stepped through. He’s still beside you. Whatever was started down there is waiting.', 5600), 1400); }, '#200404'); }
   // ---------- what he does ----------
   function huForgeLook(){ if (!HU.forge) return; const off = HU.s.f.filter(Boolean).length; HU.forge.forEach((F, i) => { const o = HU.s.f[i]; F.mouth.material.color.setHex(o ? 0x1A0806 : 0xFF7A2A); F.pl.intensity = o || lowFx ? 0 : 1.6; F.arm.rotation.x = o ? .7 : -.7; });
     HU.winM.emissiveIntensity = [1.1, .7, .35, .06][off]; const L = LVL.hell; if (HU.seal) HU.seal.visible = off < 3; if (L && off >= 3) for (let k = L.solid.length - 1; k >= 0; k--) if (L.solid[k].seal) L.solid.splice(k, 1); HU.dim = off; }
@@ -16256,8 +16335,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function huFinish(){ if (HU.cine) return; const [hx, hz] = huHere(); HU.cine = { k: 'end', t: 0, d: 9.5, a: [hx, hz] }; HU.lock = 12; tone(130, 3, 'sine', .05, 260); const [trait, line] = huTrait();
     setTimeout(() => huTalk(line, 6000), 2200); setTimeout(() => showCard('What he picked up from you', trait[0].toUpperCase() + trait.slice(1), 'He always brings you back. How he talks on the way is up to you.', 5600), 3400);
     setTimeout(() => fade(() => { const woke = huSay('woke', 0); HU.s.done++; HU.s.cp = null; HU.s.f = [false, false, false]; HU.s.br = []; HU.s.cl = []; HU.s.band = []; HU.s.rv = []; HU.s.g = false; HU.s.carry = false; HU.carry = false; huSave(); huOff(); HU.built = false; huDispose();
-      try { PHX.notes = PHX.notes || []; PHX.notes.push({ t: `Hell Unleashed: the portal under the tower killed me on the way through. Rayan’s character crossed the whole place alone, shut three forges and carried me through the builders’ gate. I woke up in the storm drain. He says he picked up ${trait} from me.`, ts: Date.now() }); PHX.notes = PHX.notes.slice(-30); phxSave(); } catch (e) {}
-      enterTwr('sew', [-11.5, 0], -Math.PI / 2); setTimeout(() => { say('You wake on the wet brick of the storm drain, coughing. The ring behind you has gone quiet, its light slow and steady. Rayan’s character is sitting beside you.', 5600); secret('hellgate'); }, 1500);
+      try { PHX.notes = PHX.notes || []; PHX.notes.push({ t: `Hell Unleashed: the portal under the tower killed me on the way through. Rayan’s character crossed the whole place alone, shut three forges and carried me through the builders’ gate. I woke up in the crypt under the tower. He says he picked up ${trait} from me.`, ts: Date.now() }); PHX.notes = PHX.notes.slice(-30); phxSave(); } catch (e) {}
+      enterTwr('sew', [-11.5, 0], -Math.PI / 2); setTimeout(() => { say('You wake on the wet stone of the lower crypt, coughing. The ring behind you has gone quiet, its light slow and steady. Rayan’s character is sitting beside you.', 5600); secret('hellgate'); }, 1500);
       setTimeout(() => { try { if (rufWhere() && RUF.m && RUF.m.root.parent) rufSay(woke, 5200); else huTalk(woke, 4200); } catch (e) { huTalk(woke, 4200); } }, 7400); }, '#FFFFFF'), 8200); }
   function huDispose(){ try { if (HU.g) { BL.mapG.remove(HU.g); disposeDeep(HU.g); } [HU.sky, HU.emb, HU.hero && HU.hero.root, HU.fp && HU.fp.g, HU.body && HU.body.g].forEach(o => { if (o) { BL.sc.remove(o); disposeDeep(o); } }); } catch (e) {}
     Object.assign(HU, { g: null, reg: {}, hero: null, fp: null, body: null, wd: [], tiles: [], cover: [], shades: {}, sky: null, emb: null, forge: null, hg: null, beam: null }); LVL.hell = null; }
