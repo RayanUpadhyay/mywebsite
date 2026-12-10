@@ -2846,7 +2846,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   const rufIntro = () => rufLine('hello') || 'Hi! Welcome to Rayan’s site. I’ll show you around';
   // what it says when you click something in the room (by section or egg): a pool for each, picked by rufPickFrom (no repeats until the pool's used up)
   const RUF_GUIDE = {
-    about: ['That’s Rayan. My skin was made from that face', 'The portrait. That’s Rayan, Grade 12, IB Diploma', 'His About. The short version of who he is', 'Rayan, in a yellow frame. I’m the blockier copy'],
+    about: ['That’s Rayan. My skin was made from that face', 'The portrait. That’s Rayan, Grade 12, IB Diploma', 'His About. The short version of who he is', 'Rayan, in a wooden frame. I’m the blockier copy'],
     research: ['Two published papers. The emotions one is the newest', 'Research: synthetic credit data first, then emotions in a language model', 'Both papers live here. He wrote the second with Sankar Balasubramanian', 'Two papers, two journals. I’ve read the titles. Several times'],
     projects: ['AgriBridge and Mandalink. He built both', 'The projects. A farming app and a Chinese-learning app', 'Everything he’s built, in one place. Mandalink’s on Android too', 'AgriBridge for farmers, Mandalink for learning Chinese. Both his'],
     music: ['The record corner. Put one on and watch me dance', 'His records. Pick one and I’ll show you my moves', 'Music! The turntable actually spins', 'The music corner. I have a dance for most of these'],
@@ -2876,6 +2876,21 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     scratch: ['Careful with that record', 'Scratch it! Gently', 'The record on the platter. Go on, scratch it', 'Wicka-wicka. Sorry'],
     portal: ['The moon gate. I always bow to it', 'The moon gate. A bow, always', 'The courtyard’s moon gate. I bow', 'The moon gate. Polite thing is to bow'],
     rufbuild: ['My build corner. Click and I’ll put a block there', 'The build corner! Click the mat and we take turns', 'Blocks go there. You place one, I place one', 'My corner. Click the grid and we build'] };
+  // a second line after the guide line, the first time this visit it shows you each of these (rufConvo); every line repeats something the site already says
+  const RUF_TALK = {
+    about: ['Everything in this room opens part of his work. The rings show what you can click', 'There’s a short tour too. The Tour button flies you round'],
+    research: ['The first one asks whether synthetic credit data stays fair', 'Click either board on the wall and the papers open beside you'],
+    whiteboard: ['It came out in April 2026. The board opens it', 'The second paper hangs right next to it'],
+    paper2board: ['He wrote it with Sankar Balasubramanian, at the Indian Institute of Science', 'The code and data are linked on its card'],
+    projects: ['The Android app for Mandalink is in there too', 'Each one has its own page with the full story'],
+    map: ['It was tested in Karnataka first', 'The phone on the shelf beside it shows how the app looks'],
+    music: ['The six records on the wall are from his own shelf', 'Pick a sleeve from the crate and his review opens'],
+    contact: ['Write a letter and only Rayan reads it. Nothing gets posted', 'His email and LinkedIn are in there too'],
+    highlights: ['Both published papers are in that list too', 'Gold CREST is one of them'],
+    screen: ['Type help in the terminal for the commands', 'Every app on that desktop opens part of the site'],
+    swim: ['Team since Grade 3. Longer than I’ve existed', 'I can swim too. In the city, in the pool'],
+    shelf: ['Click my little figure there and I go and sit on it', 'Click it again and I come back out']
+  };
   // how it reacts once it's there (an activity, below); anything not listed points
   const RUF_REACT = { map: 'excited', portal: 'bow', swim: 'try', highlights: 'cheer', about: 'wave', contact: 'wave', wardrobe: 'think', builder: 'build', crate: 'excited', alexa: 'excited', speakers: 'excited', vaultbook: 'think', paper2board: 'paper' };
   // hidden extras in the bedroom it can nudge you towards: [secret, egg it walks to, line]
@@ -3014,7 +3029,18 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     fx.rotation.x = -Math.PI / 2; fx.userData.noPick = true; RUF.fx = fx;
   })();
   // its speech bubble: kept over its head by rufStep, below the side panel
-  function rufSay(t, ms = 3400){ rufBub.textContent = t; RUF.bubT = ms / 1000; rufBub.classList.add('on'); }
+  function rufSay(t, ms = 3400){ rufBub.textContent = t; RUF.bubT = ms / 1000; rufBub.classList.add('on'); RUF.sayN = (RUF.sayN || 0) + 1; }
+  // a short conversation in person: the lines one after another in its bubble; anything else it says in between ends it
+  const rufCvMs = t => Math.min(6500, 2200 + t.length * 45);
+  function rufConvo(lines){
+    lines = (lines || []).filter(Boolean); if (!lines.length) return; const id = RUF.cvId = (RUF.cvId || 0) + 1; let i = 0;
+    const next = () => { if (RUF.cvId !== id || !RUF.on || RUF.away) return; const t = lines[i++]; rufSay(t, rufCvMs(t)); const n = RUF.sayN;
+      if (i < lines.length) setTimeout(() => { if (RUF.sayN === n) next(); }, rufCvMs(t) + 300); };
+    next();
+  }
+  const rufCvLine = k => (rufLine(k) || '').split(' | ');
+  // a follow-up to a guide line, the first time this visit for each thing
+  const rufTalk = (key, line) => { const T = RUF_TALK[key]; RUF.talked = RUF.talked || {}; if (!T || RUF.talked[key]) return rufConvo([line]); RUF.talked[key] = 1; rufConvo([line, rufPickFrom('t:' + key, T)]); };
   // ---------- its lines: pools, picked without repeats ----------
   // Every situation has a pool of lines. rufPickFrom never repeats one until the rest of its pool has been said this visit
   // (RUFP_USED, kept in memory only). An entry is a string, or a function (c, a) => string that returns '' when it doesn't fit:
@@ -3106,6 +3132,22 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     lead: ['This way. I’ll lead', 'Follow me. I know the way to the pin', 'The pin’s this way', 'I’ll walk ahead. Come on'],
     oddCurio: ['Something odd over here. Come and see', 'Over here! This looks strange', 'Come and look at this', 'Something left over from the meteor night? Over here'],
     curio: [(c, a) => `A curiosity! That’s ${a.n} of ${a.of}. This is my favourite part`, (c, a) => `Another one! ${a.n} of ${a.of}`, (c, a) => `${a.n} of ${a.of}. I love these`, (c, a) => `Found one. ${a.of - a.n} left`],
+    // short conversations it starts in person; ' | ' splits the lines (rufConvo says them one after another)
+    cvStop: ['Oh, hi. You stopped | Need anything? Help, in the menu, shows what everything in here opens',
+      'Taking a break? | Me too. Standing about is hard work | Kidding. I’m blocks. I never get tired',
+      'You know what I like about this room? | Everything in it opens something Rayan made',
+      c => c.prog ? `You’ve found ${c.prog} secret${c.prog === 1 ? '' : 's'} so far | There are more. I’m not saying where` : 'There are secrets hidden round the site | Click things that look a bit odd. That’s my only hint',
+      'The laptop on the desk runs RayanOS | It has a terminal. Type help in it',
+      c => c.late ? 'It’s late on your clock | I don’t sleep. I just sit very still on the beanbag' : '',
+      'The door goes out to floor 7 | And past the lift, the whole city. I’ll come with you'],
+    cvStopCity: ['Big city, right? | The phone’s map pins anywhere. One pin at a time, so you’re never lost',
+      'Go home is at the top, whenever you want the room back | I’ll come too. Obviously',
+      'Hear that? | That’s the traffic. This city is never quiet',
+      c => c.night ? 'It’s night out here | The windows light up. I like it best like this' : 'Nice day for a walk | Your pet would agree, if you have one',
+      c => c.tier >= 1 ? 'People are looking at us | That’s your record, not my face. Probably' : 'Everyone says hello out here | Say hello back. It’s nice',
+      'Style changes your look | Your phone and the menu both have it'],
+    foundMore: ['I’ve been here the whole time and never found that one', c => `That makes ${c.prog}. Keep going`, 'The Trophies tab in the menu keeps the list', 'Rayan hid that one well. You found it anyway'],
+    curioMore: ['The phone’s Explore app writes each one down', 'It’s in your Notes too, if you want to read it again', 'The city’s full of these. Keep your eyes open'],
     curioAll: ['That’s all of them! Every single one', 'All of them! Every curiosity in the city', 'Every one. We did it', 'That’s the lot. All found'],
     found: [(c, a) => `You found one! ${a.t}`, (c, a) => `A secret! ${a.t}`, (c, a) => `Ooh. ${a.t}. Nice`, (c, a) => `There it is. ${a.t}`],
     fit: ['Nice fit', 'Looking good', 'Ooh, new look', 'That suits you', 'Very smart'],
@@ -3145,7 +3187,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     map: () => 'Map: tap a place to pin it. One pin at a time, and that’s the beacon you’ll see',
     explore: () => 'Explore: the city’s curiosities and side quests, with what you’ve found',
     notes: () => 'Notes: anything you find gets written down here',
-    season: () => { let on = false; try { on = seasonsOn(); } catch (e) {} return on ? 'The Season tab is the story’s home: what’s open now and your progress. A new Part unlocks each week, and it’s all saved, so stop whenever you like' : 'There’s an optional story mode called seasons: a new four-week story every month. It’s off unless you switch it on in Settings or the phone’s Season app'; },
+    season: () => { let on = false; try { on = seasonsOn(); } catch (e) {} return on ? `The Season tab is the story’s home: what’s open now and your progress. A new Part unlocks each week, and it’s all saved, so stop whenever you like. ${seasonWarn()}; Settings turns them off` : `There’s an optional story mode called seasons: a new four-week story every month. It’s off unless you switch it on in Settings or the phone’s Season app. ${seasonWarn()}`; },
     city: () => 'This is the city beyond Rayan’s door. Walk anywhere. I’ll come with you',
     gohome: () => 'Go home, at the top, takes you back to Rayan’s room. Or to your own place, once you have one',
     style: () => 'Style is your look: clothes, skins you’ve earned, and your pet. The dot on the button shows what you’re wearing',
@@ -3178,6 +3220,9 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     let ph = false; try { ph = phOpen(); } catch (e) {} const near = !ph && rufNear(), busy = RUF.bubT > .3 && rufBub.classList.contains('on');
     if (near && busy && !RUF_TQ.w) { RUF_TQ.w = now + 8000; return; } // beside you but mid-sentence: wait for it to finish (up to 8 s)
     if (near && busy && now < RUF_TQ.w) return; RUF_TQ.w = 0;
+    // it's out with you but not beside you on screen: wait up to 30 s for it to come close before falling back to a text
+    const tog = !ph && RUF.on && RUF.place && !RUF.away;
+    if (!near && tog) { if (!RUF_TQ.a) RUF_TQ.a = now + 30000; if (now < RUF_TQ.a) return; } RUF_TQ.a = 0;
     const k = RUF_TQ.shift(); let t = ''; try { t = RUF_TELL[k](); } catch (e) {} if (!t) return; rufTold(k); rufTqT = now + 6000;
     if (near && !busy) rufSay(t, Math.min(7000, 2600 + t.length * 45)); else try { phMsg('blk', t + '.'); } catch (e) {}
   }
@@ -3226,7 +3271,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (key === 'rufbuild') return rufBuild(p.pt);
     const line = rufPickFrom('g:' + key, RUF_GUIDE[key]); if (!line || !p.o) return;
     RUF.sit = 0; RUF.dance = 0; RUF.err = null; RUF.act = null; RUF.react = RUF_REACT[key] || 'point';
-    if (reduce) return rufSay(line);
+    RUF.gkey = key; if (reduce) return rufTalk(key, line);
     // the moon gate is out in the hidden courtyard: it bows from where it is
     if (key === 'portal') { rufSay(line, 3000); rufAct('bow', 2.2, [10.6, -6.2]); RUF.mode = 'follow'; return; }
     const sp = rufSpot(p.o); if (!sp) return;
@@ -3251,7 +3296,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // a secret was found: a hop and a cheer, or a text if you're somewhere it isn't
   function rufFound(k){
     const t = SECRETS[k] ? SECRETS[k][0] : 'a secret'; rufMem(t);
-    if (RUF.on && RUF.m && RUF.place && !RUF.away) { if (!reduce) { RUF.hop = 1.2; rufAct('cheer', 1.6); } RUF.sit = 0; setTimeout(() => rufSay(rufLine('found', { t }), 3600), 400); }
+    if (RUF.on && RUF.m && RUF.place && !RUF.away) { if (!reduce) { RUF.hop = 1.2; rufAct('cheer', 1.6); } RUF.sit = 0; setTimeout(() => rufConvo([rufLine('found', { t }), rufLine('foundMore')]), 400); }
     else blkSecret(t);
   }
   // you changed your outfit or season skin: it holds up a "nice fit" sign (its own skin stays the same)
@@ -3482,7 +3527,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   }
   // ---------- moods: excited when you find one of the city's curiosities ----------
   function rufCurio(n, of){ const R = RUF; if (!R.on || !R.m || R.away || !R.place) return; if (!reduce) { R.hop = 1.2; rufAct('excited', 2.4); } R.err = null;
-    setTimeout(() => rufSay(n >= of ? rufLine('curioAll') : rufLine('curio', { n, of }), 3200), 500); }
+    setTimeout(() => rufConvo([n >= of ? rufLine('curioAll') : rufLine('curio', { n, of }), rufLine('curioMore')]), 500); }
   // ---------- records: each album gets its own dance (by its place in the crate), and it holds up the sleeve of the review that's open ----------
   const RUF_DANCE = [null, 'dsway', 'drobot', 'dhead', 'dclap'];
   function rufSleeve(r){
@@ -3500,6 +3545,13 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     return { goal: g };
   }
   const rufReviewOpen = () => { try { return panel.classList.contains('on') && !!panelBody.querySelector('.rvplay'); } catch (e) { return false; } };
+  // you stopped near it, with it on screen: now and then it starts a short conversation (at most four a visit, a while apart)
+  function rufChatTick(R, now, d, room, playing){
+    if (R.still < 4 || R.still > 12 || d > 3.2 || R.bubT > 0 || (R.cvN || 0) >= 4 || now < (R.cvNext || 0)) return;
+    if (!R.cvNext) { R.cvNext = now + 25000; return; } // not straight after it comes out and says hello
+    try { if (playing || photoOn || DRV.on || EV || R.hs || R.mode !== 'follow' || R.err || (room && rufTour()) || phOpen() || !rufNear()) return; } catch (e) { return; }
+    R.cvN = (R.cvN || 0) + 1; R.cvNext = now + 100000; rufConvo(rufCvLine(room ? 'cvStop' : 'cvStopCity'));
+  }
   function rufStep(dt, now){
     const R = RUF, m = R.m;
     try { found.size; entered; PHX.fl; tourI; pet; JAIL; KIT; EXP; HRM; PED; } catch (e) { return; } // the frame loop can start before the rest of the room script has run
@@ -3529,6 +3581,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     const moved = R.lastP ? Math.hypot(pos.x - R.lastP[0], pos.z - R.lastP[1]) : 0; R.lastP = [pos.x, pos.z];
     if (moved > .004 || !R.lastMove) R.lastMove = now; R.still = (now - R.lastMove) / 1000; // on the real clock
     const playing = room && rufPlay();
+    rufChatTick(R, now, dYou, room, playing);
     let face = toYou, goal = null, speed = 1.3, act = null, seat = null, y = gy, keepSit = false, hs = null, hall = null;
     if (R.hold > 0) R.hold -= dt; if (R.thr > 0) R.thr -= dt;
     if (R.act) { R.act.t += dt; if (R.act.t > R.act.d) R.act = null; }
@@ -3554,7 +3607,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
         else if (R.mode === 'guide' || R.mode === 'hint' || R.mode === 'go') {
           goal = R.tgt; speed = 1.9;
           if (Math.hypot(R.tgt[0] - R.x, R.tgt[1] - R.z) < .06) { const was = R.mode; R.mode = 'show'; R.hold = was === 'go' ? 2.4 : 4; face = Math.atan2(R.face[0] - R.x, R.face[1] - R.z); goal = null;
-            if (was !== 'go') { rufSay(R.line, 4000); const rk = was === 'hint' ? 'point' : R.react || 'point'; rufAct(rk, rk === 'paper' ? 5.5 : 3.4, rk === 'paper' ? null : R.face); } }
+            if (was !== 'go') { if (was === 'guide') rufTalk(R.gkey, R.line); else rufSay(R.line, 4000); const rk = was === 'hint' ? 'point' : R.react || 'point'; rufAct(rk, rk === 'paper' ? 5.5 : 3.4, rk === 'paper' ? null : R.face); } }
         } else if (R.mode === 'show') { face = R.hold > 1.5 ? Math.atan2(R.face[0] - R.x, R.face[1] - R.z) : toYou; if (R.hold <= 0) R.mode = 'follow'; }
         else if (rufRos()) { goal = RUF_ERR.desk[0]; speed = 2; if (Math.hypot(goal[0] - R.x, goal[1] - R.z) < .08) { goal = null; act = 'type'; face = Math.PI; } }
         else if (rufFlip()) { const o = rufEgg('reviews'), sp = o && rufSpot(o); if (sp) { goal = [sp[0], sp[1]]; speed = 2; face = Math.atan2(sp[2] - R.x, sp[3] - R.z); if (Math.hypot(sp[0] - R.x, sp[1] - R.z) < .08) { goal = null; act = 'flip'; } } }
@@ -8895,11 +8948,11 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
           <li><b>The hallway</b><span>The bedroom is a flat on floor 7 of a tower. The lift, or the end of the hallway, takes you out onto that floor; the lift runs from the basement up to 7, the top floor, and the roof right above it (the gym is on 2, flat 4B on 4). The ladder climbs to the roof</span></li>
           <li><b>${esc(blkNm())}</b><span>A friendly greeter built from his photo. It follows you round the room and out into the city, tells you about whatever you click, has errands of its own, guides the tour, builds on the mat in the corner by the whiteboard, and texts you. The little figure on the shelf calls it out or sends it back. Style has other skins for it. Its personality follows your actions: how you behave in the city shapes how it talks and acts</span></li></ul>
         <h4>Short on time?</h4><p>The <b>dock</b> along the bottom jumps straight to each section. <b>Simple version</b> (top right) is the same content as an ordinary web page, with his résumé.</p>
-        <h4>Beyond the bedroom door</h4><p>Walk out of the room and you’re in a game version of Bangalore that Rayan built alongside the site. ${si ? `It runs in seasons, a new four-week story every month, and right now it’s Season ${si.n}, ${esc(si.name)}.` : 'It can also run in seasons, a new four-week story every month; they’re off until you turn them on (Settings, or the phone’s Season app).'} Take your phone from the desk before you go: it tells you what to do next${fine ? ' (M opens it)' : ''}, and the city has jobs, shops, homes to buy and things to find. None of it is needed to see his work; it’s there if you feel like playing.</p>
-        <h4>Good to know</h4><p>Your progress is saved in this browser only. If you ever get lost, <b>Go home</b> (top right) brings you back to the room, and <b>Reduce effects</b> in Settings helps on slower phones and laptops.</p></div>`
+        <h4>Beyond the bedroom door</h4><p>Walk out of the room and you’re in a game version of Bangalore that Rayan built alongside the site. ${si ? `It runs in seasons, a new four-week story every month, and right now it’s Season ${si.n}, ${esc(si.name)}. ${seasonWarn()}; you can turn them off in Settings.` : `It can also run in seasons, a new four-week story every month; they’re off unless you switch them on (Settings, or the phone’s Season app). ${seasonWarn()}.`} Take your phone from the desk before you go: it tells you what to do next${fine ? ' (M opens it)' : ''}, and the city has jobs, shops, homes to buy and things to find. None of it is needed to see his work; it’s there if you feel like playing.</p>
+        <h4>Good to know</h4><p>Your progress is saved in this browser only. If you ever get lost, <b>Go home</b> (top right) brings you back to the room, and <b>Reduce effects</b> in Settings helps on slower phones and laptops.</p><p><button class="btn" type="button" data-pa="oguide">Show the guide for outside the room</button></p></div>`
       + `<h3>Controls</h3><p class="psub">${fine ? 'Keyboard and mouse.' : 'On a touch screen.'} ${fine ? 'Press H any time to come back here.' : 'Menu, then Help, brings you back here.'}</p>${(fine ? [['W A S D', 'Walk (arrow keys work too)'], ['Drag', 'Look around (click to lock the mouse)'], ['Shift', 'Run · nitro in a fast car'], ['Space', 'Jump'], ['C', 'Crouch · dive under water'], ['E', 'Talk, use a counter, get in a car, climb a ladder'], ['G', 'Pet your pet when it’s close (or click it; from further away it comes over)'], ['Click', 'Use whatever you point at: doors, dots, the laptop'], ['F', 'Punch · the season’s tool'], ['Click / right-click', 'In a fight: attack · block'], ['Q · R', 'Swap gun and melee · reload'], ['Tab', 'Weapon wheel: hold, point at a weapon, let go'], ['0–9 · mouse wheel', 'Pick a weapon from your bar (0 puts it away)'], ['V', 'First or third person · chase camera when driving'], ['M', 'Phone'], ['N', 'Scanner (Season 1)'], ['B', 'Pay bail, in a cell'], ['H', 'This help: the controls and a guide'], ['Esc', 'Menu, or close what’s open']]
           : [['Left stick', 'Walk'], ['Drag', 'Look around'], ['Tap', 'Use whatever you tap: doors, dots, the laptop'], ['Buttons', 'Jump, Phone, Style and the menu stay on screen; Punch, Fire, Swing, Scan, Nitro and Pet appear when they’re useful'], ['Tap your pet', 'Pet it (from further away it comes over first)'], ['⚔', 'Weapon wheel: tap a weapon, or Hands to put it away'], ['Two fingers', 'Never needed: everything has a button']]).map(([k, t]) => `<div class="pctl"><kbd>${k}</kbd><span>${t}</span></div>`).join('')}`;
-    else body = pRow('Seasons', seasonsOn() ? 'On: a new four-week story every month changes the city, the room and the site. Turning them off puts everything back (the page reloads); your progress is kept.' : 'Off. Turn them on for a new four-week story every month. Until you do, nothing about the site changes.', 'seasons', seasonsOn() ? 'On' : 'Off')
+    else body = pRow('Seasons', seasonsOn() ? `On: a new four-week story every month. ${seasonWarn()}. Turning them off puts everything back (the page reloads); your progress is kept.` : `Off unless you switch them on: a new four-week story every month. ${seasonWarn()}.`, 'seasons', seasonsOn() ? 'On' : 'Off')
       + pRow('Reduce effects', 'No dust or screen shake, no shadows, lower resolution. For slower laptops and phones.', 'fx', lowFx ? 'On' : 'Off')
       + ambRow()
       + pRow('Fancy city graphics', 'Bloom, colour grading, haze and sun shadows in Bangalore. Prettier, much heavier.', 'fancy', fancyFx ? 'On' : 'Off')
@@ -8916,6 +8969,47 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   function closePause(){ pauseEl.classList.remove('on'); }
   // H (or ?) opens the menu straight on the Help tab: the controls and a guide to the site
   function openHelp(){ try { rufTold('help'); } catch (e) {} openPause(); pTab = 'help'; renderPause(); const b = pauseBox.querySelector('.pbody'); if (b) b.scrollTop = 0; try { localStorage.setItem('ru-helpseen', '1'); } catch (e) {} }
+  // the guide for outside: the first time you step out of the room (onto floor 7 or into the city) a short step-through card,
+  // shown once (ru-outguide), reopened from Help. Same content on phones; the controls follow `fine` like Help's Controls.
+  const OG_STEPS = () => {
+    let son = false, ph = true; try { son = seasonsOn(); } catch (e) {} try { ph = PHONE.got; } catch (e) {}
+    return [
+      ['Moving about', fine ? '<b>W A S D</b> to walk, <b>drag</b> to look (click to lock the mouse), <b>Shift</b> to run, <b>Space</b> to jump, <b>C</b> to crouch, <b>E</b> to talk or use things, <b>V</b> for first or third person, <b>Tab</b> for the weapon wheel.'
+        : 'The <b>left stick</b> walks, <b>drag</b> to look, and <b>tap</b> things to use them. Jump, Phone, Style and the menu stay on screen; other buttons appear when they’re useful.'],
+      ['Your phone', (ph ? `Open it with ${fine ? '<b>M</b> or ' : ''}the <b>Phone</b> button.` : 'It’s on the desk in Rayan’s room: pick it up before you go far.') + ' Messages (people text you, and you can text back), Flock, the Map, the Bank, Homes, Explore and Notes.'],
+      ['The menu and Settings', `${fine ? '<b>Esc</b> or ' : ''}the <b>Menu</b> button opens it. Help comes first. Settings has <b>Reduce effects</b> for slower devices, <b>Fancy city graphics</b>, <b>Room sound</b>, and saving: export to a file, import one, or reset everything.`],
+      ['Style', 'The <b>Style</b> button, under Phone, changes your clothes, the skins you’ve earned and your pet.'],
+      ['Go home', '<b>Go home</b>, at the top right, takes you back to Rayan’s room from anywhere. Once you own a place, it takes you there.'],
+      ['The map and pins', 'In the phone’s <b>Map</b>, tap a place to pin it. One pin at a time, and that’s the beacon you’ll see in the city.'],
+      ['Seasons', `${son ? 'Seasons are on: a new four-week story every month, in the phone’s Season app.' : 'Seasons are optional: a new four-week story every month. They’re off unless you switch them on, in Settings or the phone’s Season app.'} ${seasonWarn()}.${son ? ' Settings turns them off again.' : ''}`]
+    ];
+  };
+  { const st = document.createElement('style'); st.textContent = '.oguide{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:16px;background:rgba(8,10,16,.5)}.og-in{position:relative;width:min(440px,100%);box-sizing:border-box;background:#16181D;color:#F4F5F7;border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:20px 20px 16px;box-shadow:0 24px 60px rgba(0,0,0,.45);font:15px/1.55 system-ui,sans-serif}.og-k{margin:0 0 4px;font:700 12px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#FFC93C}.og-in h2{margin:0 0 8px;font-size:21px;padding-right:36px}.og-in p{margin:0}.og-in .og-b{min-height:5.4em}.og-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:transparent;color:#F4F5F7;font-size:16px;cursor:pointer}.og-f{display:flex;align-items:center;gap:10px;margin-top:16px}.og-d{display:flex;gap:6px;flex:1}.og-d i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25)}.og-d i.on{background:#FFC93C}.og-f button{font:700 14.5px system-ui,sans-serif;padding:9px 16px;border-radius:999px;cursor:pointer;border:1px solid rgba(255,255,255,.25);background:transparent;color:#F4F5F7}.og-f .og-n{background:#FFC93C;color:#16181D;border-color:#FFC93C}.og-f button:disabled{opacity:.35;cursor:default}.oguide button:focus-visible{outline:2px solid #9DB0FF;outline-offset:2px}'; document.head.appendChild(st); }
+  function outGuideOpen(){
+    if (document.querySelector('.oguide')) return; const S = OG_STEPS(); let i = 0;
+    try { localStorage.setItem('ru-outguide', '1'); } catch (e) {}
+    const o = document.createElement('div'); o.className = 'oguide'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'ogH');
+    o.innerHTML = '<div class="og-in"><p class="og-k"></p><h2 id="ogH"></h2><p class="og-b" aria-live="polite"></p><button type="button" class="og-x" aria-label="Close the guide">✕</button><div class="og-f"><div class="og-d" aria-hidden="true"></div><button type="button" class="og-p">Back</button><button type="button" class="og-n">Next</button></div></div>';
+    const show = () => { o.querySelector('.og-k').textContent = `Outside the room · ${i + 1} of ${S.length}`; o.querySelector('#ogH').textContent = S[i][0]; o.querySelector('.og-b').innerHTML = S[i][1];
+      o.querySelector('.og-d').innerHTML = S.map((x, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join(''); o.querySelector('.og-p').disabled = i === 0; o.querySelector('.og-n').textContent = i === S.length - 1 ? 'Done' : 'Next'; };
+    const back = document.activeElement, stop = ev => ev.stopPropagation();
+    // keys stay in the card; arrows step through, Esc closes
+    const key = ev => { if (ev.key === 'Escape') { ev.preventDefault(); close(); } else if (ev.key === 'ArrowRight') { ev.preventDefault(); go(1); } else if (ev.key === 'ArrowLeft') { ev.preventDefault(); go(-1); } ev.stopPropagation(); };
+    const close = () => { o.remove(); removeEventListener('keydown', key, true); removeEventListener('keyup', stop, true); try { back && back.focus && back.focus(); } catch (e) {} };
+    const go = d => { if (i + d >= S.length) return close(); i = Math.max(0, i + d); show(); };
+    o.addEventListener('click', ev => { if (ev.target === o || ev.target.closest('.og-x')) close(); else if (ev.target.closest('.og-n')) go(1); else if (ev.target.closest('.og-p')) go(-1); });
+    addEventListener('keydown', key, true); addEventListener('keyup', stop, true);
+    if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {}
+    document.body.appendChild(o); show(); o.querySelector('.og-n').focus();
+    try { if (rufNear()) rufSay('Before you go far: a quick guide. Next steps through it', 3800); } catch (e) {}
+  }
+  // the first time you're out of the room (floor 7's hallway, the tower or the city), once nothing else is playing
+  let ogT = 0;
+  function outGuideTick(){
+    if (ogT < 0 || !entered) return; let done = false; try { done = !!localStorage.getItem('ru-outguide'); } catch (e) { done = true; } if (done) { ogT = -1; return; }
+    const out = inWorld && (zone === 'twr' || zone === 'blr') && !huOn() && !document.body.classList.contains('cine') && !pauseEl.classList.contains('on') && !document.querySelector('.swarn,.cvov,.vidov');
+    if (!out) { ogT = 0; return; } const now = performance.now(); if (!ogT) ogT = now + 1500; if (now > ogT) { ogT = -1; outGuideOpen(); }
+  }
   addEventListener('keydown', e => { if (!entered || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || (e.key !== 'h' && e.key !== 'H' && e.key !== '?')) return; if (pauseEl.classList.contains('on') && pTab === 'help') return closePause(); if (document.body.classList.contains('cine') || (typeof phOpen === 'function' && phOpen())) return; e.preventDefault(); openHelp(); });
   // the first time someone comes in, point them at it once
   setTimeout(function helpHint(){ if (!entered || tourI >= 0) return setTimeout(helpHint, 1500); let seen = false; try { seen = localStorage.getItem('ru-helpseen') === '1'; } catch (e) {} if (seen) return; try { localStorage.setItem('ru-helpseen', '1'); } catch (e) {} setTimeout(() => say(fine ? 'New here? Open the Menu: it starts with what this site is and the controls (or press H).' : 'New here? Tap Menu: it starts with what this site is and the controls.', 5200), 2500); }, 1500);
@@ -8931,7 +9025,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (act2 === 'bz' && !A && !EV) { closePause(); if (inWorld && zone === 'mc') say('You’re already on the Moon.', 1600); else enterStation(); }
     if (act2 === 'leave') { closePause(); endFight(); }
     if (act2 === 'unsnap') { unsnap(); renderPause(); }
-    if (act2 === 'seasons') { if (!seasonsOn()) { seasonsSet(true); renderPause(); } else if (confirm('Turn seasons off? The page reloads and the city goes back to normal. Your progress is kept if you turn them on again.')) seasonsSet(false); }
+    if (act2 === 'oguide') { closePause(); setTimeout(() => outGuideOpen(), 60); }
+    if (act2 === 'seasons') { if (!seasonsOn()) seasonsAsk(() => renderPause()); else if (confirm('Turn seasons off? The page reloads and the city goes back to normal. Your progress is kept if you turn them on again.')) seasonsSet(false); }
     if (act2.startsWith('amb:')) { ambSet(act2.slice(4)); return renderPause(); }
     if (act2 === 'fancy') { fancyFx = !fancyFx; try { localStorage.setItem('ru-fancy', fancyFx ? '1' : '0'); } catch (er) {} if (fancyFx) GFX.noPost = false; renderPause(); }
     if (act2 === 'fx') { lowFx = !lowFx; fxChosen = true; try { localStorage.setItem('ru-lowfx', lowFx ? '1' : '0'); } catch (er) {} applyFx(); renderPause(); }
@@ -10376,10 +10471,12 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // (five at most a visit), and a text when you find a secret away from the room. None of it is about seasons.
   const BLK = { t: 0, n: 0, last: 0 };
   function blkTick(){
-    try { rufTellTick(); } catch (e) {}
+    try { rufTellTick(); } catch (e) {} try { outGuideTick(); } catch (e) {}
     if (!entered || huOn()) return; const now = performance.now(); BLK.t += BLK.last ? Math.min(1, (now - BLK.last) / 1000) : 0; BLK.last = now; const F = PHX.fl; // on the real clock
-    if (!F.blk && BLK.t > 20) { F.blk = 1; phxSave(); phMsg('blk', `${rufIntro()}. I’m Rayan’s character, the one walking round his room with you. Text me if you get stuck.`); BLK.t = 0; return; }
-    if (F.blk && BLK.t > 240 && BLK.n < 5) { BLK.t = 0; BLK.n++; phMsg('blk', rufLine('tx')); }
+    // it talks in person when it's with you; texts are for when you're apart (it's on the shelf, you're somewhere else)
+    const apart = !(RUF.on && RUF.place && !RUF.away);
+    if (!F.blk && BLK.t > 20) { F.blk = 1; phxSave(); if (apart) phMsg('blk', `${rufIntro()}. I’m Rayan’s character, the one walking round his room with you. Text me if you get stuck.`); BLK.t = 0; return; }
+    if (F.blk && BLK.t > 480 && BLK.n < 2) { BLK.t = 0; if (apart) { BLK.n++; phMsg('blk', rufLine('tx')); } }
   }
   function blkSecret(t){ if (!entered) return; setTimeout(() => phMsg('blk', `Saw that. ${t}. ${found.size} of ${TOTAL}. Nice!`), 2500); }
   // Messages: type anything. Each contact answers in their own voice from what's actually going on (the season, the time,
@@ -17699,6 +17796,22 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       sc.onerror = () => { SEASON.loading = false; SEASON.failed = true; }; document.head.appendChild(sc); return; }
     if (SEASON.mod && SEASON.mod.step) SEASON.mod.step(dt, now);
   }
+  // the seasons warning: the same neutral line everywhere seasons are described (Help, Settings, the Season app, the character), and the confirm step before they go on
+  function seasonWarn(){ return 'Seasons can change your map, the site’s look (themes, fonts and colours) and your appearance (skins and outfits)'; }
+  { const st = document.createElement('style'); st.textContent = '.swarn{position:fixed;inset:0;z-index:10003;display:grid;place-items:center;padding:16px;background:rgba(8,10,16,.62)}.swarn-in{width:min(420px,100%);box-sizing:border-box;background:#16181D;color:#F4F5F7;border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:22px 22px 18px;box-shadow:0 24px 60px rgba(0,0,0,.45);font:15px/1.5 system-ui,sans-serif}.swarn-in h2{margin:0 0 10px;font-size:20px}.swarn-in p{margin:0 0 10px}.swarn-in small{display:block;color:#B9BECA;font-size:13.5px}.swarn-b{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.swarn-b button{font:700 15px system-ui,sans-serif;padding:10px 18px;border-radius:999px;cursor:pointer;border:1px solid rgba(255,255,255,.25);background:transparent;color:#F4F5F7}.swarn-b .on{background:#FFC93C;color:#16181D;border-color:#FFC93C}.swarn-b button:focus-visible{outline:2px solid #9DB0FF;outline-offset:2px}'; document.head.appendChild(st); }
+  function seasonsAsk(then){
+    if (seasonsOn()) return then && then(); if (document.querySelector('.swarn')) return;
+    const o = document.createElement('div'); o.className = 'swarn'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'swarnH');
+    o.innerHTML = `<div class="swarn-in"><h2 id="swarnH">Turn seasons on?</h2><p>${seasonWarn()}.</p><small>They’re off unless you switch them on. You can turn them off any time in Settings: the page reloads and everything goes back, and your progress is kept.</small><div class="swarn-b"><button type="button" class="on" data-sw="on">Turn on</button><button type="button" data-sw="no">Not now</button></div></div>`;
+    const back = document.activeElement, stop = ev => ev.stopPropagation();
+    // keys stay in the dialog (the room doesn't walk behind it); Esc is Not now
+    const key = ev => { if (ev.key === 'Escape') { ev.preventDefault(); close(); } ev.stopPropagation(); };
+    const close = () => { o.remove(); removeEventListener('keydown', key, true); removeEventListener('keyup', stop, true); try { back && back.focus && back.focus(); } catch (e) {} };
+    o.addEventListener('click', ev => { const b = ev.target.closest('[data-sw]'); if (ev.target === o || (b && b.dataset.sw === 'no')) close(); else if (b) { close(); seasonsSet(true); if (then) then(); } });
+    addEventListener('keydown', key, true); addEventListener('keyup', stop, true);
+    if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {}
+    document.body.appendChild(o); o.querySelector('[data-sw="no"]').focus();
+  }
   // turning seasons on starts the current one straight away; turning them off reloads, so the city goes back to how it was
   function seasonsSet(on){
     if (on) { try { localStorage.setItem('ru-seasons', '1'); } catch (e) {} SEASON.S = undefined; try { const S = seasonInfo(); if (S) seasonTheme(S.n); projBuild(); } catch (e) { console.error(e); }
@@ -17707,8 +17820,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     setTimeout(() => location.replace(location.pathname + location.hash), 1200);
   }
   function seasonTab(B){
-    if (!seasonsOn()) { B.innerHTML = `<div class="phcard"><b>Seasons are off</b><small>Turn them on and the city gets a new four-week story every month: a villain, fights, things to find and skins to earn. While a season runs, the city, your room and the site’s look change with it.</small><small>You only turn them on once, and you can turn them off any time in Settings. Nothing changes until you do.</small><div class="phrow"><button type="button" class="y" data-son>Turn seasons on</button></div></div>`;
-      B.querySelector('[data-son]').onclick = () => { seasonsSet(true); seasonTab(B); }; return; }
+    if (!seasonsOn()) { B.innerHTML = `<div class="phcard"><b>Seasons are off</b><small>Turn them on and the city gets a new four-week story every month: a villain, fights, things to find and skins to earn. While a season runs, the city, your room and the site’s look change with it.</small><small>${seasonWarn()}. They’re off unless you switch them on, and you can turn them off any time in Settings.</small><div class="phrow"><button type="button" class="y" data-son>Turn seasons on</button></div></div>`;
+      B.querySelector('[data-son]').onclick = () => seasonsAsk(() => seasonTab(B)); return; }
     const S = SEASON.S === undefined ? seasonInfo() : SEASON.S;
     if (SEASON.mod && SEASON.mod.tab) { B.innerHTML = SEASON.mod.tab() + arsTab(); if (SEASON.mod.wire) SEASON.mod.wire(B); arsWire(B); return; }
     B.innerHTML = S ? `<div class="phcard"><b>Season ${S.n} · ${esc(S.name)}</b><small>Day ${S.day} of ${SEASON_LEN} · ${S.left} day${S.left === 1 ? '' : 's'} left.</small><small>${SEASON.failed ? 'This season’s story isn’t here yet.' : 'Loading…'}</small></div>` : '<div class="phcard"><b>Seasons</b><small>The first season starts soon.</small></div>'; B.innerHTML += arsTab(); arsWire(B);
