@@ -8182,8 +8182,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   function idleView(){
     const sc = sceneOf(); if (!sc) return; if (typeof ARS !== 'undefined' && ARS.wear !== idleWear) { idleWear = ARS.wear; idleShown = undefined; }
     // in a fight you see your own fists (or your hero's hammer, shield or claws), and they punch when you attack
-    const old = !EV && SG.flags && SG.flags.old, hk = EV ? 'ev:' + EV.hero + ':' + (EV.prop || 'fists') : inWorld && zone === 'farm' ? 'farm:' + FM.s.tool : old ? 'old' : held;
-    if (idleShown !== hk || viewG.parent !== sc) { clearView(); if (viewG.parent) viewG.parent.remove(viewG); sc.add(viewG); idleShown = hk; if (typeof hk === 'string' && hk.startsWith('farm:')) fmView(FM.s.tool); else if (old) { spareHand(-1); const c = new THREE.Group(); c.userData.base = V(.3, -.4, -.55); c.position.copy(c.userData.base); viewG.add(c); const blade = mkWeapon('claws'); blade.scale.setScalar(.5); blade.rotation.set(Math.PI, 0, 0); blade.position.y = -.2; c.add(blade); box(.12, .05, .05, mat(0x6A4E3A), 0, .08, 0, c); c.traverse(o => { if (o.isMesh) { o.castShadow = false; o.userData.noPick = true; } }); } else if (EV) buildView(EV.prop || 'fists', false); else if (held) buildView(held, held === 'claws' && condition('claws').broken); else { spareHand(1); spareHand(-1); } }
+    const old = !EV && SG.flags && SG.flags.old, hk = EV ? 'ev:' + EV.hero + ':' + (EV.prop || 'fists') : inWorld && zone === 'farm' ? 'farm:' + FM.s.tool : old ? 'old' : jtHolding() ? 'tray:' + JT.hold : held;
+    if (idleShown !== hk || viewG.parent !== sc) { clearView(); if (viewG.parent) viewG.parent.remove(viewG); sc.add(viewG); idleShown = hk; if (typeof hk === 'string' && hk.startsWith('farm:')) fmView(FM.s.tool); else if (typeof hk === 'string' && hk.startsWith('tray:')) jtTrayView(hk.slice(5)); else if (old) { spareHand(-1); const c = new THREE.Group(); c.userData.base = V(.3, -.4, -.55); c.position.copy(c.userData.base); viewG.add(c); const blade = mkWeapon('claws'); blade.scale.setScalar(.5); blade.rotation.set(Math.PI, 0, 0); blade.position.y = -.2; c.add(blade); box(.12, .05, .05, mat(0x6A4E3A), 0, .08, 0, c); c.traverse(o => { if (o.isMesh) { o.castShadow = false; o.userData.noPick = true; } }); } else if (EV) buildView(EV.prop || 'fists', false); else if (held) buildView(held, held === 'claws' && condition('claws').broken); else { spareHand(1); spareHand(-1); } }
     viewG.position.copy(camera.position); viewG.quaternion.copy(camera.quaternion);
     const t = performance.now() / 1000, sw = EV && EV.swing > 0 ? Math.sin(clamp(1 - EV.swing / .3, 0, 1) * Math.PI) : 0, side = EV && EV.punchSide || 1, one = viewG.children.length === 1;
     viewG.children.forEach(h => { const B0 = h.userData.base, p = sw && (one || Math.sign(B0.x) === side) ? sw : 0; h.position.set(B0.x * (1 - p * .55), B0.y + Math.sin(t * 2) * .006 + p * .1, B0.z - p * .36); h.rotation.x = -p * .5; if (EV && EV.blocking) { h.position.set(B0.x * .4, B0.y + .17, B0.z + .1); h.rotation.x = .9; } });
@@ -9041,6 +9041,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     me.g.position.set(pos.x, pos.y - 1.6 * (EV ? EV.eye || 1 : 1) + (A ? A.jz : 0), pos.z); me.g.rotation.y = yaw;
     const atk = A && A.p.swing > 0 ? clamp(A.p.swing / .25, 0, 1) : EV && EV.swing > 0 ? clamp(EV.swing / .3, 0, 1) : 0;
     me.anim(now / 1000, meMv, atk);
+    try { jtTrayTP(); } catch (e) {}
     try { mkLookStep(); } catch (e) {}
   }
   const camRay = new THREE.Raycaster(), tv1 = V(0, 0, 0), tv2 = V(0, 0, 0), tv3 = V(0, 0, 0);
@@ -12558,7 +12559,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const slab = mat(0xD8D2C6, { roughness: .8 }), glass = new THREE.MeshStandardMaterial({ color: 0xA8D0E8, transparent: true, opacity: .35, roughness: .05, metalness: .3, depthWrite: false }), rail = mat(0x8A8F99, { metalness: .7, roughness: .3 });
     for (let k = 1; k < FLOORS; k++) box(W + .5, .2, D + .5, slab, cx, 3 + k * fh - .1, cz, par);
     box(W + .3, .55, D + .3, mat(0x4A4E56, { roughness: .7 }), cx, 31 - .275 - .06, cz, par);
-    [[HOUSE.x0, HOUSE.z0], [HOUSE.x1, HOUSE.z0], [HOUSE.x0, HOUSE.z1], [HOUSE.x1, HOUSE.z1]].forEach(([x, z]) => box(.5, 27.88, .5, slab, x, 16.94, z, par));
+    [[HOUSE.x0, HOUSE.z0], [HOUSE.x1, HOUSE.z0], [HOUSE.x0, HOUSE.z1], [HOUSE.x1, HOUSE.z1]].forEach(([x, z]) => box(.58, 27.88, .58, slab, x, 16.94, z, par)); // a little wider than the slab bands (W + .5), so their ends sit inside the pilasters instead of on the same plane
     // balconies on the west face, two a floor from the second floor up
     for (let k = 1; k < FLOORS; k++) [cz - 3.4, cz + 3.4].forEach(z => { const y = 3 + k * fh;
       box(1.5, .16, 3.2, slab, HOUSE.x0 - .75, y - .08, z, par); box(.03, .95, 3.2, glass, HOUSE.x0 - 1.48, y + .48, z, par); box(.06, .06, 3.24, rail, HOUSE.x0 - 1.48, y + .98, z, par);
@@ -12615,7 +12616,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(225, 225); gt.anisotropy = renderer.capabilities.getMaxAnisotropy(); ground.material = new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }); ground.receiveShadow = true; }
     // pavements with kerbs, in 5 m pieces so they stop at junctions, the tower and the lake
     const kerb = [], lineK = [];
-    ROADS.forEach(l => [0, 1].forEach(dir => [-1, 1].forEach(side => { let run = null; const flush = () => { if (!run) return; const c = (run[0] + run[1]) / 2, n = (run[1] - run[0]) / 5, o = l + side * 6.2, ry = dir ? Math.PI / 2 : 0; kerb.push([dir ? c : o, .08, dir ? o : c, ry, 1, 1, n]); const e = l + side * 4.99; lineK.push([dir ? c : e, .13, dir ? e : c, ry, 1, 1, n]); run = null; };
+    ROADS.forEach(l => [0, 1].forEach(dir => [-1, 1].forEach(side => { let run = null; const flush = () => { if (!run) return; const c = (run[0] + run[1]) / 2, n = (run[1] - run[0]) / 5, o = l + side * 6.2, ry = dir ? Math.PI / 2 : 0; kerb.push([dir ? c : o, .08, dir ? o : c, ry, 1, 1, n]); const e = l + side * 4.99; lineK.push([dir ? c : e, .13, dir ? e : c, ry, 1, 1, n - .01]); /* 5 cm shorter than the kerb, so their end faces don't share a plane */ run = null; };
       for (let t = -370; t < 370; t += 5) { const c = t + 2.5, o = l + side * 6.2, x = dir ? c : o, z = dir ? o : c, skip = ROADS.some(r => Math.abs(c - r) < 8) || offMap(x, z) || inTowerZone(x, z, 3); if (skip) { flush(); continue; } if (run) run[1] = t + 5; else run = [t, t + 5]; } flush(); })));
     inst(gB(2.4, .16, 5), BLC.kerbM = mat(0x3A3936, { roughness: .95 }), kerb, g).receiveShadow = true; inst(gB(.18, .2, 5), zMat(mat(0xA8A49A)), lineK, g); zMat(BLC.kerbM);
     // zebra crossings on every side of every junction
@@ -13878,6 +13879,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (!LVL.garage) return; const inG = BL.lvl === LVL.garage && inWorld && zone === 'blr';
     if (GAR.pend && inWorld && zone === 'blr' && BL.sc) { GAR.pend = false; BL.off.y = GRY; BL.mapG.position.y = -GRY; BL.lvl = LVL.garage; const [lx, lz] = toLocal(GAR.lift[0] - 1.6, GAR.lift[1]); pos.x = lx; pos.z = lz; yaw = Math.PI / 2; LV.arm = false; say('The lift opens into the garage. Pick anything and drive it up the ramp.', 3400); }
     if (inG && !GAR.was) garRestock(); GAR.was = inG;
+    // the garage's walls stop 10 cm under the street and its roof 20 cm under it: drawn from the street, they fought the ground plane by your tower's corner. It's only shown while you're down there.
+    if (BLC.garG && BLC.garG.visible !== inG) BLC.garG.visible = inG;
     if (!inG || DRV.on || A || EV || BL.cine || GAR.busy) return; const [mx, mz] = toMap(pos.x, pos.z);
     if (Math.hypot(mx - GAR.lift[0], mz - GAR.lift[1]) < 1.1) { GAR.busy = true; setTimeout(() => GAR.busy = false, 2500); enterTwr('lobby', [15.4, 0], -Math.PI / 2); }
   }
@@ -14450,7 +14453,13 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     JAIL.bars = []; for (let x = -2.05; x <= 2.06; x += .22) JAIL.bars.push(bx(.05, 3.2, .05, steel, x, 1.6, -.3));
     JAIL.loose = JAIL.bars.reduce((b, q) => Math.abs(q.position.x - 1.24) < Math.abs(b.position.x - 1.24) ? q : b);
     bx(4.4, .08, .08, steel, 0, .1, -.3); bx(4.4, .08, .08, steel, 0, 3.15, -.3);
-    bx(2.8, .45, .7, dark, 0, .25, -3.95); bx(.5, .45, .5, mat(0xD8D8D2), 1.7, .23, -3.6);
+    // the bunk bed: a steel frame with two tiers (Dinesh has the bottom one), mattresses, blankets and pillows; then the toilet
+    [[-1.33, -4.24], [1.33, -4.24], [-1.33, -3.66], [1.33, -3.66]].forEach(([x, z]) => bx(.06, 1.9, .06, steel, x, .95, z));
+    const mattM = mat(0x8A96A8, { roughness: .95 }), pilM = mat(0xE8E6DE, { roughness: .9 });
+    [[.32, 0x5A6A4A], [1.5, 0x6A4A42]].forEach(([y, bl]) => { bx(2.66, .08, .62, steel, 0, y, -3.95); bx(2.6, .14, .56, mattM, 0, y + .11, -3.95);
+      bx(1.6, .16, .6, mat(bl, { roughness: .95 }), .3, y + .11, -3.95); bx(.42, .1, .36, pilM, -1.03, y + .23, -3.95); });
+    for (let y = .75; y < 1.5; y += .3) bx(.04, .04, .58, steel, 1.33, y, -3.95);
+    bx(.5, .45, .5, mat(0xD8D8D2), 1.7, .23, -3.6);
     bx(1, .5, .05, new THREE.MeshBasicMaterial({ color: 0xDDE8F0 }), 0, 2.7, -4.33); for (let x = -.4; x <= .41; x += .2) bx(.04, .5, .06, steel, x, 2.7, -4.31);
     // the guard's desk and screen, his back to the cells while he watches it
     bx(2.2, .9, .8, mat(0x6A4A2A), 3.6, .45, 2.9); const scr = bx(.7, .45, .05, new THREE.MeshBasicMaterial({ color: 0x9FD8FF }), 3.6, 1.15, 3.2);
@@ -14479,7 +14488,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   }
   // back to square one: the bar fixed, the gap closed
   function jailReset(){ JAIL.stage = 0; JAIL.bar = 0; if (JAIL.loose) { JAIL.loose.rotation.set(0, 0, 0); JAIL.loose.position.y = 1.6; } if (LVL.jail) LVL.jail.rects = [J_CELL, J_HALL, ...(JAIL.prRects || []), ...(JT.door ? [J_DOOR2] : [])]; }
-  function jailCaught(why){ if (jtHeld()) { JT.d += .25; jtSave(); why += ' Another quarter of a day on your sentence.'; } JAIL.cT = performance.now(); prisonItems(); say(why, 3200); tone(220, .4, 'sawtooth', .05, 110); fade(() => { const [lx, lz] = toLocal(JX, JZ - 2.4); pos.x = lx; pos.z = lz; yaw = Math.PI; jailReset(); if (JAIL.keys) { JAIL.keys = false; JAIL.keyM.visible = true; } JAIL.look = 0; JAIL.lt = 7; }, '#000000'); }
+  function jailCaught(why){ JT.hold = null; if (jtHeld()) { JT.d += .25; jtSave(); why += ' Another quarter of a day on your sentence.'; } JAIL.cT = performance.now(); prisonItems(); say(why, 3200); tone(220, .4, 'sawtooth', .05, 110); fade(() => { const [lx, lz] = toLocal(JX, JZ - 2.4); pos.x = lx; pos.z = lz; yaw = Math.PI; jailReset(); if (JAIL.keys) { JAIL.keys = false; JAIL.keyM.visible = true; } JAIL.look = 0; JAIL.lt = 7; }, '#000000'); }
   // bail: pay and walk out now, record and heat cleared
   const bailCost = () => 500 + 200 * Math.min(10, JAIL.rec) + 150 * crimTier();
   function payBail(){
@@ -14540,7 +14549,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const prIn = (k, mx, mz) => inBoxR(mx, mz, prM(k));
   const PR_SOLID = [[29.7, 30.3, -30, -22], [30, 33, -22.35, -21.95], [35, 40, -22.35, -21.95], [35.2, 39.6, -29.6, -28.5],   // the workshop's walls and bench
     [26, 29, -6.6, -4.6], [26, 29, -3.6, -1.6], [33, 36, -6.6, -4.6], [33, 36, -3.6, -1.6], [38.6, 40, -7, -1.5],              // canteen tables and the counter
-    [36.4, 39.7, 7.7, 9.4], [32.3, 34.6, 9.5, 9.8], [8.6, 17.7, 13.85, 14.15], [21, 23.4, 15.6, 16.6], [24.9, 25.9, 11.4, 12.8],  // key desk, key board, the visiting partition, warden's desk, property box
+    [36.4, 39.7, 7.7, 9.4], [32.3, 34.6, 9.5, 9.8], [8.6, 17.7, 13.85, 14.15], [21, 23.4, 15.6, 16.6], [24.9, 25.9, 11.4, 12.8], [18.65, 19.1, 11.15, 12.85],  // key desk, key board, the visiting partition, warden's desk, property box
     [7.4, 9.6, -29.6, -27.2], [19.6, 20.4, -29.6, -28.9], [13.5, 14.5, -24.3, -23.7], [31.6, 32.4, 8.6, 9.4], [24.65, 25.3, 5.5, 9.4], [31, 31.65, 5.5, 9.4]];
   function prisonInterior(g){
     const T = (w, h, f) => tex(w, h, f), conc = T(128, 128, (c, w, h) => { c.fillStyle = '#9A9C96'; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '60,60,58' : '200,200,196'},.08)`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); } c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(0, h * .5, w, 1); });
@@ -14602,6 +14611,13 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     // the warden's office: desk, chair, filing cabinet, the property box
     P.push(B3(2.4, .78, 1, 0x6A4A2A, 22.2, .39, 16.1), B3(.6, .9, .6, 0x3A2A1A, 22.2, .45, 17.1), B3(.9, 1.4, 1.4, 0x5A5E68, 25.4, .7, 12.1), B3(1, 1.2, .5, 0x6A6E78, 20, .6, 10.7));
     PRISON.ledger = bx(.4, .05, .3, new THREE.MeshStandardMaterial({ color: 0x7A1E1E }), 21.7, .81, 15.9);
+    // and what makes it an office: a shelf of binders on the west wall (south of the door from the visiting room), a desk lamp and phone, a rug, and a painting of the hill the prison is named for
+    P.push(B3(.36, 2, 1.6, 0x4A3A2A, 18.85, 1, 12)); for (let r = 0; r < 4; r++) { P.push(B3(.32, .03, 1.5, 0x3A2A1A, 18.87, .3 + r * .48, 12)); for (let i = 0; i < 7; i++) P.push(B3(.26, .34, .12, [0x2E4A6A, 0x6A2E2E, 0x3A5A3A, 0xA8925A][(i + r) % 4], 18.9, .49 + r * .48, 11.4 + i * .19)); }
+    P.push(B3(.04, .3, .04, 0x2A2A2A, 23.05, .93, 16.35), B3(.16, .03, .16, 0x2A2A2A, 23.05, .795, 16.35), B3(.2, .12, .14, 0xE8D8A0, 23.05, 1.1, 16.35), B3(.2, .05, .16, 0x1A1C22, 21.3, .805, 16.3));
+    const rug = bx(2.8, .012, 1.9, new THREE.MeshStandardMaterial({ color: 0x7A3A2A, roughness: 1 }), 22.2, .006, 15.9); rug.userData.noDecal = true;
+    const art = bx(1.4, .9, .04, new THREE.MeshStandardMaterial({ map: T(128, 80, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9CC4E0'); gr.addColorStop(1, '#E8E0C8'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#7A7A72'; c.beginPath(); c.moveTo(0, h); c.lineTo(30, 38); c.lineTo(58, 26); c.lineTo(84, 40); c.lineTo(w, 30); c.lineTo(w, h); c.fill(); c.fillStyle = '#5A7A3A'; c.fillRect(0, h - 14, w, 14);
+      c.strokeStyle = '#6A4A2A'; c.lineWidth = 8; c.strokeRect(0, 0, w, h); }), roughness: .8 }), 22.2, 1.9, 17.6);
     // the yard: a hoop, pull-up bars, benches, the chain-link fence and razor wire, the searchlight tower in the corner
     P.push(B3(.2, 3.2, .2, 0x3A3D44, 20, 1.6, -29.3), B3(1.8, 1.1, .08, 0xE8E8E8, 20, 3.2, -29.1), B3(.04, 1.8, .04, steelC, 13.6, .9, -24), B3(.04, 1.8, .04, steelC, 14.4, .9, -24), B3(.9, .05, .05, steelC, 14, 1.8, -24));
     P.push(B3(2, .45, .5, 0x6A4E3A, 24, .23, -9.2), B3(2, .45, .5, 0x6A4E3A, 18, .23, -9.2));
@@ -14622,12 +14638,17 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     sign('BLOCK A', 2.4, .6, 15, 5.4, -8.0 + .05, 0); sign('CANTEEN', 2, .5, 24.0 - .05, 2.9, -3.2, -Math.PI / 2); sign('SHOWERS', 2, .5, 24.0 - .05, 2.9, 4, -Math.PI / 2); sign('GUARD ROOM · STAFF ONLY', 2.6, .4, 36, 2.9, 1.1 - .05, Math.PI, '#7A1E1E');
     sign('VISITING', 2, .5, 12, 2.9, 18.0 - .05, Math.PI); sign('WARDEN', 1.6, .4, 18.0 - .05, 2.85, 14, -Math.PI / 2); sign('WORKSHOP', 2, .5, 34, 2.9, -22.0 + .05, 0, '#5A3A1E'); sign('YARD', 1.4, .45, 31, 2.9, -8.0 + .05, 0);
     // the yard's sky: four walls of dusk above the yard walls and a ceiling of stars
-    const sky = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: T(256, 128, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0B1430'); gr.addColorStop(1, '#4A5A8A'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#FFFFFF'; for (let i = 0; i < 60; i++) c.fillRect(Math.random() * w, Math.random() * h * .6, 1, 1); }) });
+    const skyT = (a, b, stars, clouds) => T(256, 128, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, a); gr.addColorStop(1, b); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      if (stars) { c.fillStyle = '#FFFFFF'; for (let i = 0; i < 60; i++) c.fillRect(Math.random() * w, Math.random() * h * .6, 1, 1); }
+      if (clouds) { c.fillStyle = clouds; for (let i = 0; i < 9; i++) { const x = (i * 71) % w, y = 14 + (i * 37) % 60; c.beginPath(); c.ellipse(x, y, 22 + i % 3 * 8, 6 + i % 2 * 3, 0, 0, Math.PI * 2); c.fill(); } } });
+    PRISON.skyT = { day: skyT('#4F8FCB', '#BFDDF2', false, 'rgba(255,255,255,.75)'), dusk: skyT('#2A3560', '#E39A62', false, 'rgba(255,190,150,.35)'), night: skyT('#0B1430', '#4A5A8A', true) };
+    const sky = PRISON.sky = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: PRISON.skyT.night }); PRISON.skyK = 'night';
     const skyP = (w, h, x, y, z, ry, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), sky); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.userData.noDecal = true; g.add(m); };
     skyP(34.7, 23.8, 23.125, 18, -20.3, 0, Math.PI / 2); skyP(34.7, 12, 23.125, 12, -32.2, 0); skyP(34.7, 10.8, 23.125, 12.6, -8.45, Math.PI); skyP(23.8, 12, 5.8, 12, -20.3, Math.PI / 2); skyP(23.8, 12, 40.45, 12, -20.3, -Math.PI / 2);
     decor(P, g);
     // lights: the block, the canteen and the yard
-    [[15, 6.4, 1, 1, 22], [32, 3.6, -3.5, .9, 16], [23, 5.6, -19, .9, 26]].forEach(([x, y, z, i, d]) => { const l = new THREE.PointLight(0xFFF2D8, i, d); l.position.set(x, y, z); g.add(l); });
+    // (and the workshop, and the visiting room with the warden's office, which were left dim)
+    [[15, 6.4, 1, 1, 22], [32, 3.6, -3.5, .9, 16], [23, 5.6, -19, .9, 26], [35, 3, -26, .8, 11], [17, 3, 14, .8, 14]].forEach(([x, y, z, i, d]) => { const l = new THREE.PointLight(0xFFF2D8, i, d); l.position.set(x, y, z); g.add(l); });
     // the searchlight: a pool of light that sweeps the yard, and its beam from the tower
     const pool = new THREE.Mesh(new THREE.CircleGeometry(3, 28), new THREE.MeshBasicMaterial({ color: 0xFFF6C8, transparent: true, opacity: .32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })); pool.rotation.x = -Math.PI / 2; pool.position.y = .03; g.add(pool);
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(.2, 3, 1, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xFFF6C8, transparent: true, opacity: .09, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); g.add(beam); PRISON.sl = { pool, beam, t: 0 };
@@ -14637,12 +14658,13 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const cone = (r, half) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 18, Math.PI / 2 - half, half * 2), new THREE.MeshBasicMaterial({ color: 0xFF4A3A, transparent: true, opacity: .2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })); m.rotation.x = -Math.PI / 2; const p = new THREE.Group(); p.position.y = .04; p.add(m); g.add(p); return p; };
     const G = (kind, at, opt) => { const a = put(guardLook(PRISON.gd.length), at[0], at[1], opt.yaw || 0); if (!a) return; const q = Object.assign({ a, kind, x: at[0], z: at[1], yaw: opt.yaw || 0, i: 0, wait: 0, look: 0, lt: 6 + Math.random() * 6, r: 6.5, half: .6 }, opt); q.cone = cone(q.r, q.half); PRISON.gd.push(q); };
     G('patrol', [8, 1.5], { path: [[8, 1.5], [22, 1.5]], zones: ['cb', 'pass', 'arch'], name: 'the block guard' });
-    G('patrol', [10, -12], { path: [[10, -12], [27, -12], [27, -19], [10, -19]], zones: ['yd'], skip: 'ws', name: 'the yard guard' });
+    G('patrol', [10, -11.4], { path: [[10, -11.4], [28.5, -11.4], [28.5, -17.3], [10, -17.3]], zones: ['yd'], skip: 'ws', name: 'the yard guard' });
     G('turn', [37, 5.2], { yaw: -Math.PI / 2, lookYaw: 2.37, r: 7, zones: ['gr'], name: 'the duty guard' });
     G('turn', [16.6, 16.6], { yaw: Math.PI * .8, lookYaw: 1.19, r: 11, half: .45, zones: ['vr', 'pass'], name: 'the visiting-room guard', vis: 1 });
-    PRISON.inm = []; const INM = [[9.2, -6.4, 0], [15, -6.4, .3], [20.9, -6.4, 0], [12.2, 8.4, Math.PI], [18.1, 8.4, Math.PI], [12, 2.6, 2], [13.2, 3.4, -1.4], [18, -15, 1], [19.2, -15.6, -2], [27.5, -4.2, Math.PI / 2], [12, 13.2, Math.PI]];
-    INM.forEach(([x, z, ry], i) => { const a = put(inmLook(i), x, z, ry); if (a) PRISON.inm.push({ a, x, z, said: false, ph: i }); });
-    [[12, 15.1, 0], [15, 15.1, 0]].forEach(([x, z, ry], i) => { const a = put(crowdLook(80 + i * 7), x, z, ry); if (a) PRISON.inm.push({ a, x, z, said: false, ph: i, vis: 1 }); });
+    PRISON.inm = []; const INM = [[9.2, -6.4, 0], [15, -6.4, .3], [20.9, -6.4, 0], [12.2, 8.4, Math.PI], [18.1, 8.4, Math.PI], [12, 2.6, 2], [13.2, 3.4, -1.4], [18, -15, 1], [19.2, -15.6, -2], [33.8, -6.42, Math.PI, 1.45], [12.5, 13.05, Math.PI, 1.1]];
+    // a fourth number seats them (the legs' angle): one at a canteen table, one at the visiting counter, and both visitors on their stools
+    INM.forEach(([x, z, ry, sit], i) => { const a = put(inmLook(i), x, z, ry); if (a) PRISON.inm.push({ a, x, z, sit, said: false, ph: i }); });
+    [[12.5, 14.95, 0], [15.5, 14.95, 0]].forEach(([x, z, ry], i) => { const a = put(crowdLook(80 + i * 7), x, z, ry); if (a) PRISON.inm.push({ a, x, z, sit: 1.1, said: false, ph: i, vis: 1 }); });
     return { rects: Object.keys(PR).map(prM), solid: PR_SOLID.map(([x0, x1, z0, z1]) => [JX + x0, JX + x1, JZ + z0, JZ + z1]) };
   }
   OUTFITS.inmate = { hero: 1, c1: '#E0782A', c2: '#E0782A' }; OUTFITS.pguard = { hero: 1, c1: '#2E3E5E', c2: '#1A2030' };
@@ -14657,9 +14679,11 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       q.a.g.position.set(q.x, 0, q.z); q.a.g.rotation.y = q.cur; q.cone.position.set(q.x, .04, q.z); q.cone.rotation.y = q.cur; q.cone.children[0].material.opacity = q.kind === 'turn' && q.look <= 0 ? .07 : .22;
       try { q.a.anim(t, q.kind === 'patrol' && q.wait <= 0 ? 1.25 : 0, 0); } catch (e) {} });
     // the searchlight wanders the yard on a slow figure of eight
+    if (PRISON.skyT) { let h = 12; try { h = JT.d ? jtPhase().h : hourNow(); } catch (e) {} const k = h >= 7 && h < 17.5 ? 'day' : h >= 17.5 && h < 19.5 || h >= 5.5 && h < 7 ? 'dusk' : 'night'; if (k !== PRISON.skyK) { PRISON.skyK = k; PRISON.sky.map = PRISON.skyT[k]; } }
     const S = PRISON.sl; if (S) { S.t += dt; const sx = 23 + Math.sin(S.t * .23) * 14, sz = -19 + Math.sin(S.t * .46) * 8; S.pool.position.set(sx, .03, sz); S.x = sx; S.z = sz;
       const top = new THREE.Vector3(8.5, 7.4, -28.3), bot = new THREE.Vector3(sx, 0, sz), len = top.distanceTo(bot); S.beam.scale.set(1, len, 1); S.beam.position.copy(top).add(bot).multiplyScalar(.5); S.beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), bot.clone().sub(top).normalize()); }
-    PRISON.inm.forEach(p => { try { p.a.anim(t + p.ph, 0, 0); } catch (e) {} });
+    let ydOut = true; try { ydOut = !JT.d || jtPhase().P[0] === 'yard' || JT.riot > 0; } catch (e) {}   // the two in the yard go in with everyone else
+    PRISON.inm.forEach(p => { try { if (p.z < -8.6) p.a.g.visible = ydOut; p.a.anim(t + p.ph, 0, 0); if (p.sit) { p.a.g.position.y = -.36; p.a.legs.forEach(l => l.rotation.x = p.sit); p.a.arms.forEach(q => q.a.rotation.x = .8); } } catch (e) {} });
   }
   const prLight = (mx, mz) => PRISON.sl && prIn('yd', mx, mz) && !prIn('ws', mx, mz) && Math.hypot(mx - JX - PRISON.sl.x, mz - JZ - PRISON.sl.z) < 3;
   // who sees you, if anyone (in custody anywhere past the corridor counts; as a visitor only the inmates' side does)
@@ -14785,7 +14809,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const jtDayN = () => Math.floor(JT.s / JT_LEN) + 1;
   function jtSave(){ try { if (JT.d) localStorage.setItem('ru-jail', JSON.stringify({ d: JT.d, s: Math.round(JT.s), w: JT.w, gang: JT.gang, resp: JT.resp, at: JT.at, cm: JT.cm })); else localStorage.removeItem('ru-jail'); } catch (e) {} }
   function jtStart(){ Object.assign(JT, { d: clamp(1 + Math.floor(JAIL.rec / 4) + crimTier(), 1, 4), s: 0, w: 0, gang: '', resp: 0, at: JAIL.at, ph: -1, grace: 0, riot: 0, rd: -1, fd: -1 }); jtSave(); }
-  function jtEnd(){ JT.d = 0; JT.s = 0; JT.door = false; JT.riot = 0; JF.on = false; jtDoor(false); jtSave(); }
+  function jtEnd(){ JT.hold = null; JT.d = 0; JT.s = 0; JT.door = false; JT.riot = 0; JF.on = false; jtDoor(false); jtSave(); }
   function jtPhase(){ let t = JT.s % JT_LEN; for (let i = 0; i < JT_DAY.length; i++) { const P = JT_DAY[i]; if (t < P[3] || i === JT_DAY.length - 1) { const k = Math.min(1, t / P[3]), h0 = P[2], h1 = i + 1 < JT_DAY.length ? JT_DAY[i + 1][2] : 30; return { i, P, k, h: h0 + (h1 - h0) * k }; } t -= P[3]; } }
   const jtClock = h => { h %= 24; const m = Math.floor((h % 1) * 60 / 10) * 10; return `${String(Math.floor(h)).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
   function jtOpen(){ return !!JT.d && !JT.lockEarly && jtPhase().P[4] !== 'cell'; }
@@ -14800,10 +14824,13 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     JAIL.dbars = (JAIL.bars || []).filter(b => Math.abs(b.position.x) < .45 && b !== JAIL.loose); JAIL.dbars.forEach(b => b.userData.x0 = b.position.x);
     const look = (i, cap) => Object.assign({}, crowdLook(120 + i * 7), { outfit: 'inmate', x: cap ? { cap: 1, capC: cap } : {} });
     const put = (L, x, z, ry) => { const a = avatar(L); a.g.position.set(x, 0, z); a.g.rotation.y = ry || 0; g.add(a.g); a.g.traverse(o => o.userData.noPick = true); return a; };
-    const d = put(Object.assign({}, crowdLook(97), { outfit: 'inmate', x: { beard: 1, glasses: 1 } }), -1.2, -3.1, 0); JT.din = { a: d, x: -1.2, z: -3.1, tx: -1.2, tz: -3.1 };
+    const d = put(Object.assign({}, crowdLook(97), { outfit: 'inmate', x: { beard: 1, glasses: 1 } }), JT_DBUNK[0], JT_DBUNK[1], Math.PI); JT.din = { a: d, x: JT_DBUNK[0], z: JT_DBUNK[1] };
     JT.mem = []; Object.entries(JT_GANG).forEach(([k, G], gi) => { for (let i = 0; i < 4; i++) { const x = G.at[0] + Math.cos(i * 1.7) * 1.6, z = G.at[1] + Math.sin(i * 1.7) * 1.3; JT.mem.push({ k, lead: i === 0, a: put(look(gi * 5 + i, G.col), x, z, Math.atan2(-(G.at[0] - x), -(G.at[1] - z)) + Math.PI), x, z, hx: x, hz: z, ph: i + gi * 3 }); } });
     const P = [B3(2.6, .9, .8, 0x6A5A48, 32.75, .45, -25.9), B3(.5, .5, .5, 0x4A4D55, 33.6, 1.15, -25.9), B3(.6, .04, .3, 0xE8E4D8, 32.4, .92, -25.8), B3(.6, .04, .3, 0xE8E4D8, 32.4, .96, -25.8)]; decor(P, g);
-    JT.tray = new THREE.Mesh(new THREE.BoxGeometry(.4, .04, .3), mat(0x9AA0A8, { metalness: .5 })); JT.tray.position.set(37.9, .95, -6.4); g.add(JT.tray);
+    // the tray waiting on the serving counter (its top is at 1.06), turned so it clears the stack of empty ones; and a few left on the tables (tops at .82)
+    JT.cnt = jtTrayMesh('lunch'); JT.cnt.position.set(38.82, 1.06, -6.45); JT.cnt.rotation.y = Math.PI / 2; JT.cnt.visible = false; g.add(JT.cnt);
+    JT.dtray = jtTrayMesh('lunch'); JT.dtray.position.set(JT_DSEAT[0], .82, -5.85); JT.dtray.visible = false; g.add(JT.dtray);
+    JT_LEFT.forEach(([x, z, r]) => { const m = jtTrayMesh('done'); m.position.set(x, .82, z); m.rotation.y = r; g.add(m); });
     if (LVL.jail) LVL.jail.solid.push([JX + 31.4, JX + 34.1, JZ - 26.35, JZ - 25.45]);
     g.traverse(o => o.userData.noPick = true);
   }
@@ -14842,7 +14869,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function jtRiotEnd(){ JT.riot = 0; if (PRISON.sl) PRISON.sl.pool.visible = PRISON.sl.beam.visible = true; JT.lockEarly = true; JT.grace = 25; JT.late = 'cell'; say('Sirens. “Everybody down! Lockdown! Back to your cells, now!”', 4200); tone(600, .8, 'square', .04, 400); }
   // where someone should be, and getting them there
   function jtEscort(w, msg){ JT.d += .1; jtSave(); const [x, z] = JT_SPOT[w]; fade(() => { const [lx, lz] = toLocal(JX + x, JZ + z); pos.x = lx; pos.z = lz; yaw = w === 'cell' ? Math.PI : 0; if (w === 'cell') jtDoor(false); }, '#000000'); say(msg + ' A couple of hours added to your sentence.', 3800); }
-  function jtPhaseIn(i){ const P = JT_DAY[i]; JT.grace = i === 0 && JT.s < 1 ? 0 : 25; JT.late = P[4]; JT.lockEarly = false; JT.fight = false; JT.ate = false; JT.made = 0; JT.plate = 0;
+  function jtPhaseIn(i){ const P = JT_DAY[i]; try { jtTrayPhase(P[0]); } catch (e) {} JT.grace = i === 0 && JT.s < 1 ? 0 : 25; JT.late = P[4]; JT.lockEarly = false; JT.fight = false; JT.ate = false; JT.made = 0; JT.plate = 0;
     if (P[4] === 'cell') { if (JT.grace === 0) jtDoor(false); } else jtDoor(true);
     if (JT.s > 1) { tone(880, .45, 'sine', .05); tone(660, .45, 'sine', .04); say(`The bell. ${jtClock(P[2])}: ${P[1].toLowerCase()}. ${P[4] === 'cell' ? 'Back to your cell.' : `Go to ${JT_WHERE[P[4]]}.`}`, 3400); }
     if (P[0] === 'lock' && !JT.hb) { JT.hb = 1; setTimeout(() => { if (jtHeld() && !jtOpen()) say('Lights low. One of the bars in this cell moves when you lean on it. The desk guard only watches his screen… most of the time.', 4600); }, 9000); }
@@ -14850,13 +14877,80 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   }
   // a stand-in for where each of them stands: Dinesh follows the day, the gangs keep their corners (or riot)
   function jtPeople(dt, t, P, mx, mz){
-    const D = JT.din; if (D) { const s = JT_SPOT[P[4]], tx = P[4] === 'cell' ? -1.2 : s[0] + 2.6, tz = P[4] === 'cell' ? -3.1 : s[1] + 1.8; if (Math.hypot(D.x - tx, D.z - tz) > 4 && !inBoxR(JX + D.x, JZ + D.z, [mx - 8, mx + 8, mz - 8, mz + 8])) { D.x = tx; D.z = tz; } D.a.g.position.set(D.x, 0, D.z); D.a.g.rotation.y = Math.atan2(-(mx - JX - D.x), -(mz - JZ - D.z)); try { D.a.anim(t, 0, 0); } catch (e) {} }
+    const D = JT.din, eat = P[4] === 'caf'; if (D) { const s = JT_SPOT[P[4]], tx = P[4] === 'cell' ? JT_DBUNK[0] : eat ? JT_DSEAT[0] : s[0] + 2.6, tz = P[4] === 'cell' ? JT_DBUNK[1] : eat ? JT_DSEAT[1] : s[1] + 1.8; if (Math.hypot(D.x - tx, D.z - tz) > 4 && !inBoxR(JX + D.x, JZ + D.z, [mx - 8, mx + 8, mz - 8, mz + 8])) { D.x = tx; D.z = tz; } D.a.g.position.set(D.x, 0, D.z); D.a.g.rotation.y = Math.atan2(-(mx - JX - D.x), -(mz - JZ - D.z)); try { D.a.anim(t, 0, 0); } catch (e) {} }
+    if (D) { const bunk = P[4] === 'cell' && Math.hypot(D.x - JT_DBUNK[0], D.z - JT_DBUNK[1]) < .3, sat = bunk || eat && Math.hypot(D.x - JT_DSEAT[0], D.z - JT_DSEAT[1]) < .3; D.a.g.position.y = sat ? (bunk ? -.31 : -.34) : 0; if (sat) { D.a.g.rotation.y = Math.PI; D.a.legs.forEach(l => l.rotation.x = 1.45); D.a.arms.forEach(q => q.a.rotation.x = .9); } if (JT.dtray) JT.dtray.visible = eat; }
     (JT.mem || []).forEach(m => { if (JF.on && JF.m === m) return; let mv = 0;
       if (JT.riot > 0 && !reduce) { const o = JT_GANG[m.k === 'ng' ? 'cc' : 'ng'].at, cx = (JT_GANG.ng.at[0] + o[0]) / 2 + Math.sin(t * 1.3 + m.ph) * 3, cz = (JT_GANG.ng.at[1] + JT_GANG.cc.at[1]) / 2 + Math.cos(t * 1.1 + m.ph) * 2.5, dx = cx - m.x, dz = cz - m.z, d = Math.hypot(dx, dz); if (d > .3) { m.x += dx / d * Math.min(d, 2.6 * dt); m.z += dz / d * Math.min(d, 2.6 * dt); mv = 1.6; } m.a.g.rotation.y = Math.atan2(-dx, -dz) + Math.PI; }
       else { const dx = m.hx - m.x, dz = m.hz - m.z, d = Math.hypot(dx, dz); if (d > .05) { m.x += dx / d * Math.min(d, 1.4 * dt); m.z += dz / d * Math.min(d, 1.4 * dt); mv = 1; } }
+      m.a.g.visible = P[0] === 'yard' || JT.riot > 0;   // the gangs are only out at yard time (and in a riot), not through the count or the lockdown
       m.a.g.position.set(m.x, 0, m.z); try { m.a.anim(t + m.ph, mv, JT.riot > 0 && (t + m.ph) % 1.2 < .3 ? .5 : 0); } catch (e) {} });
   }
   // the prison day, every frame you're inside; returns what you can do where you stand
+  // the canteen tray. One waits on the counter at mealtimes; once you collect it, it's in your hands (first person: your view hands
+  // hold its sides; third person: the avatar carries it in front) until you sit at a table and eat, or the meal ends and you leave it
+  // on the nearest table. A tray left on a table is cleared when the next meal starts.
+  const JT_TBL = [[27.5, -5.6], [27.5, -2.6], [34.5, -5.6], [34.5, -2.6]];
+  const JT_DSEAT = [26.75, -6.42], JT_DBUNK = [-.75, -3.5];   // Dinesh's places: the canteen bench, facing the first table, and the edge of the bottom bunk   // Dinesh's place on the bench of the first table, facing it
+  const JT_LEFT = [[26.7, -5.35, .1], [35.25, -2.85, -.15], [33.8, -5.85, 3.1]];
+  const JT_MEAL = { bfast: 'Upma and a steel cup of sweet tea. It’s hot, which is something.', lunch: 'Rice, dal and a ladle of cabbage. The dal is thin. The rice is not.', dinner: 'Two chapatis, dal again, and a banana. The banana is the best thing you’ve eaten all week.' };
+  const JTT = {};
+  function jtTrayTex(k){
+    if (JTT[k]) return JTT[k];
+    const t = tex(128, 96, (c, w, h) => {
+      c.fillStyle = '#A9AFB7'; c.fillRect(0, 0, w, h); c.strokeStyle = '#7E848C'; c.lineWidth = 3; c.strokeRect(2, 2, w - 4, h - 4);
+      const well = (x, y, ww, hh, col, sp) => { c.fillStyle = '#8C929A'; c.fillRect(x, y, ww, hh); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(x, y, ww, 2); if (!col) return;
+        c.fillStyle = col; c.beginPath(); c.ellipse(x + ww / 2, y + hh / 2, ww / 2 - 4, hh / 2 - 4, 0, 0, Math.PI * 2); c.fill();
+        if (sp) { c.fillStyle = sp; for (let i = 0; i < 14; i++) c.fillRect(x + 6 + (i * 37 % (ww - 12)), y + 6 + (i * 23 % (hh - 12)), 2, 2); } };
+      const F = { bfast: [['#E6D08E', '#7A9A3A'], ['#C89A5A'], [null]], lunch: [['#F1ECE0', '#DAD2C0'], ['#D9A73A'], ['#A9C273', '#7E9A4A']],
+        dinner: [['#D8B272', '#8A5A2A'], ['#D9A73A'], ['#F0D446']], done: [[null], [null], [null]] }[k];
+      well(8, 8, 66, 80, ...F[0]); well(80, 8, 40, 38, ...F[1]); well(80, 50, 40, 38, ...F[2]);
+      if (k === 'dinner') { c.fillStyle = '#C99A58'; c.beginPath(); c.arc(41, 40, 22, 0, Math.PI * 2); c.fill(); c.fillStyle = '#A0703A'; for (let i = 0; i < 6; i++) c.fillRect(30 + i * 4, 30 + (i * 7 % 18), 3, 3); }
+      if (k === 'done') { c.fillStyle = 'rgba(200,160,70,.35)'; c.fillRect(20, 40, 30, 8); c.fillRect(88, 22, 18, 6); }
+    });
+    t.ruKeep = true; JTT[k] = t; return t;
+  }
+  function jtTrayMesh(k){
+    const g = new THREE.Group(), steel = JTT.m || (JTT.m = new THREE.MeshStandardMaterial({ color: 0x9AA0A8, metalness: .55, roughness: .4 }));
+    const base = new THREE.Mesh(JTT.bg || (JTT.bg = new THREE.BoxGeometry(.42, .02, .32)), steel); base.position.y = .01; g.add(base);
+    const top = new THREE.Mesh(JTT.tg || (JTT.tg = new THREE.PlaneGeometry(.4, .3).rotateX(-Math.PI / 2)), zMat(new THREE.MeshStandardMaterial({ map: jtTrayTex(k), roughness: .6 }))); top.position.y = .021; g.add(top);
+    if (k !== 'done') { const cup = new THREE.Mesh(JTT.cg || (JTT.cg = new THREE.CylinderGeometry(.03, .026, .07, 12)), steel); cup.position.set(.15, .055, .1); g.add(cup); }
+    g.userData.top = top; g.traverse(o => { if (o.isMesh) { o.userData.noPick = true; o.castShadow = false; } }); return g;
+  }
+  function jtHolding(){ try { return !!JT.hold && !!LVL.jail && BL.lvl === LVL.jail; } catch (e) { return false; } }
+  // first person: both hands under the tray's sides, the tray tipped a little towards you so you see the food
+  function jtTrayView(k){
+    spareHand(1); spareHand(-1); viewG.children.slice(-2).forEach((h, i) => { h.userData.base = V(i ? -.2 : .2, -.39, -.66); h.position.copy(h.userData.base); });
+    const h = new THREE.Group(); h.userData.base = V(0, -.35, -.7); h.position.copy(h.userData.base); viewG.add(h);
+    const m = jtTrayMesh(k); m.scale.setScalar(.85); m.rotation.x = .5; h.add(m); h.traverse(o => { if (o.isMesh) o.userData.noPick = true; });
+  }
+  // third person: both arms forward, the tray in front at hand height
+  function jtTrayTP(){
+    const k = jtHolding() ? JT.hold : null;
+    if (me.trayK !== k) { if (me.trayM) me.g.remove(me.trayM); me.trayM = null; if (k) { me.trayM = jtTrayMesh(k); me.trayM.position.set(0, 1.06, -.46); me.g.add(me.trayM); } me.trayK = k; }
+    if (k) me.arms.forEach((q, i) => { q.a.rotation.x = 1.2; q.a.rotation.z = (i ? 1 : -1) * .1; });
+  }
+  // putting it down: on the free spot nearest to you at the nearest table (or at the counter if you're nowhere near one)
+  function jtTraySpot(mx, mz){
+    const lx = mx - JX, lz = mz - JZ, taken = JT_LEFT.map(q => [q[0], q[1]]).concat([[JT_DSEAT[0], -5.85]]), S = [];
+    JT_TBL.forEach(([x, z]) => [-.75, .75].forEach(dx => [-.25, .25].forEach(dz => S.push([x + dx, z + dz, dz < 0 ? 0 : Math.PI]))));
+    return S.filter(q => !taken.some(t => Math.hypot(t[0] - q[0], t[1] - q[1]) < .5)).sort((a, b) => Math.hypot(a[0] - lx, a[1] - lz) - Math.hypot(b[0] - lx, b[1] - lz))[0];
+  }
+  function jtTrayDown(eat){
+    const k = JT.hold; if (!k) return; JT.hold = null; if (!JAIL.g) return; const [mx, mz] = toMap(pos.x, pos.z), sp = jtTraySpot(mx, mz);
+    if (JT.down) { JAIL.g.remove(JT.down); JT.down = null; }
+    if (eat || jtIn('caf', mx, mz)) { const m = jtTrayMesh(k); m.position.set(sp[0], .82, sp[1]); m.rotation.y = sp[2]; JAIL.g.add(m); JT.down = m;
+      if (eat) { try { DRUNK.l = Math.max(0, DRUNK.l - 2); } catch (e) {} tone(520, .12, 'triangle', .03); say(JT_MEAL[k], 3400);
+        setTimeout(() => { if (JT.down === m) m.userData.top.material.map = jtTrayTex('done'); }, 5000); }
+      else say('The meal’s over. You leave your tray on the nearest table.', 2600); }
+    else say('A guard takes the tray off you on the way out. “It stays in the canteen.”', 2800);
+  }
+  function jtTrayPhase(k){
+    if (JT.hold) jtTrayDown(false);
+    const meal = ['bfast', 'lunch', 'dinner'].includes(k);
+    if (meal && JT.down && JAIL.g) { JAIL.g.remove(JT.down); JT.down = null; }
+    if (JT.cnt) { JT.cnt.visible = meal; if (meal) JT.cnt.userData.top.material.map = jtTrayTex(k); }
+    if (JT.dtray && meal) JT.dtray.userData.top.material.map = jtTrayTex(k);
+  }
   function jtStep(dt, mx, mz, now){
     if (!JT.d) return null; const t = now / 1000; if (!JT.built) try { jtBuild(); } catch (e) { console.error(e); JT.built = true; }
     if (!document.hidden) JT.s += dt; if ((JT.sv += dt) > 3) { JT.sv = 0; jtSave(); }
@@ -14873,9 +14967,10 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const near = (x, z, r) => Math.hypot(mx - JX - x, mz - JZ - z) < r;
     if ((P[0] === 'work' || P[0] === 'work2') && near(32.75, -24.9, 1.3)) { if (JT.made >= 6) return { label: 'Done for this shift', go(){ say('Six plates. The supervisor waves you off. “Enough. Don’t make the rest of them look bad.”', 3000); } };
       return { label: `Stamp a number plate (${JT.plate}/4)`, go(){ JT.plate++; tone(220 + JT.plate * 60, .08, 'square', .04); if (JT.plate >= 4) { JT.plate = 0; JT.made++; JT.w += 60; jtSave(); cashAdd(60, 'Prison wages: a number plate'); say(`A plate done: KA 01 ${String(1000 + Math.floor(Math.random() * 8999))}. ₹60 into your account. ${JT.w >= bailCost() ? 'That’s enough for bail.' : `Bail is ${inr(bailCost())}.`}`, 3000); } } }; }
-    if (['bfast', 'lunch', 'dinner'].includes(P[0]) && !JT.ate && near(37.9, -6.4, 1.1)) return { label: 'Collect your tray', go(){ JT.ate = true; try { DRUNK.l = Math.max(0, DRUNK.l - 2); } catch (e) {} tone(700, .1, 'triangle', .03); say({ bfast: 'Upma and a steel cup of sweet tea. It’s hot, which is something.', lunch: 'Rice, dal and a ladle of cabbage. The dal is thin. The rice is not.', dinner: 'Two chapatis, dal again, and a banana. The banana is the best thing you’ve eaten all week.' }[P[0]], 3400); } };
+    if (['bfast', 'lunch', 'dinner'].includes(P[0]) && !JT.ate && !JT.hold && near(37.9, -6.4, 1.1)) return { label: 'Collect your tray', go(){ JT.ate = true; JT.hold = P[0]; if (JT.cnt) JT.cnt.visible = false; tone(700, .1, 'triangle', .03); say('The server slides a tray across the counter. Find a seat at one of the tables.', 2800); } };
+    if (JT.hold && jtIn('caf', mx, mz)) { const tb = JT_TBL.find(([x, z]) => near(x, z, 2.1)); if (tb) return { label: 'Sit down and eat', go(){ jtTrayDown(true); } }; }
     if (JT.din && near(JT.din.x, JT.din.z, 1.7)) return { label: 'Talk to Dinesh', go: jtDin };
-    for (const [k, G] of Object.entries(JT_GANG)) if (near(G.at[0], G.at[1], 2.4) && JT.riot <= 0) {
+    for (const [k, G] of Object.entries(JT_GANG)) if (P[0] === 'yard' && near(G.at[0], G.at[1], 2.4) && JT.riot <= 0) {
       if (!JT.gang) return { label: `Talk to ${G.lead}`, go(){ askChoice('gang', v => { if (v !== 'yes') return say(`${G.lead} shrugs. “Your choice. The yard’s a big place. Until it isn’t.”`, 3400); JT.gang = k; jtSave(); say(`${G.lead}: “You’re with ${G.n} now. We look out for you. You look out for us.”`, 4200); tone(520, .2, 'triangle', .04); }, { h: G.lead, q: `${G.lead} looks you up and down. “New. You’ll want friends in here. Stand with ${G.n}?”`, a: [['yes', `Join ${G.n}`], ['no', 'Not now']] }); } };
       if (JT.gang === k) return { label: `Talk to ${G.lead}`, go(){ say(pickA(GANG_SAY[k]), 3400); } };
       const m = JT.mem.find(q => q.k === k && !q.lead); return { label: `Start a fight with ${G.n}`, go(){ crimAdd(1, 'A fight in the prison yard'); jfStart(m, `You walk into ${G.n}’s corner. One of them stands up.`); } };
