@@ -8562,7 +8562,9 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       + pRow('Fancy city graphics', 'Bloom, colour grading, haze and sun shadows in Bangalore. Prettier, much heavier.', 'fancy', fancyFx ? 'On' : 'Off')
       + pRow('Other visitors', 'See other people exploring as ghosts. Shares only your position, area and fight hits, never your name.', 'mp', mpOn ? 'On' : 'Off')
       + (snapState ? pRow('The snap', 'Creatures and weapons are dust, and your room is wrecked.', 'unsnap', 'Undo it') : '')
-      + pRow('Reset everything', 'Beaten creatures, unlocked weapons, your inventory and weapon wear.', 'reset', 'Reset')
+      + pRow('Save to a file', 'Download your progress, settings and phone as a small file, to keep or to carry to another browser.', 'save:out', 'Export')
+      + pRow('Load a save', 'Pick a file you exported. It replaces what this browser has saved, then the page reloads.', 'save:in', 'Import')
+      + pRow('Reset everything', 'Wipe everything this site has saved in this browser: progress, money, homes, the phone, your look and settings. The page reloads.', 'reset', 'Reset')
       + `<p class="psub" style="margin-top:14px">Controls and a guide to the site are on the <b>Help</b> tab${fine ? ' (or press H)' : ''}.</p>`;
     pauseBox.innerHTML = `<div class="phd"><i class="pav" style="background:var(--sun)">${esc(nm[0] || 'T')}</i><span><b>${A ? 'Fight paused' : esc(nm)}</b><small>${si ? `Season ${si.n} · ${esc(si.name)} · week ${si.week}` : 'Paused'}</small></span><button class="pres" type="button" data-pa="close">Resume ▶</button><button class="close" type="button" data-pa="close" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <div class="pmain"><nav class="pnav">${PTABS.map(([k, n, ic]) => `<button type="button" data-ptab="${k}" class="${pTab === k ? 'on' : ''}"><i>${ic}</i>${n}</button>`).join('')}</nav><div class="pbody">${body}</div></div>`;
@@ -8590,9 +8592,37 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (act2.startsWith('amb:')) { ambSet(act2.slice(4)); return renderPause(); }
     if (act2 === 'fancy') { fancyFx = !fancyFx; try { localStorage.setItem('ru-fancy', fancyFx ? '1' : '0'); } catch (er) {} if (fancyFx) GFX.noPost = false; renderPause(); }
     if (act2 === 'fx') { lowFx = !lowFx; fxChosen = true; try { localStorage.setItem('ru-lowfx', lowFx ? '1' : '0'); } catch (er) {} applyFx(); renderPause(); }
-    if (act2 === 'reset' && confirm('Reset all your fight progress? This can\u2019t be undone.')) { ['ru-bosses', 'ru-gauntlet', 'ru-necro', 'ru-storm', 'ru-inv', 'ru-held', 'ru-wear', 'ru-poison', 'ru-snap', 'ru-weapon', 'ru-arm', 'ru-evsolo', 'ru-evdone', 'ru-incursion', 'ru-instab', 'ru-recap', 'ru-lost', 'ru-saviour', 'ru-spark', 'ru-alt', 'ru-altseen', 'ru-metdoom', 'ru-inchero', 'ru-ach', 'ru-pet', 'ru-shop', 'ru-parts', 'ru-wreck', 'ru-cvwon', 'ru-galactus', 'ru-cvforced', 'ru-galbite', 'ru-eaten', 'ru-story', 'ru-cmask', 'ru-ultronred'].forEach(k => { try { localStorage.removeItem(k); } catch (er) {} }); location.reload(); }
+    if (act2 === 'save:out') saveExport();
+    if (act2 === 'save:in') saveImport();
+    if (act2 === 'reset' && confirm('Reset everything? Your progress, money, homes, phone, look and settings in this browser are wiped, and the page reloads. This can\u2019t be undone (export a save first if you might want it back).')) { saveWipe(); location.reload(); }
   });
   menuBtn.onclick = () => openPause();
+  // ---------- your save: export, import, reset ----------
+  // Everything the site keeps is in localStorage under ru-*. A save file holds those keys, except the ones that aren't
+  // progress: the chat's name, the visitor counter's flag and the other-visitors id (so a save carried to another
+  // browser never counts a visit twice or takes over someone's ghost). Nothing secret is ever in localStorage.
+  const SAVE_SKIP = k => /^ru-chat/.test(k) || k === 'ru-counted' || k === 'ru-pid';
+  function saveKeys(){ const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('ru-') && !SAVE_SKIP(k)) o[k] = localStorage.getItem(k); } } catch (e) {} return o; }
+  function saveExport(){
+    const keys = saveKeys(), n = Object.keys(keys).length; if (!n) return say('Nothing saved yet in this browser.', 2600);
+    const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const blob = new Blob([JSON.stringify({ site: 'rayanupadhyay.com', v: 1, at: d.toISOString(), keys }, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rayanupadhyay-save-' + stamp + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    say(`Saved ${n} things to a file.`, 2600);
+  }
+  function saveWipe(){ try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('ru-') && !SAVE_SKIP(k)) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); } catch (e) {} }
+  function saveImport(){
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 4e6) return say('That file is too big to be a save from this site.', 3000);
+      f.text().then(t => { let j; try { j = JSON.parse(t); } catch (e) { j = null; }
+        const keys = j && j.site === 'rayanupadhyay.com' && j.keys && typeof j.keys === 'object' ? Object.entries(j.keys).filter(([k, v]) => typeof k === 'string' && k.startsWith('ru-') && !SAVE_SKIP(k) && typeof v === 'string') : null;
+        if (!keys || !keys.length) return say('That isn’t a save from this site.', 3000);
+        if (!confirm(`Load this save (${keys.length} things${j.at ? ', from ' + String(j.at).slice(0, 10) : ''})? It replaces what this browser has saved, and the page reloads.`)) return;
+        const old = saveKeys(); saveWipe(); let ok = true; try { keys.forEach(([k, v]) => localStorage.setItem(k, v)); } catch (e) { ok = false; }
+        if (!ok) { saveWipe(); try { Object.entries(old).forEach(([k, v]) => localStorage.setItem(k, v)); } catch (e) {} return say('This browser couldn’t store that save, so nothing changed.', 3400); }
+        location.reload(); }).catch(() => say('Couldn’t read that file.', 2600)); };
+    inp.click();
+  }
   function applyFx(){
     if (!lowFx && GOV.lvl >= 6) GOV.lvl = 2; renderer.setPixelRatio(govPR()); resize(); if (typeof GFX !== 'undefined' && GFX.comp) GFX.comp.setPixelRatio(renderer.getPixelRatio());
     renderer.shadowMap.enabled = fine && !lowFx && GOV.lvl < 4;
