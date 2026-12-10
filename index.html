@@ -4446,7 +4446,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     const a = audio(); if (!a) return;
     const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
     o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    // a few milliseconds of fade-in, so short beeps don't click when they start
+    const at = Math.min(.008, dur / 3); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(.001, t + dur);
     o.connect(g); g.connect(out()); o.start(t); o.stop(t + dur + .02);
   }
 
@@ -6458,7 +6459,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     const env = (node, t, peak, att, dec) => { node.gain.setValueAtTime(0.0001, t); node.gain.exponentialRampToValueAtTime(peak, t + att); node.gain.exponentialRampToValueAtTime(0.0001, t + att + dec); };
     function pad(f, t, d){ [0, 4].forEach(det => { const o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = det; env(g, t, .045, .4, d); o.connect(g); g.connect(lp); o.start(t); o.stop(t + d + .6); }); }
     function pluck(f, t){ const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = f; env(g, t, .06, .01, .5); o.connect(g); g.connect(lp); o.start(t); o.stop(t + .6); }
-    function kick(t){ const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(45, t + .15); env(g, t, .5, .005, .25); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .3); }
+    function kick(t){ const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(45, t + .15); env(g, t, .2, .025, .3); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .3); }
     function hiss(t, type, fr, vol, dec){ const s = a.createBufferSource(); s.buffer = noise(a); const f = a.createBiquadFilter(); f.type = type; f.frequency.value = fr; const g = a.createGain(); env(g, t, vol, .002, dec); s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random()); s.stop(t + dec + .05); }
     const crackle = a.createBufferSource(); crackle.buffer = noise(a); crackle.loop = true; const cf = a.createBiquadFilter(); cf.type = 'highpass'; cf.frequency.value = 3000; const cg = a.createGain(); cg.gain.value = .012; crackle.connect(cf); cf.connect(cg); cg.connect(bus); crackle.start();
     const timer = setInterval(() => {
@@ -6466,8 +6467,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
         const bar = Math.floor(step / 8) % 4, p8 = step % 8, t = next + (p8 % 2 ? beat * .08 : 0);
         if (p8 === 0) chords[bar].forEach(m => pad(mtof(m), t, beat * 4));
         if (p8 === 0 || p8 === 5) kick(t);
-        if (p8 === 4) hiss(t, 'bandpass', 1800, .12, .14);
-        hiss(t, 'highpass', 7000, p8 % 2 ? .015 : .03, .04);
+        if (p8 === 4) hiss(t, 'bandpass', 900, .035, .22);   // a soft brushed snare; no hi-hat (its steady tick sounded like a metronome)
         if (p8 === 3 || p8 === 6) pluck(mtof(chords[bar][Math.floor(Math.random() * 4)] + 12), t);
         next += beat / 2; step++;
       }
