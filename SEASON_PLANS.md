@@ -120,6 +120,8 @@ One idea runs through every season and every villain: **a debt**. Somebody alway
 | Prime's old choice, when his own world tore | S14, Who He Was | S15: you make the other one |
 | A clock that never matches the time | S10 | S15: the end of time |
 | 1811 | S1 (the unknown number), the lair safe (built) | Phase 3: you're the Keeper, and the one who called |
+| Prime's enforcers follow Leo from Dubai to Bangalore and lose him on Mandalink island | Paid in Full Part 2, chapter 1 (Home Ground; to build) | Part 2, Collected: Prime comes for Leo himself |
+| Rayan's character hides Leo through the bookshelf and the moon gate: "Then don't be here when they do." | Paid in Full Part 2, chapter 1 (to build) | S13: it already knows the Traveller's friend |
 
 ### Site themes (each season reinvents the whole site, from Season 2)
 The 3D world, the simple view, the side panel, the phone, the HUD and the fonts all change with the season (`SEASON_THEMES` in `index.html`). The room keeps its layout, but its accent colours follow the theme.
