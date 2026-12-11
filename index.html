@@ -3503,6 +3503,19 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     return { goal: g };
   }
   const rufReviewOpen = () => { try { return panel.classList.contains('on') && !!panelBody.querySelector('.rvplay'); } catch (e) { return false; } };
+  // reading (the side panel open in the room): it keeps its distance and stays out of the middle of your view
+  const rufReading = () => { try { return panel.classList.contains('on'); } catch (e) { return false; } };
+  const rufCamF = new THREE.Vector3();
+  function rufClear(p){
+    camera.getWorldDirection(rufCamF); let fx = rufCamF.x, fz = rufCamF.z; const fl = Math.hypot(fx, fz); if (fl < .01) return null; fx /= fl; fz /= fl;
+    const cx = camera.position.x, cz = camera.position.z, rx = -fz, rz = fx, TAN = .58;
+    const inView = (x, z) => { const vx = x - cx, vz = z - cz, al = vx * fx + vz * fz, sd = vx * rx + vz * rz; return Math.hypot(vx, vz) < 1.8 || (al > -.3 && al < 7 && Math.abs(sd) < al * TAN + .55); };
+    if (!inView(p[0], p[1])) return null;
+    const vx = p[0] - cx, vz = p[1] - cz, al = Math.max(1.4, Math.min(3, vx * fx + vz * fz)), s0 = (vx * rx + vz * rz) < 0 ? -1 : 1, sd = al * TAN + .95;
+    for (const s of [s0, -s0]) { const q = rufClamp(cx + fx * al + rx * sd * s, cz + fz * al + rz * sd * s); if (!inView(q[0], q[1])) return q; }
+    for (const s of [s0, -s0]) { const q = rufClamp(cx - fx * .6 + rx * 1.9 * s, cz - fz * .6 + rz * 1.9 * s); if (!inView(q[0], q[1])) return q; }
+    return null;
+  }
   function rufStep(dt, now){
     const R = RUF, m = R.m;
     try { found.size; entered; PHX.fl; tourI; pet; JAIL; KIT; EXP; HRM; PED; } catch (e) { return; } // the frame loop can start before the rest of the room script has run
@@ -3555,6 +3568,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
         } else if (R.fitT > 0) { if (dYou > 1.6) { const a = yaw - 1.1; goal = rufClamp(pos.x - Math.sin(a) * 1.1, pos.z - Math.cos(a) * 1.1); speed = 3; } act = 'sign'; }
         else if (R.hs && (hs = rufHideStep(R, dt, dYou))) { act = hs.act; if (hs.face != null) face = hs.face; R.err = null; }
         else if (R.mode === 'guide' || R.mode === 'hint' || R.mode === 'go') {
+          if (rufReading()) { const q = rufClear(R.tgt); if (q) R.tgt = q; } // reading: it shows you from the side, not from in front of the page's subject
           goal = R.tgt; speed = 1.9;
           if (Math.hypot(R.tgt[0] - R.x, R.tgt[1] - R.z) < .06) { const was = R.mode; R.mode = 'show'; R.hold = was === 'go' ? 2.4 : 4; face = Math.atan2(R.face[0] - R.x, R.face[1] - R.z); goal = null;
             if (was !== 'go') { rufSay(R.line, 4000); const rk = was === 'hint' ? 'point' : R.react || 'point'; rufAct(rk, rk === 'paper' ? 5.5 : 3.4, rk === 'paper' ? null : R.face); } }
@@ -3580,7 +3594,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
           if (err[2] === 'type') face = Math.PI;
           if (err[2] === 'paper' && !goal) face = toYou; // it reads facing the room, so you see the printout's title
         }
-        else if (R.sit > 0 || (R.still > 14 && R.hold <= 0)) {
+        else if ((R.sit > 0 || (R.still > 14 && R.hold <= 0)) && !(rufReading() && rufClear([RUF_BEAN[0], RUF_BEAN[1] + .92]))) { // not while you're reading, if the beanbag is in your view
           // you stood still: it sits on the beanbag (or naps in it, at night) until you walk off
           if (R.sit === 0) R.sit = .001; keepSit = true;
           const bx = RUF_BEAN[0], bz = RUF_BEAN[1] + .92;
@@ -3690,6 +3704,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (!act && R.act) { act = R.act.k; if (act === 'paper') face = toYou; else if (R.act.face) face = Math.atan2(R.act.face[0] - R.x, R.act.face[1] - R.z); }
     // moving: walls in the city (it slides along them, and if it gets stuck far from you it pops back beside you)
     // the red and black suit: across a gap it blinks to the far end in a puff, instead of walking
+    // reading in the room: wherever it was heading (or standing), it keeps out of your view; with reduced motion it's just placed there
+    if (room && !seat && !keepSit && !R.hs && !rufTour() && R.mode !== 'guide' && R.mode !== 'hint' && rufReading()) { const q = rufClear(goal || [R.x, R.z]); if (q) { if (reduce) { R.x = q[0]; R.z = q[1]; goal = null; } else { goal = q; speed = Math.max(speed, 1.8); if (act === 'sleeve' || act === 'point') act = null; } } }
     if (goal && !seat && !reduce && rufPow() === 'blink' && !(R.blinkCd > 0) && R.sit < .01) { const bx = goal[0] - R.x, bz = goal[1] - R.z, bd = Math.hypot(bx, bz);
       if (bd > 4) { const nx = goal[0] - bx / bd * .8, nz = goal[1] - bz / bd * .8; if (room || aloft || rufOk(nx, nz)) { const sc2 = m.root.parent; if (R.fx && sc2) { sc2.add(R.fx); R.fx.position.set(R.x, R.y + .015, R.z); R.fx.userData.t = 0; } R.x = nx; R.z = nz; R.blinkCd = 3; R.stuck = 0; tone(900, .06, 'sine', .02); } } }
     if (goal) {
