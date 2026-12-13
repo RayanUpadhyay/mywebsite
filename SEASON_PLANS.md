@@ -122,6 +122,8 @@ One idea runs through every season and every villain: **a debt**. Somebody alway
 | 1811 | S1 (the unknown number), the lair safe (built) | Phase 3: you're the Keeper, and the one who called |
 | Prime's enforcers follow Leo from Dubai to Bangalore and lose him on Mandalink island | Paid in Full Part 2, chapter 1 (Home Ground; to build) | Part 2, Collected: Prime comes for Leo himself |
 | Rayan's character hides Leo through the bookshelf and the moon gate: "Then don't be here when they do." | Paid in Full Part 2, chapter 1 (to build) | S13: it already knows the Traveller's friend |
+| Rayan's character tells you its name on Frank's roof in the blackout: "Rayan calls me Vox. Nobody else does. You can." | S4, Part 2 (Curfew) | Its contact and its name answer change for good; Paid in Full Part 2 (Past Due) calls it Vox |
+| Past Due calls it Vox from the first scene, and it tells Leo "I'm Vox, Rayan's assistant. Not Rayan." | Paid in Full Part 2 (Past Due), launching with S13, after S4's reveal | The name is already the player's to share: Leo hears it because the Traveller was trusted with it first |
 
 ### Site themes (each season reinvents the whole site, from Season 2)
 The 3D world, the simple view, the side panel, the phone, the HUD and the fonts all change with the season (`SEASON_THEMES` in `index.html`). The room keeps its layout, but its accent colours follow the theme.
@@ -414,6 +416,14 @@ Bangalore has been dark since the night Marigold fell. Reyes has made herself **
   - arcs you can see coming;
   - Static moves along the cables, so you cut or ground them.
 - **Everything from Seasons 1–3 carries over:** the guns and blades, the rope swing, the slide and vault, and the Comet.
+
+### Rayan's character tells you its name (Part 2, Curfew)
+Rayan's character is Rayan's assistant, and Rayan calls it **Vox**. Nobody else does, and until this scene the site never uses the name. It comes along this season (a blackout isn't a flood or a collapse, so it's not on the shelf) and, as in every fight, ducks out of sight when things get rough.
+- **When:** the end of Part 2. You've run the last of Velvet's power cells to Frank's camp, so the camp has light again because of you (that's what earns it). Then the curfew sirens start, and the two of you wait them out in the dark on the camp's roof while the searchlights sweep past.
+- **The scene:** quiet, no music sting, no speech about trust. It sits with you a while. Then: *“Rayan calls me Vox.”* A short pause. *“Nobody else does. You can.”* Then it goes back to what it was doing (watching the searchlights, or stacking a block), and the Part carries on.
+- **After it:** its phone contact quietly changes from "Rayan's character" to "Vox" (no banner, no message about it), and its answer to "what's your name" becomes *“Vox. Rayan's the only other one who uses it.”*
+- **Until then, it has no name** on the site, as now. With seasons off it has no name, whatever was earned: the name only shows while seasons are on and the reveal has happened (saved with Season 4's progress in `ru-season`, e.g. `s4.vox`).
+- **Engine notes for when Season 4 is built:** `blkNm()` returns "Vox" only when `seasonsOn()` and the reveal is saved; the save-migration line that drops the character's old texts matching `/Vox|Minecraft|rename me/` (in `index.html`, near `THREADS`) must stop matching "Vox", or it would delete every text that uses the name on the next load; and `RUF_TELL`/`txReply`'s "what's your name" answer gets the new line.
 
 ### What you keep
 - **Tools:** the lantern and the toolkit.
@@ -821,7 +831,7 @@ Phase 1 (Seasons 1–8) happened in Bangalore, and ended with Prime escaping. In
 - **Skins:** Native (story), Freeform (challenge), Mason's Plate (villain).
 - **The Offer is quiet:** no speech about loyalty. Its choice is shown by what it does: it walks back to you with one arm.
 - **Blocks:** plain colours with a simple bevel. Nothing copied from any other game: no mobs, characters, textures, sounds or music.
-- **Replaces** the earlier Blockfall draft (the Architect, the copy, Vox and the rename clues). That draft went with New Bangalore and with the character's name.
+- **Replaces** the earlier Blockfall draft (the Architect, the copy, Vox and the rename clues). That draft went with New Bangalore and with the character's name. (The name Vox is used again, deliberately, for the character itself: Rayan's name for his assistant, which it tells you in Season 4.)
 
 ## Phase 2 · Chapter 5 (Season 13) · Homecoming (20 October – 16 November 2027)
 
@@ -941,12 +951,14 @@ The meteor misses the sea and lands on the Kaveri Energy Research Facility, a (f
 # Character roadmap (Rayan's character, outside the seasons)
 
 > **Reworded (December 2026):** the character has no name, isn't called a Minecraft character, can't be renamed (`ru-buddyname` is gone), and is a friendly greeter who talks about Rayan in the third person. Its Phase 2 story (below) replaces the earlier Blockfall draft.
+>
+> **Its name (plan, December 2026):** it's Rayan's assistant, and Rayan calls it **Vox**. It tells the player in Season 4 (Part 2, Curfew), as a sign that it trusts them; until then, and always with seasons off, it has no name on the site. Past Due (Paid in Full Part 2) calls it Vox throughout, since it launches with Season 13, after the reveal.
 Rayan's character (a blocky figure built from Rayan's photo, `downloads/avatar/`) isn't a season thing: it's for every visitor. Phase 2 gives it a story, for opted-in players only; everything else here works whether seasons are on or not.
 
 **Built:**
 - In the simple view's hero: it walks about, turns when you drag it, and follows you down the page.
 - In the room: a figure on the shelf calls it out or sends it back. It follows you round the bedroom, sits on the beanbag when you stand still, dances while a record plays, walks over to whatever you click and says a line about it, nudges you towards hidden extras you haven't found, and cheers when you find one.
-- On the phone: it's a contact, "Rayan's character" (`blkNm()`). It has no name and can't be renamed. It texts little (a tip or a joke at most twice a visit, only while you're apart), talks in person instead, and answers when you text it.
+- On the phone: it's a contact, "Rayan's character" (`blkNm()`). It has no name (until Season 4's reveal, planned) and can't be renamed. It texts little (a tip or a joke at most twice a visit, only while you're apart), talks in person instead, and answers when you text it.
 - In the room, with a life of its own: errands to the shelf, the desk, the window and the build corner (it may ignore you until you click it or something else). It types at the desk while RayanOS is open, flops into the beanbag when a record starts and then dances, flips through the reviews notebook, looks out of the window at night and naps on the bed or beanbag late. It walks ahead on the Tour and the Start here flight and points at each stop, reacts to what you click (excited at the AgriBridge map, a bow at the moon gate, trying on the swim medals), turns its head with yours when you stand facing it, and holds up a “Nice fit!” sign when you change your outfit or skin. It places blocks in the build corner where you click (they stay for the visit), and it remembers returning visitors and the last thing they found (`ru-buddy-mem`).
 - In the city: it comes out with you and walks beside you, waves at passers-by, waits at crossings, rides in the passenger seat, runs along the street under you while you swing or stand on a roof, stops at shop windows and jogs to catch up, leads you to your pin and waits there, nudges you towards curiosities you haven't found, poses in photo mode, splashes in the tower pool and naps on your home's bed at night. In fights it's an ally: it throws blocks from behind cover and cheers, and ducks out of sight when things get rough. It never dies and is never shown hurt.
 - With the pet: it plays fetch and helps with walks when one is due.
@@ -954,16 +966,17 @@ Rayan's character (a blocky figure built from Rayan's photo, `downloads/avatar/`
 
 **The shelf rule (seasons on only):** in a dangerous season it goes back to the shelf before the danger arrives and texts “I'll sit this one out. I'm on the shelf.” The figure stays there until the season ends. Built for Season 2 (the flood). Where it goes in later seasons (plan only, until those seasons have files):
 - Season 1 and 3: it comes along; nothing there is a flood or a collapse.
-- Season 4 (Blackout) and Season 5 (The Eruption): back to your bedroom shelf.
+- Season 4 (Blackout): it comes along (a blackout isn't a flood or a collapse), because it tells you its name there (see Season 4).
+- Season 5 (The Eruption): back to your bedroom shelf.
 - Season 6 to 8: the shelf in your room; in any season set in Prime's world (S8), the shelf it's sent back to is in your room in Bangalore, and it texts from there.
 - Phase 2 (S9 to S15): it comes along into the other universes (it's part of the story), except where a season sends it back to your bedroom shelf. From S14's finale to S15's second Part it's gone (below).
 
 **Its Phase 2 story (seasons on only, plan only):**
-- **The rules don't change:** no name, Rayan in the third person, its own voice, every line factual about Rayan. Damage is missing blocks and light, never a wound, and nothing graphic. None of it reaches the simple view, whose hero always keeps the default.
+- **The rules don't change:** no name until Season 4's reveal (then Vox, for opted-in players who earned it), Rayan in the third person, its own voice, every line factual about Rayan. Damage is missing blocks and light, never a wound, and nothing graphic. None of it reaches the simple view, whose hero always keeps the default.
 - **S10 · Unwound:** it saves you from a time-cut and loses its left arm, which comes apart into blocks. It stays one-armed for the rest of the phase, in the room and the city as well as the season, for opted-in players (proposed: its throws, waves and poses work with one arm).
 - **S12 · Blockfall:** it takes you to its home, a block world. Its world offers it its arm back if it stays, and it chooses you, quietly. It leaves with one block from home.
 - **S14 · Ashline:** Prime's test cut hits it, and it's torn apart into blocks and light, with one short last line. Until S15, for opted-in players, it's gone: the shelf figure stays where it is, its thread is silent and its contact is greyed out, and it doesn't come out in the room or the city.
-- **S15 · The Seam:** the block from home, the Seed and the builders' gate bring it back as a human, with two arms and its own face (not Rayan's), still with no name. At the end, it's standing where you were.
+- **S15 · The Seam:** the block from home, the Seed and the builders' gate bring it back as a human, with two arms and its own face (not Rayan's), still called Vox (for players who earned the name in Season 4). At the end, it's standing where you were.
 - **Still to decide:** whether the human form keeps the companion skins (`BLK_SKINS`), what it looks like in the room and the city after S15, and whether the seasons looping back changes any of it.
 
 **Later (not built yet):**
