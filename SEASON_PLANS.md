@@ -120,7 +120,7 @@ One idea runs through every season and every villain: **a debt**. Somebody alway
 | Prime's old choice, when his own world tore | S14, Who He Was | S15: you make the other one |
 | A clock that never matches the time | S10 | S15: the end of time |
 | 1811 | S1 (the unknown number), the lair safe (built) | Phase 3: you're the Keeper, and the one who called |
-| Prime's enforcers follow Leo from Dubai to Bangalore and lose him on Mandalink island | Paid in Full Part 2, chapter 1 (Home Ground; to build) | Part 2, Collected: Prime comes for Leo himself |
+| Prime's enforcers follow Leo from Dubai to Bangalore and lose him on Mandalink island | Paid in Full Part 2 (Past Due), Chapters 2 to 4 (built) | Past Due, Chapter 5 (The Siege, the last chapter): Prime comes for Leo himself, with his red magic |
 | Rayan's character hides Leo through the bookshelf and the moon gate: "Then don't be here when they do." | Paid in Full Part 2, chapter 1 (to build) | S13: it already knows the Traveller's friend |
 | Rayan's character tells you its name on Frank's roof in the blackout: "Rayan calls me Vox. Nobody else does. You can." | S4, Part 2 (Curfew) | Its contact and its name answer change for good; Paid in Full Part 2 (Past Due) calls it Vox |
 | Past Due calls it Vox from the first scene, and it tells Leo "I'm Vox, Rayan's assistant. Not Rayan." | Paid in Full Part 2 (Past Due), launching with S13, after S4's reveal | The name is already the player's to share: Leo hears it because the Traveller was trusted with it first |
@@ -656,6 +656,7 @@ This time, it isn't yours.
   - you, from the other Bangalore, as you would be if you'd won every fight and never stopped;
   - Prime has made himself **god-emperor** of his world: robed, armoured and enthroned, with a crown of black iron, worshipped from a palace at the top of the red city;
   - same face and same voice, in black and red, using your own weapons;
+  - he has **magic as well as rift technology**: dark red magic that crackles round his hand, used rarely and without effort (one bolt is enough). The rifts are how he travels and how the Shear cuts; the magic is his own. Paid in Full Part 2 (Past Due) is the first time it's seen;
   - he has already swallowed other worlds this way, and Ssera's was one of them;
   - *“I’m not your enemy. I’m your best ending.”*
   - An original character: the tyrant-emperor in armour is an old archetype, but the look, the name and the story are his own, not Marvel's Doom.
