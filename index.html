@@ -6463,32 +6463,35 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   }
 
   // ---------- lo-fi from the speakers ----------
-  let lofi = null, noiseBuf = null;
+  let lofi = null, noiseBuf = null;   // noise() is shared by the room's other sounds
   function noise(a){ if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return noiseBuf; }
+  // Three real CC0 loops (MUSIC.md), fetched from downloads/lofi/ only the first time the speakers go on, never at page
+  // load. Each is baked to join on itself; loopStart/loopEnd come from its exact length in samples (skipping any MP3
+  // encoder delay the browser leaves in), so it loops with no click. Twice round, then a 3 s crossfade into the next.
+  const LOFI = [['loop-1', 4287228], ['loop-2', 2204997], ['loop-3', 2116604]], LOFI_BUF = {};
+  let lofiI = 0;
+  function lofiBuf(i){
+    const [f, n] = LOFI[i];
+    return LOFI_BUF[f] || (LOFI_BUF[f] = fetch('downloads/lofi/' + f + '.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(ab => new Promise((res, rej) => audio().decodeAudioData(ab, res, rej)))
+      .then(buf => { const r = buf.sampleRate / 44100, off = Math.min(Math.max(0, buf.length - n * r), 1105 * r) / buf.sampleRate; return { buf, off, len: Math.min(n / 44100, buf.duration - off) }; })
+      .catch(e => { delete LOFI_BUF[f]; throw e; }));
+  }
   function startLofi(){
     const a = audio(); if (!a) return;
     const bus = a.createGain(); bus.gain.setValueAtTime(0, a.currentTime); bus.gain.linearRampToValueAtTime(.55, a.currentTime + 1.5); bus.connect(out());
-    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1600; lp.connect(bus);
-    const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-    const chords = [[57, 60, 64, 67], [53, 57, 60, 64], [50, 53, 57, 60], [52, 55, 59, 62]];
-    const beat = 60 / 74; let next = a.currentTime + .1, step = 0;
-    const env = (node, t, peak, att, dec) => { node.gain.setValueAtTime(0.0001, t); node.gain.exponentialRampToValueAtTime(peak, t + att); node.gain.exponentialRampToValueAtTime(0.0001, t + att + dec); };
-    function pad(f, t, d){ [0, 4].forEach(det => { const o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = det; env(g, t, .045, .4, d); o.connect(g); g.connect(lp); o.start(t); o.stop(t + d + .6); }); }
-    function pluck(f, t){ const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = f; env(g, t, .06, .01, .5); o.connect(g); g.connect(lp); o.start(t); o.stop(t + .6); }
-    function kick(t){ const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(45, t + .15); env(g, t, .2, .025, .3); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .3); }
-    function hiss(t, type, fr, vol, dec){ const s = a.createBufferSource(); s.buffer = noise(a); const f = a.createBiquadFilter(); f.type = type; f.frequency.value = fr; const g = a.createGain(); env(g, t, vol, .002, dec); s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random()); s.stop(t + dec + .05); }
-    const crackle = a.createBufferSource(); crackle.buffer = noise(a); crackle.loop = true; const cf = a.createBiquadFilter(); cf.type = 'highpass'; cf.frequency.value = 3000; const cg = a.createGain(); cg.gain.value = .012; crackle.connect(cf); cf.connect(cg); cg.connect(bus); crackle.start();
-    const timer = setInterval(() => {
-      while (next < a.currentTime + .4) {
-        const bar = Math.floor(step / 8) % 4, p8 = step % 8, t = next + (p8 % 2 ? beat * .08 : 0);
-        if (p8 === 0) chords[bar].forEach(m => pad(mtof(m), t, beat * 4));
-        if (p8 === 0 || p8 === 5) kick(t);
-        if (p8 === 4) hiss(t, 'bandpass', 900, .035, .22);   // a soft brushed snare; no hi-hat (its steady tick sounded like a metronome)
-        if (p8 === 3 || p8 === 6) pluck(mtof(chords[bar][Math.floor(Math.random() * 4)] + 12), t);
-        next += beat / 2; step++;
-      }
-    }, 100);
-    lofi = { stop(){ bus.gain.cancelScheduledValues(a.currentTime); bus.gain.setValueAtTime(bus.gain.value, a.currentTime); bus.gain.linearRampToValueAtTime(0, a.currentTime + .8); clearInterval(timer); setTimeout(() => { try { crackle.stop(); bus.disconnect(); } catch (e) {} }, 1000); } };
+    const L = { src: [], timer: 0, dead: false };
+    const play = fade => lofiBuf(lofiI % LOFI.length).then(B => {
+      if (L.dead) return; lofiI++;
+      const s = a.createBufferSource(), g = a.createGain(), t0 = a.currentTime + .05;
+      s.buffer = B.buf; s.loop = true; s.loopStart = B.off; s.loopEnd = B.off + B.len; s.connect(g); g.connect(bus);
+      g.gain.setValueAtTime(fade ? 0 : 1, t0); if (fade) g.gain.linearRampToValueAtTime(1, t0 + 3);
+      L.src.forEach(o => { try { o._g.gain.cancelScheduledValues(t0); o._g.gain.setValueAtTime(o._g.gain.value, t0); o._g.gain.linearRampToValueAtTime(0, t0 + 3); o.stop(t0 + 3.2); } catch (e) {} });
+      s._g = g; s.start(t0, B.off); L.src = [s];
+      L.timer = setTimeout(() => play(true), Math.max(20, B.len * 2 - 3) * 1000);
+    }).catch(() => { if (!L.dead && lofi) { say('The lo-fi couldn\u2019t load.', 2200); lofi = null; } });
+    play(false);
+    lofi = { stop(){ L.dead = true; clearTimeout(L.timer); bus.gain.cancelScheduledValues(a.currentTime); bus.gain.setValueAtTime(bus.gain.value, a.currentTime); bus.gain.linearRampToValueAtTime(0, a.currentTime + .8); setTimeout(() => { try { L.src.forEach(x => x.stop()); bus.disconnect(); } catch (e) {} }, 1000); } };
   }
   function toggleLofi(){ if (lofi) { lofi.stop(); lofi = null; say('Lo-fi off.', 1400); } else { startLofi(); say(muted ? 'Lo-fi on, but sound is muted. Use the speaker button up top.' : 'Lo-fi on. Click the speakers again to stop.', 2600); } }
 
