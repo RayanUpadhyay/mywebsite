@@ -14,80 +14,33 @@ Instead of a normal portfolio page, the site is a 3D room you can walk around in
 - **Music:** some of my vinyl, album covers on the wall and speakers that play lo-fi.
 - **News pill:** a short announcement driven by `news.json`, plus a news feed pulled from Mandalink's announcement board.
 - **The city:** step out of the room into an island version of Bangalore, cut off from the other cities and the Far Range mountains by the sea. You can walk, drive, take the ferry or swim. Your tower has an underground garage with about ten vehicles to take out.
-- **Seasons:** a new story every four weeks, starting 18 November 2026 (see below).
+- **My games:** *Paid in Full* and its sequel *Past Due*, two first-person games for the web, out on 13 January 2027 (see below).
 - **Mandalink story and mini-games:** a Mandalink world of radical islands, side quests and a growing list of arcade games.
 - **Private channel:** the walkie-talkie on the desk (or `/#chat`) opens an end-to-end encrypted, password-protected chat. See below.
 - **Simple view** for anyone who just wants the information without the 3D.
 
-## Seasons
+## My games
 
-The world runs in seasons of four weeks each, with a new part unlocking every week. Each season has its own villain, boss fights, a tool or vehicle you keep, three skins to earn and a change it leaves on the map for good. The phone's Season tab shows your progress, lets you replay the season's scenes, and holds your Loadout and Wardrobe.
+Two first-person games I made for the web, drawn in the same 3D style as the room. Both come out on 13 January 2027; the site shows them from that day (add `?preview` to the address to see their cards and project pages early).
 
-### Season 1 · Landfall (18 November – 15 December 2026)
+- **[Paid in Full](https://paidinfull.rayanupadhyay.com):** Leo's father signed for a loan the family can't pay, and Leo flies to Dubai to work it off, but the debt only goes up. A prologue, eight chapters and an epilogue, then free roam. Download: `downloads/paid-in-full.html` (one file, plays offline), or the Android app, `downloads/paid-in-full-1.0.apk`.
+- **[Past Due](https://paidinfull.rayanupadhyay.com/pastdue/):** the sequel. Leo paid off a debt that was never meant to be paid, and the Registry comes to Bangalore to close his file. A prologue and five chapters. Download: `downloads/past-due.html`, or the Android app, `downloads/past-due-1.0.apk`.
 
-A meteor crashes into the sea off the west coast, and the Salvager wants every piece of it.
-
-| Part | Unlocks | What happens |
-|---|---|---|
-| 1 · Impact | 18 Nov | The meteor comes down. The Keeper gives you a scanner at the ferry pier; find three fragments on the beaches, then fight off a scrapper ambush on the west beach. |
-| 2 · Salvage | 25 Nov | The Salvager's drones race you to four more fragments. Take the ferry to his barge and beat the Hauler, an armoured rig you have to get behind. |
-| 3 · Crash Isle | 2 Dec | A new island rises where the meteor fell. Find three crystal shards past the searchlights, beat the Foreman (shielded by crystal pylons) and light the core. |
-| 4 · The Salvager | 9 Dec | The finale, in three phases: his drone swarm and magnet, his salvage mech, then him while the crater floods. |
-
-- **Weapons you keep:** blaster pistol, scatter gun, scrap rifle, shard sword, heavy wrench and harpoon spear. You carry one gun and one melee weapon (Q switches; phones get Fire, Swing and Switch buttons).
-- **Skins:** Crater Scout (light the core), Meteor Glow (beat the Foreman without being spotted) and Salvager's Rig (beat the finale).
-- **Left on the map:** Crash Isle, with the core's beam.
-- Every boss has an intro and an outro scene, and there's a Season 1 trailer in the Season tab.
-
-### Season 2 · High Water (16 December 2026 – 12 January 2027)
-
-A wave pours through the tear and drowns Bangalore. You wake up on a plank in a flooded city you can swim anywhere, with sharks in the water and Captain Brine's pirates on the rooftops.
-
-| Part | Unlocks | What happens |
-|---|---|---|
-| 1 · Adrift | 16 Dec | Find a boat, reach the survivors' rooftop camp, get a harpoon gun, rescue three people and survive the great shark. |
-| 2 · Brine's Harbour | 23 Dec | Raiders steal the camp's supplies. Catch their boats, then beat First Mate Sable. |
-| 3 · The Deep | 30 Dec | Dive to the drowned pump house, turn its three valves, and beat Ironjaw. |
-| 4 · High Water | 6 Jan | Board Captain Brine's ship as the pumps start, and the city drains. |
-
-- **Kept:** the boat, the harpoon gun and the diving gear.
-- **Skins:** Diver, Canal Captain (finish Part 1 without being bitten) and Brine's Coat.
-- **Left on the map:** the sunken district, with Brine's wreck.
-
-### Season 3 · The Syndicate (13 January – 9 February 2027)
-
-When the water drains, the Marigold Syndicate owns half the city: every shop pays, and their stamp is on every door. Inspector Reyes, whose station is still full of mud, asks you to help.
-
-| Part | Unlocks | What happens |
-|---|---|---|
-| 1 · Protection | 13 Jan | Break the rackets on your street, chase a collector through the market (vault the barricades, slide under the shutters), survive the night raid, and beat Brass, the enforcer. |
-| 2 · The Ledger | 20 Jan | Rob the Syndicate's counting house (quiet is optional: sight cones, takedowns, flashbangs), beat the Ledger and find out who he really is. Then a fight you can't win. |
-| 3 · The Velvet Run | 27 Jan | Get a rope launcher and the Comet. Stop three convoys by dropping on them from a roof or spiking their tyres; one is a decoy. Then run Velvet down. |
-| 4 · Marigold | 3 Feb | Storm Marigold's tower: the lobby, a swing route up the outside past the snipers, a rooftop chase, and Marigold in her greenhouse. |
-
-- **Five districts** to free (three of each one's four rackets), and **heat**: with two marigolds or more the Syndicate ambushes you in alleys, from vans and with snipers. Lie low or hide in your garage to cool off.
-- **New moves:** slide (sprint, then crouch) and vault (sprint at a low wall), from the start of the season.
-- **Kept:** the rope launcher, the Comet (nitro and tyre spikes; it waits in your garage) and the stun baton.
-- **Skins:** Undercover (finish the story), Clean Hands (do the heist unseen) and Marigold's Suit (beat the finale).
-- **Left on the map:** Marigold's tower, dark now and Reyes's, and marigold graffiti across the city.
-
-Add `?week=N` to the address to preview a later part, or `?season=N` to preview another season.
+The games are built in their own repo; the files here are copies of its builds.
 
 ## Tech
 
-The whole site is a single self-contained **`index.html`** (apart from one small script per season): vanilla JavaScript, CSS, and [Three.js r128](https://threejs.org/) from cdnjs. There's no build step and no framework. It's hosted on GitHub Pages with a custom domain (`CNAME`).
+The whole site is a single self-contained **`index.html`**: vanilla JavaScript, CSS, and [Three.js r128](https://threejs.org/) from cdnjs. There's no build step and no framework. It's hosted on GitHub Pages with a custom domain (`CNAME`).
 
 | File | Purpose |
 |---|---|
 | `index.html` | The entire site |
-| `seasons/` | One script per season (`s01.js` is Season 1), loaded only while that season runs |
 | `news.json` | The current news-pill message, link and expiry date |
 | `og-card.jpg` | Link preview image (Open Graph and Twitter cards), 1200x630 |
-| `downloads/` | Files offered for download (AgriBridge APK) |
+| `downloads/` | Files offered for download (the AgriBridge, Mandalink and game APKs, and the games as single files) |
 | `CNAME` | Custom domain for GitHub Pages |
 | `CHAT_SETUP.md` | How to set up the private chat |
 | `CLAUDE.md` | Notes on how the code fits together |
-| `SEASON_PLANS.md` | Plans for seasons that aren't built yet |
 
 ## Running locally
 
@@ -129,8 +82,8 @@ Rayan Upadhyay · [LinkedIn](https://www.linkedin.com/in/rayan-upadhyay-91b73b37
 You found the repo, so you deserve a gift for checking it out. A few cheat codes:
 
 1. Open the laptop in the bedroom and go to the Terminal.
-2. Type `sudo wardrobe --all` (or `iddqd`) to unlock every season skin.
-3. Type `sudo unlock --forever` (or `kaleidoscope`) to unlock every suit, every suit variant and every weapon skin for good, including any that later seasons add.
+2. Type `sudo wardrobe --all` (or `iddqd`) to unlock every weapon skin.
+3. Type `sudo unlock --forever` (or `kaleidoscope`) to unlock every weapon skin for good.
 4. Type `sudo money --infinite` (or `motherlode`) for infinite cash. Run it again to turn it off.
 5. Type `sudo travel --secret` (or `xyzzy`) to visit Lanternfall, a city that isn't on any map. Walk back through the glowing gate to get home.
 
