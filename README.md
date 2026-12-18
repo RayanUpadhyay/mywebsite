@@ -21,7 +21,7 @@ Instead of a normal portfolio page, the site is a 3D room you can walk around in
 
 ## My games
 
-Two first-person games I made for the web, drawn in the same 3D style as the room. Both come out on 13 January 2027; the site shows them from that day (add `?preview` to the address to see their cards and project pages early).
+Two first-person games I made for the web, drawn in the same 3D style as the room. Both come out on 13 January 2027; the site shows them from that day in Latest, with a project page each (add `?preview` to the address to see them early).
 
 - **[Paid in Full](https://paidinfull.rayanupadhyay.com):** Leo's father signed for a loan the family can't pay, and Leo flies to Dubai to work it off, but the debt only goes up. A prologue, eight chapters and an epilogue, then free roam. Download: `downloads/paid-in-full.html` (one file, plays offline), or the Android app, `downloads/paid-in-full-1.0.apk`.
 - **[Past Due](https://pastdue.rayanupadhyay.com):** the sequel. Leo paid off a debt that was never meant to be paid, and the Registry comes to Bangalore to close his file. A prologue and five chapters. Download: `downloads/past-due.html`, or the Android app, `downloads/past-due-1.0.apk`.
