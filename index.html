@@ -1940,7 +1940,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
     try { counted = localStorage.getItem('ru-counted') === '1'; } catch (e) { canStore = false; }
     const hdr = { apikey: SB.key, Authorization: 'Bearer ' + SB.key, 'Content-Type': 'application/json' };
     const show = n => {
-      if (!(n > 0)) return; const s = Number(n).toLocaleString('en-IN');
+      if (!(n > 0)) return; window.ruVisits = +n; const s = Number(n).toLocaleString('en-IN');
       const f = document.querySelector('.svis'); if (f) { f.innerHTML = '<b>' + s + '</b> visitors so far'; f.hidden = false; }
       const e = document.querySelector('.evis'); if (e) { e.textContent = s + ' visitors so far'; e.hidden = false; }
     };
@@ -1971,10 +1971,12 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
       function draw(){
         const now = Date.now(); seen.forEach((t, id) => { if (now - t > 50000) seen.delete(id); });
         if (!ok || !echo || document.hidden) return;
-        const n = Math.min(999, seen.size + 1);
+        const n = Math.min(999, seen.size + 1); window.ruHereN = n;
         if (fEl) { fEl.innerHTML = n === 1 ? 'Just you here right now' : '<b>' + n + '</b> people here now'; fEl.hidden = false; }
         if (dEl) { dEl.textContent = n === 1 ? 'Just you here right now' : n + ' people here now'; dEl.hidden = false; }
       }
+      // the room reads it through window.ruHere(): people on the site right now, you included (0 = not known)
+      window.ruHere = () => ok && echo && !document.hidden ? Math.min(999, seen.size + 1) : 0;
       function hide(){ if (fEl) fEl.hidden = true; if (dEl) dEl.hidden = true; }
       function stop(){ clearInterval(beat); clearInterval(ping); beat = ping = null; }
       function connect(){
@@ -4393,7 +4395,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   { const r = srRacks[4], plate = new THREE.Mesh(new THREE.PlaneGeometry(.5, .09), new THREE.MeshBasicMaterial({ map: tex(500, 90, (g, w, h) => { g.fillStyle = '#0A1A2E'; g.fillRect(0, 0, w, h); g.strokeStyle = '#4FA8FF'; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = '#CFE4FF'; g.font = `800 40px ${DISPLAY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('rayanupadhyay.com', w / 2, h / 2 + 2); }) }));
     plate.position.set(0, 1.86, .262); r.add(plate); r.userData.egg = 'srsite';
     box(.5, .32, .02, srDark, 0, 1.52, .266, r);
-    [['Frame rate', -.12, 1.6], ['Draw calls', .12, 1.6], ['Secrets found', -.12, 1.44], ['Your time', .12, 1.44]].forEach(([k, x, y]) => {
+    [['Frame rate', -.12, 1.6], ['Draw calls', .12, 1.6], ['Secrets found', -.12, 1.44], ['Here now', .12, 1.44]].forEach(([k, x, y]) => {
       const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding;
       const s = new THREE.Mesh(new THREE.PlaneGeometry(.22, .11), new THREE.MeshBasicMaterial({ map: t })); s.position.set(x, y, .278); r.add(s); SR.scr.push({ k, cv, t }); });
   }
@@ -4456,7 +4458,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       SR.led.forEach((l, i) => { const lit = still || l.solid || Math.sin(now / 1000 * l.rate * 6.28 + l.ph) > -.2; SR.leds.setColorAt(i, c.setHex(l.c).multiplyScalar(lit ? 1 : .12)); });
       if (SR.leds.instanceColor) SR.leds.instanceColor.needsUpdate = true; }
     if ((SR.st -= dt) <= 0) { SR.st = .5;
-      const vals = [SR.fps ? `${SR.fps} fps` : '…', String(renderer.info.render.calls), `${found.size} of ${TOTAL}`, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })];
+      const vals = [SR.fps ? `${SR.fps} fps` : '…', String(renderer.info.render.calls), `${found.size} of ${TOTAL}`, hereNow() ? String(hereNow()) : '·'];
       SR.scr.forEach((sc, i) => { if (sc.v !== vals[i]) { sc.v = vals[i]; srDraw(sc, vals[i]); } }); }
   }
   const hdL = new THREE.Object3D(), hdR = new THREE.Object3D(), hdSpill = new THREE.PointLight(0x5FE0E8, 0), hdCool = new THREE.PointLight(0x7FD8F0, 0);
@@ -5015,6 +5017,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     show(pick);
   }
   let monT = 0;
+  // people on the whole site right now, you included, from the live count in the simple view's script (0 = not known)
+  const hereNow = () => { try { return window.ruHere ? window.ruHere() : 0; } catch (e) { return 0; } };
   function rosMonitor(){
     const W0 = rosWin('monitor', 'System Monitor', 460, 420), b = W0.querySelector('.wb'), hist = [];
     let fr = 0, t0 = performance.now(), fps = 0;
@@ -5022,7 +5026,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     const draw = () => {
       const ri = renderer.info, mem = performance.memory, used = (() => { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } } catch (e) {} return n * 2; })();
       const bars = hist.map(v => `<i style="height:${Math.min(100, v / 60 * 100)}%"></i>`).join('');
-      b.innerHTML = `<div class="mon"><div class="graph">${bars}</div><div class="kv"><span>Frame rate</span><b>${fps} fps</b></div><div class="kv"><span>Draw calls</span><b>${ri.render.calls}</b></div><div class="kv"><span>Triangles</span><b>${ri.render.triangles.toLocaleString()}</b></div><div class="kv"><span>Geometries · textures</span><b>${ri.memory.geometries} · ${ri.memory.textures}</b></div><div class="kv"><span>CPU threads</span><b>${navigator.hardwareConcurrency || '?'}</b></div><div class="kv"><span>Device memory</span><b>${navigator.deviceMemory ? navigator.deviceMemory + ' GB' : 'not shared'}</b></div><div class="kv"><span>JS heap</span><b>${mem ? (mem.usedJSHeapSize / 1048576).toFixed(0) + ' / ' + (mem.jsHeapSizeLimit / 1048576).toFixed(0) + ' MB' : 'not shared'}</b></div><div class="kv"><span>Saved on this device</span><b>${(used / 1024).toFixed(0)} KB</b></div><div class="kv"><span>Up for</span><b>${Math.floor(performance.now() / 60000)} min</b></div><p class="dim">Live numbers from your browser and the 3D renderer.</p></div>`;
+      b.innerHTML = `<div class="mon"><div class="graph">${bars}</div><div class="kv"><span>Frame rate</span><b>${fps} fps</b></div><div class="kv"><span>Draw calls</span><b>${ri.render.calls}</b></div><div class="kv"><span>Triangles</span><b>${ri.render.triangles.toLocaleString()}</b></div><div class="kv"><span>Geometries · textures</span><b>${ri.memory.geometries} · ${ri.memory.textures}</b></div><div class="kv"><span>CPU threads</span><b>${navigator.hardwareConcurrency || '?'}</b></div><div class="kv"><span>Device memory</span><b>${navigator.deviceMemory ? navigator.deviceMemory + ' GB' : 'not shared'}</b></div><div class="kv"><span>JS heap</span><b>${mem ? (mem.usedJSHeapSize / 1048576).toFixed(0) + ' / ' + (mem.jsHeapSizeLimit / 1048576).toFixed(0) + ' MB' : 'not shared'}</b></div><div class="kv"><span>People on the site now</span><b>${hereNow() || '…'}</b></div><div class="kv"><span>Visitors so far</span><b>${window.ruVisits ? window.ruVisits.toLocaleString('en-IN') : '…'}</b></div><div class="kv"><span>Saved on this device</span><b>${(used / 1024).toFixed(0)} KB</b></div><div class="kv"><span>Up for</span><b>${Math.floor(performance.now() / 60000)} min</b></div><p class="dim">Live numbers from your browser and the 3D renderer.</p></div>`;
     };
     draw(); cancelAnimationFrame(monT); monT = requestAnimationFrame(tick);
   }
@@ -5102,7 +5106,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (c === 'open' || c === 'start' || c === 'xdg-open') { const a = arg.toLowerCase().replace(/\.(app|pdf|md)$/, ''); const map = { mandalink: 'mandalink', resume: 'resume', 'résumé': 'resume', music: 'music', reviews: 'reviews', mail: 'mail', news: 'news', trash: 'trash', sites: 'sites', terminal: 'term', web: 'web', internet: 'web', browser: 'web', wayfarer: 'web' }; if (a === 'paper2' || a === 'emotions-at-the-gate') { window.open('https://jhss.scholasticahq.com/article/175619-emotion-associated-representations-in-the-feed-forward-gates-of-a-language-model', '_blank', 'noopener'); return P('opening the second paper in a new tab…'); } if (a === 'paper' || a === 'fairness-synthetic-credit') { window.open('https://nhsjs.com/wp-content/uploads/2026/07/Fairness-and-Dependency-Preservation-in-Synthetic-Credit-Data.pdf', '_blank', 'noopener'); return P('opening the paper in a new tab…'); } if (['tools', 'study', 'links', 'agribridge', 'research'].includes(a)) { window.open(`https://${a}.rayanupadhyay.com`, '_blank', 'noopener'); return P(`opening ${a}.rayanupadhyay.com in a new tab…`); } if (!map[a]) return P(`<span class="er">open: can't find an app called ${esc(arg || '(nothing)')}</span>`); P(`opening ${esc(a)}…`); return rosApp(map[a]); }
     if (c === 'code') { const f = arg ? rosPath(arg) : null; if (arg && typeof ROS_FILES[f] !== 'string') return P(`<span class="er">code: ${esc(arg)}: no such file</span>`); if (f && f.startsWith('~/secrets') && !ROS.unlocked) return P('<span class="er">code: permission denied</span>'); P('opening Code…'); return rosCode(f); }
     if (c === 'top' || c === 'htop') { P('opening System Monitor…'); return rosMonitor(); }
-    if (c === 'uptime') return P(`up ${Math.floor(performance.now() / 60000)} min, 1 user, load average: ${(renderer.info.render.calls / 400).toFixed(2)}`);
+    if (c === 'who' || c === 'w' || c === 'users') { const n = hereNow(); return P(n ? `you        (this tab)${n > 1 ? `<br>${n - 1} other visitor${n > 2 ? 's' : ''}, anonymous` : ''}<br>${n} on rayanupadhyay.com right now` : 'you        (this tab)<br>(can’t see anyone else right now)'); }
+    if (c === 'uptime') { const n = hereNow() || 1; return P(`up ${Math.floor(performance.now() / 60000)} min, ${n} user${n > 1 ? 's' : ''}, load average: ${(renderer.info.render.calls / 400).toFixed(2)}`); }
     if (c === 'df') { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += (k.length + (localStorage.getItem(k) || '').length) * 2; } } catch (e) {} return P(`Filesystem      Size  Used  Avail\nlocalStorage    5.0M  ${(n / 1048576).toFixed(2)}M  ${(5 - n / 1048576).toFixed(2)}M\n<span class="dim">(what this site keeps on your device: progress, phone, settings)</span>`); }
     if (c === 'free') { const m = performance.memory; return P(m ? `              total     used\nheap:  ${(m.jsHeapSizeLimit / 1048576).toFixed(0).padStart(10)}M ${(m.usedJSHeapSize / 1048576).toFixed(0).padStart(8)}M` : 'free: this browser keeps its memory figures to itself'); }
     if (c === 'ps') return P(`  PID  COMMAND\n    1  rayanos\n   12  three.js renderer (r128)\n   18  ${inWorld ? 'city ' + zone : 'bedroom'}\n   24  phone${phOpen() ? ' (open)' : ''}\n   31  lo-fi${lofi ? '' : ' (stopped)'}`);
@@ -9226,7 +9231,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       gh.g.position.set(gh.x, gh.y - 1.6, gh.z); gh.g.rotation.y = gh.r;
       gh.swing = Math.max(0, gh.swing - dt); if (show) gh.av.anim(now / 1000, gh.mv, gh.swing > 0 ? gh.swing / .3 : 0);
     });
-    const total = ghosts.size;
+    const total = Math.max(ghosts.size, hereNow() - 1);
     mpChip.hidden = !total || photoOn;
     if (total) mpChip.textContent = `● ${total} other visitor${total > 1 ? 's' : ''} online${here ? ` · ${here} here` : ''}${coop ? ` · ${coop} fighting with you` : ''}`;
   }
@@ -10368,6 +10373,9 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       const there = RUF.on ? (RUF.place ? 'Right next to you. Look down' : 'Waiting for you. I’ll catch up') : 'On the shelf, pretending to be a figure. Click me and I’ll come out';
       if (has(' name', 'rename', 'called')) return [rufPickFrom('txName', ['No name. I’m just Rayan’s character. I show people round his site.', 'I don’t have one. Rayan’s character is fine.', 'No name. I answer to “hey”.', 'Nameless. It keeps things simple.'])];
       if (has('are you rayan', 'r u rayan', 'you rayan')) return [rufPickFrom('txRayan', ['No, I’m just his character. I was built from his photo, that’s all.', 'Nope. I’m his character. He’s the one who wrote the papers.', 'No! I just look a bit like him. Blockier.', 'Not Rayan. I show people round his site.'])];
+      if (has('how many', 'anyone else', 'anybody else', 'visitors', 'who else', 'people here', 'people online')) { const n = hereNow(), v = window.ruVisits;
+        return [n > 1 ? rufPickFrom('txHereN', [`${n} people are on Rayan’s site right now, you included. I can’t see who, just that they’re here.`, `Right now? ${n}, counting you. Everyone gets the same welcome.`, `${n} of you at the moment. Busy day.`]) : n === 1 ? rufPickFrom('txHere1', ['Just you right now. Well, you and me.', 'Only you at the moment. I don’t mind the quiet.', 'You’re the only one here right now. VIP tour, then.']) : 'I can’t tell right now. The line that counts people isn’t answering.',
+          ...(v ? [`${v.toLocaleString('en-IN')} visitors so far, all time.`] : [])]; }
       if (has('hide', 'seek')) return [rufHideStart() ? 'Ok! Close your eyes. I’m hiding…' : reduce ? 'With reduced motion I stay where I am. Terrible at hiding, honestly.' : 'Only in Rayan’s room or in the tower. Find me there and ask again.'];
       // questions about how the site works: the same lines it uses the first time you meet each thing
       const topic = has('flock', 'social', 'post') ? 'feed' : has('bail') ? 'jail' : has('jail', 'prison', 'cell') ? 'jail' : has('record', 'profile', 'reputation') ? 'record'
