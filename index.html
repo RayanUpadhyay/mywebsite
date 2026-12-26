@@ -1363,6 +1363,12 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
 #simple .sfoot{order:14;padding:28px 0 calc(24px + env(safe-area-inset-bottom));text-align:center}
 #simple .svis{font-size:13px;color:var(--muted)}
 #simple .svis b{color:var(--ink);font-variant-numeric:tabular-nums}
+#simple .snow{font-size:13px;color:var(--muted);margin-top:6px}
+#simple .snow b{color:var(--ink);font-variant-numeric:tabular-nums}
+.snow::before,.enow::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#3DDC84;margin-right:7px;vertical-align:1px;animation:nowp 2.4s ease-in-out infinite}
+@keyframes nowp{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.snow::before,.enow::before{animation:none}}
+.enter .enow{margin-top:6px}
 #simple .ft-on{outline:2px solid var(--accent);outline-offset:6px;border-radius:14px}
 #simple.ftouring .scomp{opacity:0;visibility:hidden}
 .ftour{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(560px,calc(100vw - 24px));box-sizing:border-box;padding:14px 16px 12px;border-radius:18px;background:var(--glass,rgba(23,24,28,.92));color:var(--ink,#ECEBE6);border:1px solid var(--line,rgba(255,255,255,.15));box-shadow:0 18px 50px -18px rgba(0,0,0,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:"Instrument Sans",system-ui,sans-serif}
@@ -1407,6 +1413,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
   <button class="btn tourlink" id="tourBtn" type="button">Take the 60-second tour</button>
   <nav class="efast" aria-label="Fast track: the essentials, from the door"><span>Short on time?</span><a href="downloads/Rayan_Upadhyay_Resume.pdf" download="Rayan_Upadhyay_Resume.pdf">Résumé</a><a href="https://jhss.scholasticahq.com/article/175619-emotion-associated-representations-in-the-feed-forward-gates-of-a-language-model" target="_blank" rel="noopener">Paper: emotions in an LLM ↗</a><a href="https://nhsjs.com/2026/fairness-and-dependency-preservation-in-synthetic-credit-data/" target="_blank" rel="noopener">Paper: fair synthetic data ↗</a><a href="https://agribridge.rayanupadhyay.com" target="_blank" rel="noopener">AgriBridge ↗</a><a href="https://mandalink.org" target="_blank" rel="noopener">Mandalink ↗</a></nav>
   <p class="evis" hidden></p>
+  <p class="evis enow" hidden></p>
 </div>
 
 <div class="hint" id="hint"></div>
@@ -1823,7 +1830,7 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
       <div class="card" data-from="2027-01-13" hidden><span class="pill">Games · Out now</span><h3 class="display">Paid in Full and Past Due</h3><time class="dt" datetime="2027-01-13">Released 13 Jan 2027</time><p>They’re out, on web and mobile. <i>Paid in Full</i>: a debt in Dubai that only grows. <i>Past Due</i>: the agency that follows Leo home to Bangalore to close his file.</p><a class="go" href="https://paidinfull.rayanupadhyay.com" target="_blank" rel="noopener">Play Paid in Full</a> <a class="go" href="https://pastdue.rayanupadhyay.com" target="_blank" rel="noopener">Play Past Due</a> <button class="go linkbtn" type="button" data-proj="paidinfull">More about Paid in Full &rarr;</button> <button class="go linkbtn" type="button" data-proj="pastdue">More about Past Due &rarr;</button></div>
       <div class="card"><span class="pill">Classified</span><h3 class="display">Project <span class="redact">████████</span></h3><p>Something new. Check back soon.</p></div>
     </section>
-    <footer class="sfoot"><p class="svis" aria-live="polite" hidden></p></footer>
+    <footer class="sfoot"><p class="svis" aria-live="polite" hidden></p><p class="snow" hidden></p></footer>
   </div>
 </div>
 
@@ -1942,6 +1949,81 @@ body.pain .painfx{animation:painpulse 1.4s ease-in-out infinite}
       : fetch(SB.url + '/rest/v1/visits?select=n&id=eq.1', { headers: hdr }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(a => a && a[0] && a[0].n);
     const later = window.requestIdleCallback || (f => setTimeout(f, 1200));
     later(() => req().then(show).catch(() => {}));
+
+    // people here now, with no database: each open tab says "here" every 20 seconds on a public MQTT relay
+    // (the same free relays the room's other visitors use) and counts the tabs it heard from in the last 50.
+    // Only a random id for this tab goes out; nothing is stored, here or on the relay. A tab in the
+    // background says goodbye and stops counting, and the relay says it for a tab that's closed (the "will").
+    // If no relay answers, the line just stays hidden.
+    (function(){
+      if (!('WebSocket' in window) || !window.TextEncoder) return;
+      let off = false; try { off = localStorage.getItem('ru-mp') === '0'; } catch (e) {}
+      const cn = navigator.connection; if (off || (cn && cn.saveData)) return;
+      const T = 'rayanupadhyay-site/here', BR = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+      const me = Math.random().toString(36).slice(2, 12), seen = new Map(), enc = new TextEncoder(), dec = new TextDecoder();
+      const str = x => { const b = enc.encode(x); return [b.length >> 8, b.length & 255, ...b]; };
+      const vlen = n => { const o = []; do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; o.push(d); } while (n > 0); return o; };
+      const pkt = (h, body) => new Uint8Array([h, ...vlen(body.length), ...body]);
+      let ws = null, ok = false, br = 0, tries = 0, beat = null, ping = null, lastSent = 0, echo = false, pend = false;
+      const send = p => { if (ws && ws.readyState === 1) ws.send(p); };
+      const say = m => { send(pkt(0x30, [...str(T + '/' + me), ...enc.encode(m)])); lastSent = Date.now(); };
+      const fEl = document.querySelector('.snow'), dEl = document.querySelector('.enow');
+      function draw(){
+        const now = Date.now(); seen.forEach((t, id) => { if (now - t > 50000) seen.delete(id); });
+        if (!ok || !echo || document.hidden) return;
+        const n = Math.min(999, seen.size + 1);
+        if (fEl) { fEl.innerHTML = n === 1 ? 'Just you here right now' : '<b>' + n + '</b> people here now'; fEl.hidden = false; }
+        if (dEl) { dEl.textContent = n === 1 ? 'Just you here right now' : n + ' people here now'; dEl.hidden = false; }
+      }
+      function hide(){ if (fEl) fEl.hidden = true; if (dEl) dEl.hidden = true; }
+      function stop(){ clearInterval(beat); clearInterval(ping); beat = ping = null; }
+      function connect(){
+        if (ws || document.hidden) return;
+        try { ws = new WebSocket(BR[br % BR.length], 'mqtt'); } catch (e) { ws = null; return; }
+        ws.binaryType = 'arraybuffer'; ok = false; echo = false; let buf = new Uint8Array(0);
+        // clean session, keep-alive 60 s, and a will: the relay sends "bye" for us if the connection drops
+        ws.onopen = () => send(pkt(0x10, [...str('MQTT'), 4, 0x06, 0, 60, ...str('rh' + me), ...str(T + '/' + me), ...str('bye')]));
+        ws.onmessage = e => {
+          const nb = new Uint8Array(e.data), m = new Uint8Array(buf.length + nb.length); m.set(buf); m.set(nb, buf.length); buf = m;
+          for (;;) {
+            if (buf.length < 2) break;
+            let len = 0, mul = 1, i = 1, d;
+            do { if (i >= buf.length) return; d = buf[i++]; len += (d & 127) * mul; mul *= 128; } while (d & 128);
+            if (buf.length < i + len) break;
+            const h0 = buf[0], type = h0 >> 4, body = buf.subarray(i, i + len); buf = buf.slice(i + len);
+            if (type === 2) {
+              if (body[1] !== 0) { ws.close(); return; }
+              ok = true; tries = 0; send(pkt(0x82, [0, 1, ...str(T + '/+'), 0])); say('hi');
+              stop(); beat = setInterval(() => { say('h'); draw(); }, 20000); ping = setInterval(() => send(pkt(0xC0, [])), 30000);
+            }
+            if (type === 3) {
+              const tl = (body[0] << 8) | body[1], topic = dec.decode(body.subarray(2, 2 + tl)), q = (h0 >> 1) & 3;
+              const id = topic.slice(T.length + 1), msg = dec.decode(body.subarray(2 + tl + (q ? 2 : 0)));
+              if (!/^[a-z0-9]{4,16}$/.test(id)) continue;
+              if (id === me) { if (!echo) { echo = true; draw(); } continue; }
+              if (msg === 'bye') seen.delete(id);
+              else if (msg === 'h' || msg === 'hi') {
+                const fresh = !seen.has(id); seen.set(id, Date.now());
+                // someone new: answer soon, so they don't wait 20 s to see us (a random delay, so a crowd doesn't answer at once)
+                if (msg === 'hi' && !pend) { pend = true; setTimeout(() => { pend = false; if (Date.now() - lastSent > 1000) say('h'); }, 200 + Math.random() * 1800); }
+                if (!fresh) continue;
+              } else continue;
+              draw();
+            }
+          }
+        };
+        ws.onclose = ws.onerror = () => {
+          if (!ws || ws._gone) return; ws._gone = true; ws = null; stop(); seen.clear(); hide();
+          if (!ok) br++; ok = false;
+          if (!document.hidden) setTimeout(connect, Math.min(60000, 3000 * 2 ** tries++));
+        };
+      }
+      function leave(){ if (ws) { if (ok) say('bye'); const w = ws; w._gone = true; ws = null; ok = false; stop(); seen.clear(); setTimeout(() => { try { w.close(); } catch (e) {} }, 100); } }
+      document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); hide(); } else connect(); });
+      addEventListener('pagehide', leave);
+      setInterval(draw, 5000);
+      later(connect);
+    })();
   })();
 </script>
 
