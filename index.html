@@ -16795,6 +16795,20 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   // where you're allowed to stand past the old edge of the map: the beach, and the pier
   function isleOk(mx, mz){ return Math.max(Math.abs(mx), Math.abs(mz)) <= ISLE.edge || onPier(mx, mz); }
   const ISLE_TO = [['mtn', 'The Far Range', 'the mountains all round the sea']];
+  // the Far Range painted round the horizon: overlapping snowy ridges all the way round, three layers deep. From the Far Range
+  // (towardCity), one stretch is low sea with Bangalore's skyline across it instead.
+  function rangePan(towardCity){
+    return tex(4096, 512, (c, w, h) => {
+      const base = h * .92, ridge = (u0, u1, hMax, col, snow, seed, rough) => { c.fillStyle = col; c.beginPath(); c.moveTo(u0 * w, base); for (let x = u0 * w; x <= u1 * w; x += 6) { const f = (x / w - u0) / (u1 - u0), env = Math.sin(f * Math.PI) ** .7, y = base - env * hMax * (.55 + .25 * Math.sin(x * .011 + seed) + .15 * Math.sin(x * .037 + seed * 3) + rough * .08 * Math.sin(x * .13 + seed)); c.lineTo(x, y); } c.lineTo(u1 * w, base); c.fill();
+          if (snow) { c.save(); c.clip(); c.fillStyle = 'rgba(250,252,255,.92)'; c.fillRect(u0 * w, 0, (u1 - u0) * w, base - hMax * snow); c.restore(); } };
+      const gap = u => towardCity && u > .42 && u < .58;
+      // each layer is a run of overlapping ridges, drawn a second time one width over where it crosses the seam, so the ring has no join
+      const layer = (step, wid, hMax, col, snow, seed, rough) => { for (let k = 0, n = Math.round(1 / step); k < n; k++) { const u0 = k * step - wid / 2, mid = u0 + wid / 2; if (gap(mid) || gap(u0) || gap(u0 + wid)) continue; const hh = hMax * (.78 + .22 * Math.sin(k * 2.7 + seed)), sd = seed + k * 3.1;
+        ridge(u0, u0 + wid, hh, col, snow, sd, rough); if (u0 < 0) ridge(u0 + 1, u0 + 1 + wid, hh, col, snow, sd, rough); if (u0 + wid > 1) ridge(u0 - 1, u0 - 1 + wid, hh, col, snow, sd, rough); } };
+      layer(.06, .16, 440, '#8494B0', .62, 1, 1); layer(.05, .12, 300, '#6A7A96', .52, 4, 1.4); layer(.045, .09, 160, '#55657E', 0, 7, .6);
+      if (towardCity) { c.fillStyle = '#6A7488'; for (let i = 0; i < 70; i++) { const x = (.44 + .12 * (i + .5 * Math.sin(i * 7) + .5) / 70) * w, bw = 6 + (i * 13 % 9), bh = 70 * (.3 + .7 * Math.abs(Math.sin(i * 2.3 + 5))); c.fillRect(x, base - bh, bw, bh); } }
+    });
+  }
   function buildIsland(){
     ISLE.built = true; const g = ISLE.g = new THREE.Group(), E = ISLE.edge; BL.mapG.add(g);
     // the ground stops at the coast, and the sea starts just under it
@@ -16825,20 +16839,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     decor([B3(10, 1.4, 4, 0xF4F1E8, 0, .25, 0), B3(10.2, .3, 4.2, 0xC8462E, 0, -.35, 0), B3(4.5, 1.6, 3.2, 0x1E5AA8, .8, 1.75, 0), B3(4.6, .12, 3.3, 0xF4F1E8, .8, 2.6, 0), C3(.3, 1.4, 0xFFC93C, 2.2, 3.2, 0, 10), B3(2.83, 1.4, 2.83, 0xF4F1E8, -5, .25, 0, Math.PI / 4), B3(2.9, .3, 2.9, 0xC8462E, -5, -.35, 0, Math.PI / 4)], fr);
     signPlane('ISLAND FERRY', '', '#1E5AA8', '#FFFFFF', 3.2, .5, fr, .8, 1.75, 1.62);
     // the other lands, painted round the horizon: they ride along with the sky, so they're always there and cost one draw call
-    const pan = tex(4096, 512, (c, w, h) => {
-      const base = h * .92, ridge = (u0, u1, hMax, col, snow, seed, rough) => { c.fillStyle = col; c.beginPath(); c.moveTo(u0 * w, base); for (let x = u0 * w; x <= u1 * w; x += 6) { const f = (x / w - u0) / (u1 - u0), env = Math.sin(f * Math.PI) ** .7, y = base - env * hMax * (.55 + .25 * Math.sin(x * .011 + seed) + .15 * Math.sin(x * .037 + seed * 3) + rough * .08 * Math.sin(x * .13 + seed)); c.lineTo(x, y); } c.lineTo(u1 * w, base); c.fill();
-          if (snow) { c.save(); c.clip(); c.fillStyle = 'rgba(250,252,255,.92)'; c.fillRect(u0 * w, 0, (u1 - u0) * w, base - hMax * snow); c.restore(); } };
-      const towers = (u0, u1, n, hMax, col, seed) => { c.fillStyle = col; for (let i = 0; i < n; i++) { const x = u0 * w + (u1 - u0) * w * (i + .5 * Math.sin(i * 7 + seed) + .5) / n, bw = 6 + (i * 13 % 9), bh = hMax * (.3 + .7 * Math.abs(Math.sin(i * 2.3 + seed))); c.fillRect(x, base - bh, bw, bh); } };
-      // north: the Far Range, big and snowy, with the low city of Delhi in front of it to the north-west
-      ridge(.34, .66, 330, '#93A2BC', .62, 1, 1); ridge(.4, .6, 250, '#7787A2', .55, 4, 1.5); ridge(.3, .5, 120, '#5F6F88', 0, 7, .5);
-      towers(.62, .7, 34, 40, '#6A7488', 2); c.fillStyle = '#6A7488'; c.beginPath(); c.arc(.665 * w, base - 30, 16, Math.PI, 0); c.fill();
-      // west: Mumbai's towers on the water; south-west: Goa's low green hills and palms
-      towers(.72, .81, 60, 120, '#6C778C', 5); ridge(.82, .93, 70, '#5E7A68', 0, 9, .4);
-      c.fillStyle = '#4E6A58'; for (let i = 0; i < 26; i++) { const x = (.83 + i * .0037) * w, y = base - 22 - (i % 3) * 5; c.fillRect(x, y, 2, base - y); c.beginPath(); c.ellipse(x + 1, y, 9, 3, 0, 0, 7); c.fill(); }
-      // south: open sea and a couple of islands; east: the Blue Hills, lower and softer
-      ridge(.96, 1, 40, '#6F8494', 0, 11, .3); ridge(0, .03, 40, '#6F8494', 0, 12, .3); ridge(.06, .1, 70, '#6A7E92', 0, 13, 1);
-      ridge(.12, .34, 170, '#8496B0', .78, 15, .8); ridge(.16, .3, 110, '#6C7E98', 0, 17, .6);
-    });
+    const pan = rangePan(false);
     const band = ISLE.band = new THREE.Mesh(new THREE.CylinderGeometry(400, 400, 150, 96, 1, true), new THREE.MeshBasicMaterial({ map: pan, transparent: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
     band.position.y = 66; band.renderOrder = -9; band.userData.noPick = true; band.frustumCulled = false; BLC.sky.add(band);
     // a button for the pier and the shore
@@ -16949,6 +16950,9 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .9), new THREE.MeshBasicMaterial({ map: tex(512, 176, (c, w, h) => { c.fillStyle = '#1E3A6A'; c.fillRect(0, 0, w, h); c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.font = `900 56px ${DISPLAY}`; c.fillText('THE FAR RANGE', w / 2, 74); c.font = `700 30px ${DISPLAY}`; c.fillText(`SUMMIT · ${Math.round(sh)} M · NOT ON ANY MAP`, w / 2, 132); }) })); sign.position.set(0, 1.6, 2.2); top.add(sign);
     const post = new THREE.Mesh(new THREE.BoxGeometry(.12, 1.6, .12), new THREE.MeshLambertMaterial({ color: 0x4A3626 })); post.position.set(0, .8, 2.15); top.add(post);
     top.traverse(o => o.userData.noPick = true);
+    // the rest of the range round the horizon, with Bangalore across the water behind the jetty
+    const rb = MTN.band = new THREE.Mesh(new THREE.CylinderGeometry(450, 450, 170, 96, 1, true), new THREE.MeshBasicMaterial({ map: rangePan(true), transparent: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+    rb.position.y = 70; rb.rotation.y = Math.PI; rb.renderOrder = -9; rb.userData.noPick = true; rb.frustumCulled = false; sc.add(rb);
     // a few clouds caught on the peaks
     for (let i = 0; i < 9; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: flakeTex(), color: 0xFFFFFF, transparent: true, opacity: .55, depthWrite: false })); const a = i / 9 * 6.28; s.position.set(Math.cos(a) * 150, 95 + (i % 3) * 14, -60 + Math.sin(a) * 150); s.scale.set(70, 26, 1); s.userData.noPick = true; sc.add(s); }
   }
@@ -16987,9 +16991,10 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function mtnStep(dt, now){
     if (!(inWorld && zone === 'mtn') || !MTN.sc) return;
     // stand on the slope (jumps still arc: you only snap down once you reach the ground again)
+    if (MTN.band) MTN.band.position.set(pos.x, 70, pos.z);
     const gy = mtnH(pos.x, pos.z) + 1.6; if (pos.y <= gy || grounded && pos.y - gy < .6) { pos.y = gy; vy = 0; grounded = true; }
     const h = cityHour(), day = h >= 6 && h < 18.5, dusk = h >= 17.5 && h < 19.5 || h >= 5 && h < 7, sky = day ? (dusk ? 0xF2B48A : 0x9CC8EE) : 0x0E1630;
-    if (MTN.sky !== sky) { MTN.sky = sky; MTN.sc.background.setHex(sky); MTN.sc.fog.color.setHex(sky); MTN.hemi.intensity = day ? .75 : .22; MTN.sun.intensity = day ? .95 : .12; }
+    if (MTN.sky !== sky) { MTN.sky = sky; MTN.sc.background.setHex(sky); MTN.sc.fog.color.setHex(sky); MTN.hemi.intensity = day ? .75 : .22; if (MTN.band) MTN.band.material.color.setScalar(day ? 1 : .32); MTN.sun.intensity = day ? .95 : .12; }
     const t = now / 1000; if (MTN.flag && !reduce) { const a = MTN.flag.geometry.attributes.position, p = MTN.flagP; for (let i = 0; i < a.count; i++) { const x = p[i * 3] + .9; a.setZ(i, Math.sin(t * 6 + x * 3.2) * .12 * x); } a.needsUpdate = true; }
     const [sx, sz] = MTN.summit; if (!MTN.done && Math.hypot(pos.x - sx, pos.z - sz) < 7) { MTN.done = true; try { localStorage.setItem('ru-summit', '1'); } catch (e) {} say('You made it to the top of the Far Range. Bangalore is a smudge on the horizon, and the whole sea is yours.', 6000); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .25, 'triangle', .05), i * 120)); }
   }
