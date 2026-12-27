@@ -83,9 +83,9 @@ Dropped: the Drowned Market, the Signal Flats, the Scrap Belt, the Crossing, the
 
 Minor side plots: a few domains get a small one each, like the city's side quests (a giver, a few steps, a reward). Proposed: the Kite Coast, the Wandering Town, the Garden of Retired Machines and the kingdom. The project domains stay plot-free, so nothing is ever claimed about Rayan's work through a story.
 
-### The villain (in the powered town)
+### The villain: Ranger (in the powered town)
 
-A magician and scientist who wears a mask, important in Paid in Full 3. His own design, not Doom's:
+**Ranger**, a magician and scientist who wears a mask, important in Paid in Full 3. You meet him in the powered town. Everyone, on the site and in the games, calls him Ranger. His real name is **Soham**, kept for Paid in Full 3: that game is the first place his real name and his face are revealed, so neither appears anywhere a player can see (not on the site, not in Past Due). "Soham" is written only in `STORY.md` and the planning docs. On the site he stays low-key: no lore, no teasers. His own design, not Doom's:
 
 - **His look:** a smooth pale mask (porcelain-like, a single thin line of gold across it), a long dark coat hung with brass instruments. No armour suit, no metal face plate, no green hood or cloak.
 - **His magic:** spells cast as glowing diagrams and equations drawn in the air: magic and science as one method.
@@ -95,7 +95,7 @@ A magician and scientist who wears a mask, important in Paid in Full 3. His own 
 
 ## Left to Rayan
 
-- His name, his reason, and his part in Paid in Full 3.
+- His reason, and his part in Paid in Full 3. (His name is settled: Ranger, real name Soham, revealed only in Paid in Full 3.)
 - The powered people's own word for themselves, and the town's name.
 - Which domains get side plots, if not the four proposed.
 - The order of the domain PRs after the first three (proposed: the Iron Reach, the powered town, the jungle, the Kite Coast, the Wandering Town, the Garden, then the three project domains).
