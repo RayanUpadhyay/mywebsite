@@ -1,6 +1,6 @@
 # The patchwork map: design
 
-Status: draft for Rayan's approval. Nothing here is built yet.
+Status: approved by Rayan on 27 Dec 2026 ("ok build it"), with the Archive of Sounds dropped.
 
 ## Why
 
@@ -60,9 +60,9 @@ The first domain over the pass. A small, cheerful place he rules; all play, no p
 - It shifts with his mood, which already follows your criminal profile (a festival when he's Gentle, quiet and stern when he's Cold).
 - No name for him or the kingdom on the site; no block-building-game look or words.
 
-### 3. The Crossing (third PR)
+### 3. The Mapmakers' Town (third PR)
 
-A neutral market town where the borders meet, ruled by nobody. A hub with paths to the other domains.
+The centre, where the borders meet, ruled by nobody. Everyone here draws the patchwork: the walls are covered in maps of the other domains, many of them wrong and argued over. Each domain you visit adds to your own map, which you can pin up beside theirs. Paths lead from here to the other domains.
 
 ### 4. The other domains (one PR each)
 
@@ -74,12 +74,14 @@ Project domains (true to the work):
 Fun domains:
 - **The Iron Reach:** a factory domain run by hostile robots (drones, walkers and a big one guarding the core) that attack anyone who comes in. Fights through the existing staged-fight engine and the Ironside Arms weapons, with cover. The robots don't hunt the powered people.
 - **The powered town** (the one with a story): a hidden town of people born with abilities, feared by the outside world. They have their own word for themselves and their own powers. A short, self-contained story, in which you meet the villain.
-- **The glowing jungle:** giant trees and plants that light up at night, creatures that glow at a touch, floating islands in their own look, and a flying creature to ride over the canopy (it takes in the old Hanging Forest idea).
-- **The Drowned Market:** a bazaar under a lake; swim between the stalls and dive for finds.
-- **The Signal Flats:** a salt desert at night with giant dishes to turn and hidden tones to find.
-- **The Scrap Belt:** fields of old machines; dig up parts and ride the old carts.
+- **The glowing jungle:** giant trees and plants that light up at night, creatures that glow at a touch, floating islands in their own look, and a flying creature to ride over the canopy. Under the glow, hill villages and living root bridges grown from tree roots, as in Meghalaya, so it has a culture of its own.
+- **The Kite Coast:** a windy cliff village where everyone flies kites. Messages go by kite, each family's colours hang over its door, the sky is always full of them and in the evening the whole village flies at once. Learn to fly one, read the messages overhead, climb to the oldest kite-maker's lookout.
+- **The Wandering Town:** a town on huge wheels that never stops crossing a salt plain; markets, gardens and rooftops that sway as it rolls; people who never stand still. Climb between its levels, watch the view change, help at the front, where they steer by the stars.
+- **The Garden of Retired Machines:** where old robots go once they stop working. They tend the gardens slowly, play board games, repair each other and remember their old jobs: the quiet opposite of the Iron Reach.
 
-Minor side plots: a few domains get a small one each, like the city's side quests (a giver, a few steps, a reward). Proposed: the Drowned Market, the Signal Flats, the Scrap Belt and the kingdom. The project domains stay plot-free, so nothing is ever claimed about Rayan's work through a story.
+Dropped: the Drowned Market, the Signal Flats, the Scrap Belt, the Crossing, the Archive of Sounds (Rayan: "no sounds stuff") and the gimmick-based ideas (the Giant's Garden, the Sky Docks, the Gravity Quarter, the Clockwork City, the Fairground). Rayan wants each place defined by who lives there and how they live, not by one trick.
+
+Minor side plots: a few domains get a small one each, like the city's side quests (a giver, a few steps, a reward). Proposed: the Kite Coast, the Wandering Town, the Garden of Retired Machines and the kingdom. The project domains stay plot-free, so nothing is ever claimed about Rayan's work through a story.
 
 ### The villain (in the powered town)
 
@@ -96,6 +98,7 @@ A magician and scientist who wears a mask, important in Paid in Full 3. His own 
 - His name, his reason, and his part in Paid in Full 3.
 - The powered people's own word for themselves, and the town's name.
 - Which domains get side plots, if not the four proposed.
+- The order of the domain PRs after the first three (proposed: the Iron Reach, the powered town, the jungle, the Kite Coast, the Wandering Town, the Garden, then the three project domains).
 
 ## Left to the builder
 
