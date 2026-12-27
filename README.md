@@ -13,7 +13,7 @@ Instead of a normal portfolio page, the site is a 3D room you can walk around in
 - **Little sites:** small side projects on their own subdomains, linked from the Sites button, the laptop and the simple view: [tools](https://tools.rayanupadhyay.com), [study](https://study.rayanupadhyay.com), [links](https://links.rayanupadhyay.com), [agribridge](https://agribridge.rayanupadhyay.com), [mandalink](https://mandalink.rayanupadhyay.com) and [research](https://research.rayanupadhyay.com).
 - **Music:** some of my vinyl, album covers on the wall and speakers that play lo-fi.
 - **News pill:** a short announcement driven by `news.json`, plus a news feed pulled from Mandalink's announcement board.
-- **The city:** step out of the room into an island version of Bangalore, cut off from the other cities and the Far Range mountains by the sea. You can walk, drive, take the ferry or swim. Your tower has an underground garage with about ten vehicles to take out.
+- **The city:** step out of the room into an island version of Bangalore, ringed by shallows, deep water and the Far Range mountains. You can walk, drive, wade out to the buoys, or take the ferry or swim to the Far Range and climb it. Your tower has an underground garage with about ten vehicles to take out.
 - **My games:** *Paid in Full* and its sequel *Past Due*, two first-person games for the web, out on 13 January 2027 (see below).
 - **Mandalink story and mini-games:** a Mandalink world of radical islands, side quests and a growing list of arcade games.
 - **Private channel:** the walkie-talkie on the desk (or `/#chat`) opens an end-to-end encrypted, password-protected chat. See below.
