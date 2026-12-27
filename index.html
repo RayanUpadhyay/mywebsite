@@ -11405,7 +11405,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // from chapter 9 until the end of the story, the only weapon left is the claws
   
   
-  function kitSpeed(){ if (BL && BL.cine) return 0; if (huLocked()) return 0; let m = 1; if (huOn()) m *= HU.carry ? .8 : 1.25; if (SWIM.on) m *= SWIM.under ? .55 : .7; if (SG.flags && SG.flags.old && !EV) m *= .6; if (EV && EV.slowMe > 0) m *= .45; if (EV && EV.st && EV.st.part === 's1') m *= .8; if (kitOn()) { if (KIT.crouchK > .5) m *= .5; else if (KIT.sprinting) m *= 1.6; } if (EV && EV.blocking) m *= .5; if (EV && EV.pain) m *= EV.flinch > 0 ? .3 : .82; return m; }
+  function kitSpeed(){ if (BL && BL.cine) return 0; if (huLocked()) return 0; let m = 1; if (huOn()) m *= HU.carry ? .8 : 1.25; if (SWIM.on) m *= SWIM.under ? .55 : .7; if (SG.flags && SG.flags.old && !EV) m *= .6; if (EV && EV.slowMe > 0) m *= .45; if (EV && EV.st && EV.st.part === 's1') m *= .8; if (kitOn()) { if (KIT.crouchK > .5) m *= .5; else if (KIT.sprinting) m *= 1.6; } m *= clSpeed(); if (EV && EV.blocking) m *= .5; if (EV && EV.pain) m *= EV.flinch > 0 ? .3 : .82; return m; }
   const kitEl = document.createElement('div'); kitEl.className = 'kitui'; kitEl.hidden = true; kitEl.innerHTML = '<span class="stam"><i></i></span><button type="button" data-kit="sprint">Sprint</button><button type="button" data-kit="crouch">Crouch</button>'; document.body.appendChild(kitEl);
   kitEl.addEventListener('click', e => { const b = e.target.closest('[data-kit]'); if (!b) return; if (b.dataset.kit === 'sprint') KIT.sprint = !KIT.sprint; else KIT.crouch = !KIT.crouch; });
   addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !entered) return; const k = e.key.toLowerCase();
@@ -16803,11 +16803,13 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     return tex(4096, 512, (c, w, h) => {
       const base = h * .92, ridge = (u0, u1, hMax, col, snow, seed, rough) => { c.fillStyle = col; c.beginPath(); c.moveTo(u0 * w, base); for (let x = u0 * w; x <= u1 * w; x += 6) { const f = (x / w - u0) / (u1 - u0), env = Math.sin(f * Math.PI) ** .7, y = base - env * hMax * (.55 + .25 * Math.sin(x * .011 + seed) + .15 * Math.sin(x * .037 + seed * 3) + rough * .08 * Math.sin(x * .13 + seed)); c.lineTo(x, y); } c.lineTo(u1 * w, base); c.fill();
           if (snow) { c.save(); c.clip(); c.fillStyle = 'rgba(250,252,255,.92)'; c.fillRect(u0 * w, 0, (u1 - u0) * w, base - hMax * snow); c.restore(); } };
-      const gap = u => towardCity && u > .42 && u < .58;
+      // (and from the Far Range, the stretch opposite the city has no ridges: the world beyond the range is there instead)
+      const gap = u => towardCity && (u > .42 && u < .58 || u < .17 || u > .83);
       // each layer is a run of overlapping ridges, drawn a second time one width over where it crosses the seam, so the ring has no join
       const layer = (step, wid, hMax, col, snow, seed, rough) => { for (let k = 0, n = Math.round(1 / step); k < n; k++) { const u0 = k * step - wid / 2, mid = u0 + wid / 2; if (gap(mid) || gap(u0) || gap(u0 + wid)) continue; const hh = hMax * (.78 + .22 * Math.sin(k * 2.7 + seed)), sd = seed + k * 3.1;
         ridge(u0, u0 + wid, hh, col, snow, sd, rough); if (u0 < 0) ridge(u0 + 1, u0 + 1 + wid, hh, col, snow, sd, rough); if (u0 + wid > 1) ridge(u0 - 1, u0 - 1 + wid, hh, col, snow, sd, rough); } };
       layer(.06, .16, 440, '#8494B0', .62, 1, 1); layer(.05, .12, 300, '#6A7A96', .52, 4, 1.4); layer(.045, .09, 160, '#55657E', 0, 7, .6);
+      if (towardCity) { const B = beyondPan(), im = B.image; [-.16, .84].forEach(u => c.drawImage(im, im.width * .14, 0, im.width * .72, im.height, u * w, h * .46, .32 * w, h * .5)); B.dispose(); }
       if (towardCity) { c.fillStyle = '#6A7488'; for (let i = 0; i < 70; i++) { const x = (.44 + .12 * (i + .5 * Math.sin(i * 7) + .5) / 70) * w, bw = 6 + (i * 13 % 9), bh = 70 * (.3 + .7 * Math.abs(Math.sin(i * 2.3 + 5))); c.fillRect(x, base - bh, bw, bh); } }
     });
   }
@@ -16928,24 +16930,27 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const coast = Math.min(1, Math.max(0, (292 - r) / 70)); h = (h + 5) * coast - Math.max(0, r - 262) * .25;
     return h;
   }
-  const mtnValid = (x, z) => Math.hypot(x, z) < 290 && mtnH(x, z) > -.4;
+  const mtnValid = (x, z) => Math.hypot(x, z) < 290 && mtnH(x, z) > -.4 && clOk(x, z);
   function buildMtn(){
     if (MTN.built) return; MTN.built = true; plats.mtn = [];
     const sc = MTN.sc = new THREE.Scene(); sc.fog = new THREE.Fog(0x9CC8EE, 120, 520); sc.background = new THREE.Color(0x9CC8EE);
     const hemi = MTN.hemi = new THREE.HemisphereLight(0xEAF4FF, 0x4A5A3A, .75); sc.add(hemi);
     const sun = MTN.sun = new THREE.DirectionalLight(0xFFF1DC, .95); sun.position.set(120, 220, 140); sc.add(sun);
     // the terrain: one mesh, coloured by height and slope (sand, grass, forest floor, rock, snow)
-    const N = lowFx ? 110 : 160, S = 640, geo = new THREE.PlaneGeometry(S, S, N, N); geo.rotateX(-Math.PI / 2);
+    const N = MTN.tN = lowFx ? 110 : 160, S = 640, geo = new THREE.PlaneGeometry(S, S, N, N); geo.rotateX(-Math.PI / 2);
     const P = geo.attributes.position, C = new Float32Array(P.count * 3), col = new THREE.Color(), cs = { sand: new THREE.Color(0xD8C79A), grass: new THREE.Color(0x5E8A44), dark: new THREE.Color(0x3E6A38), rock: new THREE.Color(0x7A7470), snow: new THREE.Color(0xD6E0EA) };
     for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), h = mtnH(x, z); P.setY(i, h);
       const sl = Math.min(1, (Math.abs(mtnH(x + 2, z) - h) + Math.abs(mtnH(x, z + 2) - h)) / 3), n = Math.sin(x * .9) * Math.cos(z * .7) * .04;
       if (h < 2.2) col.copy(cs.sand); else if (h > 78 + Math.sin(x * .05) * 8) col.copy(cs.snow).lerp(cs.rock, sl * .5); else if (sl > .55 || h > 62) col.copy(cs.rock); else col.copy(h > 30 ? cs.dark : cs.grass).lerp(cs.rock, sl * .6);
+      if (h > 22) { const q = clProj(x, z); if (q.d > clHW(q.s) + 2.5 && !clNear(x, z)) col.lerp(cs.rock, .45); } if (clGully(x, z) < 3.2) col.lerp(cs.rock, .7).offsetHSL(0, 0, -.06);
       col.offsetHSL(0, 0, n); C.set([col.r, col.g, col.b], i * 3); }
     geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.computeVertexNormals();
     const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.userData.noPick = true; sc.add(ground);
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshLambertMaterial({ color: 0x3A86B8 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -.25; sea.userData.noPick = true; sc.add(sea);
+    // the sea, as pieces round the patchwork land seen to the north from the top (two surfaces stacked would flicker)
+    const seaM = new THREE.MeshLambertMaterial({ color: 0x3A86B8 }), [lx0, lx1, lz0, lz1] = CL_LAND;
+    [[-2600, 2600, lz1, 3200]].forEach(([x0, x1, z0, z1]) => { if (z1 <= z0) return; const sea = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), seaM); sea.rotation.x = -Math.PI / 2; sea.position.set((x0 + x1) / 2, -.25, (z0 + z1) / 2); sea.userData.noPick = true; sc.add(sea); });
     // forest on the lower slopes
-    const tp = []; for (let i = 0; i < 1400 && tp.length < (lowFx ? 220 : 420); i++) { const a = Math.random() * 6.28, r = 30 + Math.random() * 230, x = Math.cos(a) * r, z = Math.sin(a) * r, h = mtnH(x, z); if (h < 4 || h > 58 || Math.abs(x) < 6 && z > -110) continue; tp.push([x, h, z, .8 + Math.random() * .7]); }
+    const tp = []; for (let i = 0; i < 1400 && tp.length < (lowFx ? 220 : 420); i++) { const a = Math.random() * 6.28, r = 30 + Math.random() * 230, x = Math.cos(a) * r, z = Math.sin(a) * r, h = mtnH(x, z); if (h < 4 || h > 58 || clProj(x, z).d < 6) continue; tp.push([x, h, z, .8 + Math.random() * .7]); }
     const cone = new THREE.InstancedMesh(new THREE.ConeGeometry(1.6, 6, 7), new THREE.MeshLambertMaterial({ color: 0x2E5A32 }), tp.length), trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22, .3, 1.6, 6), new THREE.MeshLambertMaterial({ color: 0x4A3626 }), tp.length), m4 = new THREE.Matrix4();
     tp.forEach(([x, h, z, s], i) => { m4.makeScale(s, s, s).setPosition(x, h + 3.6 * s, z); cone.setMatrixAt(i, m4); m4.makeScale(s, s, s).setPosition(x, h + .7 * s, z); trunk.setMatrixAt(i, m4); });
     [cone, trunk].forEach(m => { m.userData.noPick = true; sc.add(m); });
@@ -16954,11 +16959,6 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const deck = new THREE.Mesh(new THREE.BoxGeometry(3, .25, 30), wood); deck.position.set(0, .35, 262); J.add(deck);
     const boat = new THREE.Group(); boat.position.set(4.5, 0, 270); J.add(boat); [[10, 1.4, 4, 0xF4F1E8, 0, .25, 0], [4.5, 1.6, 3.2, 0x1E5AA8, .8, 1.75, 0]].forEach(([w, h, d, c, x, y, z]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: c })); b.position.set(x, y, z); boat.add(b); }); boat.rotation.y = Math.PI / 2;
     J.traverse(o => o.userData.noPick = true);
-    // the trail: glowing cairns from the jetty up to the summit
-    const glow = new THREE.MeshBasicMaterial({ color: 0xFFD27A, toneMapped: false }), stone = new THREE.MeshLambertMaterial({ color: 0x8A8680 });
-    for (let k = 0; k <= 26; k++) { const f = k / 26, x = Math.sin(f * Math.PI * 2.2) * 38 * (1 - f), z = 240 - f * 350, h = mtnH(x, z); const g = new THREE.Group(); g.position.set(x, h, z);
-      [[.55, .25], [.42, .55], [.3, .8]].forEach(([r, y]) => { const s = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), stone); s.position.y = y; g.add(s); });
-      const l = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), glow); l.position.y = 1.15; g.add(l); g.traverse(o => o.userData.noPick = true); sc.add(g); MTN.cairns.push(g); }
     // the summit: a flag, a cairn and a sign
     const [sx, sz] = MTN.summit, sh = mtnH(sx, sz), top = new THREE.Group(); top.position.set(sx, sh, sz); sc.add(top);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 5, 8), new THREE.MeshLambertMaterial({ color: 0xDDDDDD })); pole.position.y = 2.5; top.add(pole);
@@ -16971,14 +16971,14 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     rb.position.y = 70; rb.rotation.y = Math.PI; rb.renderOrder = -9; rb.userData.noPick = true; rb.frustumCulled = false; sc.add(rb);
     // a few clouds caught on the peaks
     for (let i = 0; i < 9; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: flakeTex(), color: 0xFFFFFF, transparent: true, opacity: .55, depthWrite: false })); const a = i / 9 * 6.28; s.position.set(Math.cos(a) * 150, 95 + (i % 3) * 14, -60 + Math.sin(a) * 150); s.scale.set(70, 26, 1); s.userData.noPick = true; sc.add(s); }
-    try { kgPassBuild(sc); } catch (e) { console.error(e); }
+    try { clBuild(sc); } catch (e) { console.error(e); }
   }
   function mtnEnter(at){
     if (A || EV) return; if (DRV.on) getOut(true);
     fade(() => { buildMtn(); web.p = null; drawWeb(); walkTarget = null; inWorld = true; zone = 'mtn'; vy = 0; falling = false; grounded = true;
       if (at) pos.set(at[0], mtnH(at[0], at[1]) + 1.6, at[1]); else pos.set(0, mtnH(0, 246) + 1.6, 246); yaw = at ? at[2] : 0; pitch = .02; camera.near = .15; camera.updateProjectionMatrix();
       closePanel(); dock.classList.remove('on'); hotEl.hidden = false; $('#worldBack').hidden = false; $('#worldBack').textContent = 'Ferry back to Bangalore'; jumpBtn.hidden = fine; uiZone();
-      if (!at) say(MTN.done ? 'The Far Range. The flag is still up there, where you left it.' : 'The Far Range. The cairns lead all the way to the top. Nobody has drawn this place on a map, because it isn’t on one.', 5200); }, '#0B0D14');
+      if (!at) say(MTN.done ? 'The Far Range. The flag is still up there, where you left it, and the rope line runs up from base camp.' : 'The Far Range. The trail starts at base camp, up from the jetty, and the way over is from the summit. Nobody has drawn this place on a map, because it isn’t on one.', 5200); }, '#0B0D14');
   }
   function mtnLeave(){ if (zone !== 'mtn') return; camera.near = .05; camera.updateProjectionMatrix(); travel('roof'); setTimeout(() => enterBlr([ISLE.px1 + 6, ISLE.pz, -Math.PI / 2]), 60); }
   // ======================= the slide =======================
@@ -17008,24 +17008,264 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function mtnStep(dt, now){
     if (!(inWorld && zone === 'mtn') || !MTN.sc) return;
     // stand on the slope (jumps still arc: you only snap down once you reach the ground again)
-    if (MTN.band) MTN.band.position.set(pos.x, 70, pos.z);
-    const gy = mtnH(pos.x, pos.z) + 1.6; if (pos.y <= gy || grounded && pos.y - gy < .6) { pos.y = gy; vy = 0; grounded = true; }
+    // the climb first (it can move you: scree, ice, wind, a rope ride), then stand on the ground (the mesh's own height), lower if crouched
+    const moved = Math.hypot(pos.x - CL.lx, pos.z - CL.lz) / Math.max(dt, 1e-3); try { clStep(dt, now, moved); } catch (e) { console.error(e); } CL.lx = pos.x; CL.lz = pos.z;
+    const gy = mtnTY(pos.x, pos.z) + 1.6 - (CL.hold && !CL.ride ? .55 : 0); if (pos.y <= gy || grounded && pos.y - gy < .6) { pos.y = gy; vy = 0; grounded = true; }
+    // high up, the painted range drops and shrinks so Bangalore shows over the sea behind you, and the patchwork lies ahead
+    const alt = Math.max(0, Math.min(1, (pos.y - 20) / 125)); if (MTN.band) { MTN.band.position.set(pos.x, 70 + alt * (pos.y - 65), pos.z); MTN.band.scale.y = 1 - .4 * alt; }
+    if (MTN.land) MTN.land.visible = pos.y > 70;
     const h = cityHour(), day = h >= 6 && h < 18.5, dusk = h >= 17.5 && h < 19.5 || h >= 5 && h < 7, sky = day ? (dusk ? 0xF2B48A : 0x9CC8EE) : 0x0E1630;
-    if (MTN.sky !== sky) { MTN.sky = sky; MTN.sc.background.setHex(sky); MTN.sc.fog.color.setHex(sky); MTN.hemi.intensity = day ? .75 : .22; if (MTN.band) MTN.band.material.color.setScalar(day ? 1 : .32); MTN.sun.intensity = day ? .95 : .12; }
+    if (MTN.sky !== sky) { MTN.sky = sky; MTN.hemi.intensity = day ? .75 : .22; if (MTN.band) MTN.band.material.color.setScalar(day ? 1 : .32); MTN.sun.intensity = day ? .95 : .12; if (MTN.land) MTN.land.material.color.setScalar(day ? 1 : .3); }
+    // fog: further off the higher you are, and right in on you in the whiteout (white, so only the cairns show)
+    { const F = MTN.sc.fog, w = CL.wk, c0 = MTN.fc || (MTN.fc = new THREE.Color()); c0.setHex(sky).lerp(MTN.wc || (MTN.wc = new THREE.Color(day ? 0xC9D0DA : 0x7A8296)), w); F.color.copy(c0); MTN.sc.background.copy(c0);
+      const nr = 120 + alt * 280, fr = 520 + alt * 1900; F.near = nr + (4 - nr) * w; F.far = fr + (40 - fr) * w; if (MTN.band) MTN.band.visible = w < .8; }
     const t = now / 1000; if (MTN.flag && !reduce) { const a = MTN.flag.geometry.attributes.position, p = MTN.flagP; for (let i = 0; i < a.count; i++) { const x = p[i * 3] + .9; a.setZ(i, Math.sin(t * 6 + x * 3.2) * .12 * x); } a.needsUpdate = true; }
-    const [sx, sz] = MTN.summit; if (!MTN.done && Math.hypot(pos.x - sx, pos.z - sz) < 7) { MTN.done = true; try { localStorage.setItem('ru-summit', '1'); } catch (e) {} say('You made it to the top of the Far Range. Bangalore is a smudge on the horizon, and the whole sea is yours.', 6000); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .25, 'triangle', .05), i * 120)); }
+    const [sx, sz] = MTN.summit; if (!MTN.done && Math.hypot(pos.x - sx, pos.z - sz) < 7) { MTN.done = true; try { localStorage.setItem('ru-summit', '1'); } catch (e) {} say('You made it to the top of the Far Range. Bangalore is behind you, over the sea, and ahead the patchwork goes on as far as you can see. Cross the ridge to go down into it. A rope line runs down to base camp now, for next time.', 7000); if (MTN.rope) MTN.rope.visible = true; [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .25, 'triangle', .05), i * 120)); }
   }
 
+  // ======================= the climb: the one way over the Far Range =======================
+  // The route up the south face (CL_W, CL_S its distances along) from base camp to the summit. Above 22 m the mountain is too
+  // steep except on the route (clOk, from mtnValid), so the climb is the way up, and from the summit "Cross the ridge" is the
+  // way over, into his kingdom's valley. Three checkpoints (CL_CP: base camp, the halfway hut, high camp); a slip sends you back
+  // to the last one below you (clSlip), and nobody gets hurt. The dangers, in order (CL_Z): scree that slides you back down
+  // if you stop, a gully where rocks come down, a ledge in the wind (hold on: C, or the Hold button on touch), ice where
+  // crouching (the same key or button) gives you grip, a whiteout where only the glowing cairns show, and a snow bridge over a
+  // crevasse that cracks if you dawdle. Above the hut it's cold: warmth (CL.warm) drains, faster in the wind and the whiteout,
+  // and the fires at the camps fill it again. After the first climb a rope line stays up (clRide). Saved as ru-climb.
+  const CL_W = [[0, 150], [-10, 110], [-30, 70], [10, 40], [45, 48], [15, 15], [20, -5], [-35, -20], [-45, -45], [-20, -60], [10, -75], [5, -92], [0, -110]];
+  const CL_S = [0]; for (let i = 1; i < CL_W.length; i++) CL_S.push(CL_S[i - 1] + Math.hypot(CL_W[i][0] - CL_W[i - 1][0], CL_W[i][1] - CL_W[i - 1][1]));
+  const CL_L = CL_S[CL_S.length - 1];
+  const CL_CP = [{ s: 0, nm: 'base camp', title: 'Base camp' }, { s: CL_S[6], nm: 'the halfway hut', title: 'The halfway hut' }, { s: CL_S[9], nm: 'high camp', title: 'High camp' }];
+  // (the gully is on the traverse, CL_W[4] to [5], where the way runs across the slope, so rock comes down across it, not along it)
+  const CL_Z = { scree: [60, 128], gully: (CL_S[4] + CL_S[5]) / 2, ledge: [CL_S[6] + 8, CL_S[7] - 4], ice: [CL_S[7] + 8, CL_S[9] - 10], white: [CL_S[9] + 8, CL_L - 8], bridge: CL_S[10] + 8 };
+  // the patchwork land seen to the north from the top: the world beyond the range, drawn from the kingdom's own map (x0, x1, z0, z1)
+  const CL_K = 1.6, CL_LAND = [-330 * CL_K, 330 * CL_K, -330 - 688 * CL_K, -330];
+  var CL = { warm: 1, hold: false, holdK: false, holdB: false, iv: 0, busy: false, ride: null, rocks: [], rockT: 3, g: { ph: 'calm', t: 4 }, sway: 0, shake: 0, br: 0, brDown: 0, lx: 0, lz: 0, hud: null, holdBtn: null, at: -1, saved: null, wk: 0 };
+  CL_CP.forEach(c => { const i = CL_S.indexOf(c.s); c.x = CL_W[i][0]; c.z = CL_W[i][1]; });
+  function clLoad(){ let s = null; try { s = JSON.parse(localStorage.getItem('ru-climb') || 'null'); } catch (e) {} s = Object.assign({ v: 1, seen: [], slips: 0 }, s && typeof s === 'object' ? s : {}); if (!Array.isArray(s.seen)) s.seen = []; return s; }
+  function clSave(){ try { localStorage.setItem('ru-climb', JSON.stringify(CL.saved)); } catch (e) {} }
+  CL.saved = clLoad();
+  // where a point is along the route: distance along (s), how far off it (d), which side (off: + is towards the left normal, -tz, tx)
+  function clProj(x, z){
+    let best = null;
+    for (let i = 1; i < CL_W.length; i++) { const [ax, az] = CL_W[i - 1], [bx, bz] = CL_W[i], dx = bx - ax, dz = bz - az, L = CL_S[i] - CL_S[i - 1], t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (L * L))), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz);
+      if (!best || d < best.d) best = { s: CL_S[i - 1] + L * t, d, off: (dx * (z - az) - dz * (x - ax)) / L > 0 ? d : -d, tx: dx / L, tz: dz / L, i }; }
+    return best;
+  }
+  function clAt(s){ s = Math.max(0, Math.min(CL_L, s)); let i = 1; while (i < CL_S.length - 1 && CL_S[i] < s) i++; const f = (s - CL_S[i - 1]) / (CL_S[i] - CL_S[i - 1]), [ax, az] = CL_W[i - 1], [bx, bz] = CL_W[i]; return [ax + (bx - ax) * f, az + (bz - az) * f]; }
+  // the way up at s, smoothed over a few metres so the corners don't kink, and its left normal
+  function clDir(s){ const [ax, az] = clAt(s - 2.5), [bx, bz] = clAt(s + 2.5), L = Math.hypot(bx - ax, bz - az) || 1; return [(bx - ax) / L, (bz - az) / L]; }
+  const clHW = s => s > CL_Z.ledge[0] && s < CL_Z.ledge[1] ? 1.8 : Math.abs(s - CL_Z.bridge) < 2.6 ? 1.1 : 2.8;
+  const clIn = (s, z) => s > z[0] && s < z[1];
+  const clNear = (x, z) => CL_CP.some(c => Math.hypot(x - c.x, z - c.z) < 9) || Math.hypot(x - MTN.summit[0], z - MTN.summit[1]) < 11;
+  // the side of the ledge that drops away (+1 left, -1 right), per segment
+  const CL_DROP = CL_W.map((p, i) => { if (!i) return 1; const [ax, az] = CL_W[i - 1], [bx, bz] = p, L = CL_S[i] - CL_S[i - 1], nx = -(bz - az) / L, nz = (bx - ax) / L, mx = (ax + bx) / 2, mz = (az + bz) / 2; return mtnH(mx + nx * 4, mz + nz * 4) < mtnH(mx - nx * 4, mz - nz * 4) ? 1 : -1; });
+  // the rockfall gully: a line down the fall line through the route at CL_Z.gully
+  const CL_G = (() => { const [gx, gz] = clAt(CL_Z.gully), e = 1.5, hx = (mtnH(gx + e, gz) - mtnH(gx - e, gz)) / (2 * e), hz = (mtnH(gx, gz + e) - mtnH(gx, gz - e)) / (2 * e), L = Math.hypot(hx, hz) || 1, ux = hx / L, uz = hz / L; return { x: gx, z: gz, ux, uz, a: [gx + ux * 42, gz + uz * 42], b: [gx - ux * 24, gz - uz * 24] }; })();
+  function clGully(x, z){ const [ax, az] = CL_G.a, [bx, bz] = CL_G.b, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); return Math.hypot(x - ax - dx * t, z - az - dz * t); }
+  // where you may stand on the mountain: the low ground anywhere, and above it only the route, the camps and the summit
+  function clOk(x, z){
+    if (mtnH(x, z) < 22 || clNear(x, z)) return true;
+    const p = clProj(x, z); if (CL.brDown > 0 && Math.abs(p.s - CL_Z.bridge) < 2.2) return false;
+    if (Math.abs(p.s - CL_Z.bridge) < 1.6) return p.d < 1.1;
+    return p.d < clHW(p.s);
+  }
+  // the ground's real height: the terrain mesh's own triangles (mtnH is smooth; the mesh is facets), so feet and the path sit on it
+  function mtnTY(x, z){
+    const N = MTN.tN || 160, c = 640 / N, u = (x + 320) / c, v = (z + 320) / c, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, H = (a, b) => mtnH(-320 + a * c, -320 + b * c);
+    if (fu + fv <= 1) { const ha = H(i, j); return ha + (H(i + 1, j) - ha) * fu + (H(i, j + 1) - ha) * fv; }
+    const hc = H(i + 1, j + 1); return hc + (H(i, j + 1) - hc) * (1 - fu) + (H(i + 1, j) - hc) * (1 - fv);
+  }
+  // ---------- building it ----------
+  function clBuild(sc){
+    const stone = new THREE.MeshLambertMaterial({ color: 0x8A8680 }), wood = new THREE.MeshLambertMaterial({ color: 0x6A4A30 }), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3();
+    const keep = o => { o.traverse(c => { c.userData.noPick = true; }); sc.add(o); return o; };
+    // the path: a ribbon on the ground, coloured by what's underfoot (earth, scree, ice, trodden snow)
+    { const P = [], C = [], I = [], col = new THREE.Color(); let n = 0;
+      for (let s = 0; s <= CL_L + .01; s += .8) { const [cx, cz] = clAt(s), [tx, tz] = clDir(s), nx = -tz, nz = tx, w = Math.abs(s - CL_Z.bridge) < 2 ? 0 : clHW(s) * .8;
+        const k = clIn(s, CL_Z.scree) ? 0x8A7E70 : clIn(s, CL_Z.ice) ? 0xBFE0F2 : mtnH(cx, cz) > 80 ? 0xE6ECF2 : 0x8A6E52; col.setHex(k).offsetHSL(0, 0, Math.sin(s * 1.7) * .03);
+        [-1, 1].forEach(sd => { const x = cx + nx * w * sd, z = cz + nz * w * sd; P.push(x, mtnTY(x, z) + .05, z); C.push(col.r, col.g, col.b); });
+        if (n) I.push(n * 2 - 2, n * 2 - 1, n * 2, n * 2 - 1, n * 2 + 1, n * 2); n++; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+      const M = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); zMat(M); keep(new THREE.Mesh(g, M)); }
+    // rocks along both edges above the low ground (none on the ledge's open side: that's the drop)
+    { const R = []; for (let s = 6; s < CL_L - 6; s += 2.6) { const [cx, cz] = clAt(s), [tx, tz] = clDir(s), nx = -tz, nz = tx, w = clHW(s) + .55, seg = clProj(cx, cz).i;
+        if (Math.abs(s - CL_Z.bridge) < 3 || mtnH(cx, cz) < 18) continue;
+        [-1, 1].forEach(sd => { if (clIn(s, CL_Z.ledge) && sd === CL_DROP[seg]) return; const x = cx + nx * w * sd, z = cz + nz * w * sd; if (clNear(x, z)) return; R.push([x, mtnTY(x, z), z, .45 + (Math.sin(s * 3.1 + sd) + 1) * .22, s]); }); }
+      const im = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x7A7470 }), R.length);
+      R.forEach(([x, y, z, r, s], i) => { e3.set(s, s * 1.3, 0); m4.compose(v3.set(x, y + r * .25, z), q.setFromEuler(e3), new THREE.Vector3(r, r * .8, r)); im.setMatrixAt(i, m4); }); keep(im); }
+    // the trail's cairns, glowing, every 14 m on the right-hand side; they show through the whiteout (fog: false)
+    { const glow = MTN.cGlow = new THREE.MeshBasicMaterial({ color: 0xFFA21A, toneMapped: false, fog: false }), haloM = MTN.cHalo = new THREE.SpriteMaterial({ map: flakeTex(), color: 0xFFB43A, transparent: true, opacity: reduce ? .9 : .55, depthWrite: false, fog: false });
+      MTN.cairns = []; for (let s = 7; s < CL_L - 4; s += 14) { const [cx, cz] = clAt(s), [tx, tz] = clDir(s), x = cx + tz * (clHW(s) + .2), z = cz - tx * (clHW(s) + .2), g = new THREE.Group(); g.position.set(x, mtnTY(x, z), z);
+        [[.5, .22], [.38, .55], [.27, .8]].forEach(([r, y]) => { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), stone); m.position.y = y; g.add(m); });
+        const l = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), glow); l.position.y = 1.12; g.add(l); const h = new THREE.Sprite(haloM); h.position.y = 1.12; h.scale.setScalar(reduce ? 1.6 : 1.1); g.add(h); g.userData.halo = h; keep(g); MTN.cairns.push(g); } }
+    // the camps: a sign, a fire to warm up at, and somewhere to sleep
+    const fireM = new THREE.MeshBasicMaterial({ color: 0xFF9A3A, toneMapped: false }); MTN.fires = [];
+    CL_CP.forEach((c, k) => { const [tx, tz] = clDir(c.s + 1), sd = k === 0 ? 1 : -CL_DROP[Math.max(1, clProj(c.x, c.z).i)], ox = c.x - tz * 5 * sd, oz = c.z + tx * 5 * sd, g = new THREE.Group(); g.position.set(ox, mtnTY(ox, oz), oz); g.rotation.y = Math.atan2(-tx, -tz); keep(g);
+      const P = [];
+      if (k === 1) P.push(B3(4.2, 4.4, 3.6, 0x8A847A, 0, .7, 0), B3(4.8, .5, 4.2, 0x4A3A2E, 0, 3.1, 0), B3(1, 1.7, .1, 0xFFC46A, 0, 1.1, 1.82), B3(.7, .6, .1, 0xFFC46A, 1.3, 1.6, 1.82));
+      else P.push(C3(1.6, 1.9, k ? 0xD8402E : 0xE88A2A, -1.4, .7, .6, 4, 0), C3(1.4, 1.7, 0x3E6A9A, 1.6, .65, -.4, 4, 0), B3(.12, 1.5, .12, 0x6A4A30, 0, .6, 1.36));
+      decor(P, g);
+      const fx = c.x - tz * 2 * sd, fz = c.z + tx * 2 * sd, f = new THREE.Group(); f.position.set(fx, mtnTY(fx, fz), fz); keep(f);
+      for (let r = 0; r < 7; r++) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(.22, 0), stone); m.position.set(Math.cos(r / 7 * 6.28) * .6, .1, Math.sin(r / 7 * 6.28) * .6); f.add(m); }
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(.3, .8, 6), fireM); fl.position.y = .4; f.add(fl); MTN.fires.push(fl);
+      const lt = new THREE.PointLight(0xFF9A4A, .9, 9); lt.position.y = 1.2; f.add(lt);
+      signPlane(c.title.toUpperCase(), k === 0 ? 'THE CLIMB STARTS HERE' : 'A FIRE · A PLACE TO GET WARM', '#1E3A6A', '#FFFFFF', 2.4, .7, g, 0, k === 1 ? 2.5 : 1.6, k === 1 ? 1.86 : 1.4, 0); });
+    // the gully: loose rock at the bottom, and the rocks that come down it
+    { const R = []; for (let i = 0; i < 14; i++) { const f = .55 + i / 14 * .45, x = CL_G.a[0] + (CL_G.b[0] - CL_G.a[0]) * f + Math.sin(i * 3) * 2, z = CL_G.a[1] + (CL_G.b[1] - CL_G.a[1]) * f + Math.cos(i * 5) * 2; if (Math.hypot(x - CL_G.x, z - CL_G.z) < 5) continue; R.push([x, z, .4 + (i % 3) * .2]); }
+      R.forEach(([x, z, r]) => { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), stone); m.position.set(x, mtnTY(x, z) + r * .3, z); keep(m); });
+      const rm = new THREE.MeshLambertMaterial({ color: 0x6A645E }); CL.rocks = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(.85, 0), rm); m.visible = false; keep(m); return { m, t: -1 }; }); }
+    // the ledge: little flags on posts that tell you which way the wind is about to blow
+    { const fm = new THREE.MeshLambertMaterial({ color: 0xD8402E, side: THREE.DoubleSide }); MTN.wflags = [];
+      for (let s = CL_Z.ledge[0] + 3; s < CL_Z.ledge[1]; s += 9) { const [cx, cz] = clAt(s), [tx, tz] = clDir(s), seg = clProj(cx, cz).i, sd = -CL_DROP[seg], x = cx - tz * (clHW(s) + .3) * sd, z = cz + tx * (clHW(s) + .3) * sd, g = new THREE.Group(); g.position.set(x, mtnTY(x, z), z); keep(g);
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, 1.8, 6), wood); p.position.y = .9; g.add(p);
+        const fl = new THREE.Mesh(new THREE.PlaneGeometry(.6, .35), fm); fl.geometry.translate(.3, 0, 0); fl.position.y = 1.6; g.add(fl); fl.userData.dir = Math.atan2(-tz * CL_DROP[seg], tx * CL_DROP[seg]); fl.rotation.y = fl.userData.dir; MTN.wflags.push(fl); } }
+    // the crevasse: a dark slot across the way, and the snow bridge over it
+    { const s0 = CL_Z.bridge, [cx, cz] = clAt(s0), [tx, tz] = clDir(s0), nx = -tz, nz = tx, P = [], I = [], C = [];
+      for (let a = -8; a <= 8; a += 1) for (let b = -1.5; b <= 1.51; b += 1.5) { const x = cx + nx * a + tx * b, z = cz + nz * a + tz * b; P.push(x, mtnTY(x, z) + .06, z); const k = 1 - Math.abs(b) / 1.5 * .5; C.push(.05 * k, .09 * k, .16 * k); }
+      for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j; I.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
+      const M = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); zMat(M); keep(new THREE.Mesh(g, M));
+      const y0 = mtnTY(cx - tx * 1.8, cz - tz * 1.8), y1 = mtnTY(cx + tx * 1.8, cz + tz * 1.8), br = MTN.bridge = new THREE.Mesh(new THREE.BoxGeometry(2.2, .3, 3.8), new THREE.MeshLambertMaterial({ color: 0xF2F6FA }));
+      br.position.set(cx, (y0 + y1) / 2 + .2, cz); br.rotation.order = 'YXZ'; br.rotation.y = Math.atan2(tx, tz); br.rotation.x = -Math.atan2(y1 - y0, 3.6); keep(br);
+      const ck = MTN.crack = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 3.6), new THREE.MeshBasicMaterial({ map: tex(128, 256, (c, w, h) => { c.strokeStyle = 'rgba(40,60,90,.9)'; c.lineWidth = 3; for (let i = 0; i < 6; i++) { let x = w / 2, y = h / 2; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (Math.random() - .5) * 50; y += (i < 3 ? -1 : 1) * (12 + Math.random() * 22); c.lineTo(x, y); } c.stroke(); } }), transparent: true, opacity: 0, depthWrite: false }));
+      ck.rotation.x = -Math.PI / 2; ck.position.y = .16; zMat(ck.material); br.add(ck); }
+    // the rope line, once you've been to the top: posts up the way, on the safe side
+    { const g = MTN.rope = new THREE.Group(); g.visible = !!MTN.done; keep(g); const pts = [], pm = [];
+      for (let s = 2; s < CL_L - 2; s += 3) { const [cx, cz] = clAt(s), [tx, tz] = clDir(s), seg = clProj(cx, cz).i, sd = clIn(s, CL_Z.ledge) ? -CL_DROP[seg] : 1, w = clHW(s) - .35, x = cx - tz * w * sd, z = cz + tx * w * sd, y = mtnTY(x, z); pts.push(new THREE.Vector3(x, y + 1, z)); if (Math.round(s / 3) % 4 === 0) pm.push([x, y, z]); }
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xFF7A2A })));
+      const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.04, .05, 1.1, 5), wood, pm.length); pm.forEach(([x, y, z], i) => { m4.makeTranslation(x, y + .5, z); im.setMatrixAt(i, m4); }); g.add(im); }
+    // the patchwork to the north, seen from high up: the world beyond the range, painted from the kingdom's own map
+    { const [x0, x1, z0, z1] = CL_LAND, land = MTN.land = new THREE.Group(), lm = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshLambertMaterial({ map: clLandTex() }));
+      lm.rotation.x = -Math.PI / 2; lm.position.set((x0 + x1) / 2, .4, (z0 + z1) / 2); land.add(lm);
+      // plain fields round it, edge to edge (a frame, not a sheet underneath), out to where the fog takes them
+      const ft = tex(256, 256, (c, w, h) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { c.fillStyle = `hsl(${78 + ((i * 7 + j * 13) % 5) * 9},${22 + (i * j) % 3 * 6}%,${34 + ((i * 5 + j * 3) % 4) * 5}%)`; c.fillRect(i * 32, j * 32, 32, 32); c.fillStyle = 'rgba(30,40,24,.35)'; c.fillRect(i * 32, j * 32, 32, 2); c.fillRect(i * 32, j * 32, 2, 32); } });
+      ft.wrapS = ft.wrapT = THREE.RepeatWrapping; const fm = new THREE.MeshLambertMaterial({ map: ft });
+      [[-2600, 2600, -3200, z0], [-2600, x0, z0, z1], [x1, 2600, z0, z1]].forEach(([a0, a1, b0, b1]) => { const g = new THREE.PlaneGeometry(a1 - a0, b1 - b0), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (a1 - a0) / 180, uv.getY(i) * (b1 - b0) / 180);
+        const m = new THREE.Mesh(g, fm); m.rotation.x = -Math.PI / 2; m.position.set((a0 + a1) / 2, .4, (b0 + b1) / 2); land.add(m); });
+      land.visible = false; keep(land); }
+  }
+  // the world beyond the range from above: the sectors round the Mapmakers' Town in their colours, fields and hedges over them,
+  // his kingdom's walls nearest the range, faded out past the edge of the world (kingdom coordinates scaled by CL_K)
+  function clLandTex(){
+    return tex(512, 512, (c, w, h) => {
+      const D = c.createImageData(w, h), d = D.data, cc = new THREE.Color(), earth = new THREE.Color(0x9A8262), tint = new THREE.Color(), rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return v - Math.floor(v); };
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const kx = (i + .5) / w * 660 - 330, kz = 128 - (h - j - .5) / h * 688, k = byRegion(kx, kz), hr = byHub(kx, kz), fi = Math.floor((kx + 400) / 22), fj = Math.floor((kz + 700) / 18);
+        tint.setHex(BY_SEC[k]); if (k) cc.copy(earth).lerp(tint, .45); else cc.copy(tint); if (hr < 45) cc.setHex(0x7E9A56);
+        cc.offsetHSL((rnd(fi, fj) - .5) * .04, 0, (rnd(fj, fi) - .5) * .12); const fx = (kx + 400) % 22, fz = (kz + 700) % 18; if (fx < 1.2 || fz < 1.2) cc.offsetHSL(0, 0, -.08);
+        if (Math.abs(kx) < 51.5 && Math.abs(kz) < 51.5) cc.setHex(Math.abs(kx) > 49 || Math.abs(kz) > 49 ? 0x6E6A62 : kz < -22 && kz > -44 && Math.abs(kx) < 16 ? 0x5A5A66 : 0xB8A88E);
+        if (hr < 14) cc.setHex(0xC8B89A); if (Math.abs(kx) < 3 && kz > 51 && kz < 128) cc.setHex(0xB8A88E);
+        if (hr > BY_R) { cc.setHex(0x7E9060).lerp(earth, .3).offsetHSL((rnd(fi, fj) - .5) * .05, 0, (rnd(fj, fi) - .5) * .12); if (fx < 1.2 || fz < 1.2) cc.offsetHSL(0, 0, -.07); }
+        const a = 1, o = (j * w + i) * 4; d[o] = cc.r * 255; d[o + 1] = cc.g * 255; d[o + 2] = cc.b * 255; d[o + 3] = a * 255; }
+      c.putImageData(D, 0, 0);
+    });
+  }
+  // ---------- going wrong, safely ----------
+  function clBelow(s){ let c = CL_CP[0]; for (const k of CL_CP) if (k.s <= s + .5) c = k; return c; }
+  function clPlace(c, yawTo){ const [tx, tz] = clDir(c.s + 1); pos.set(c.x, mtnTY(c.x, c.z) + 1.6, c.z); yaw = yawTo != null ? yawTo : Math.atan2(-tx, -tz); pitch = .02; vy = 0; grounded = true; CL.lx = pos.x; CL.lz = pos.z; }
+  function clSlip(msg){
+    if (CL.busy || CL.ride) return; CL.busy = true; const c = clBelow(clProj(pos.x, pos.z).s); CL.saved.slips = (CL.saved.slips || 0) + 1; clSave();
+    if (!reduce) CL.shake = .6; tone(260, .35, 'sawtooth', .04, 90);
+    setTimeout(() => fade(() => { if (zone !== 'mtn') { CL.busy = false; return; } clPlace(c); CL.warm = 1; CL.iv = 0; CL.br = 0; CL.g = { ph: 'calm', t: 4 }; CL.busy = false; say(`${msg} You’re fine. Back to ${c.nm}.`, 4200); }, '#0B0D14'), reduce ? 0 : 380);
+  }
+  // ---------- the rope line ----------
+  function clRide(up){
+    if (CL.ride || CL.busy) return; const s0 = up ? 0 : CL_L, s1 = up ? CL_L : 0;
+    if (reduce) { fade(() => { const c = up ? { s: CL_L - 2, x: clAt(CL_L - 2)[0], z: clAt(CL_L - 2)[1] } : CL_CP[0]; clPlace(c); CL.warm = 1; say(up ? 'Up the rope line to the summit.' : 'Down the rope line to base camp.', 2600); }, '#0B0D14'); return; }
+    CL.ride = { s0, s1, t: 0, T: 16 }; say(up ? 'Clipped in. Up the rope line.' : 'Clipped in. Down the rope line.', 2400);
+  }
+  function clRideStep(dt){
+    const R = CL.ride; R.t += dt; const f = Math.min(1, R.t / R.T), e = f * f * (3 - 2 * f), s = R.s0 + (R.s1 - R.s0) * e, [x, z] = clAt(s), [tx, tz] = clDir(s), dir = R.s1 > R.s0 ? 1 : -1;
+    pos.set(x, mtnTY(x, z) + 1.6, z); yaw = Math.atan2(-tx * dir, -tz * dir); vy = 0; grounded = true; CL.warm = Math.min(1, CL.warm + dt * .1);
+    if (f >= 1) { CL.ride = null; CL.lx = pos.x; CL.lz = pos.z; say(dir > 0 ? 'The summit. The way over is just past the flag.' : 'Base camp. The ferry’s back down at the jetty.', 3000); }
+  }
+  // ---------- the button: what's in reach on the mountain ----------
+  function clSpot(){
+    if (CL.ride || CL.busy) return null; const [sx, sz] = MTN.summit, top = Math.hypot(pos.x - sx, pos.z - sz) < 9, base = Math.hypot(pos.x - CL_CP[0].x, pos.z - CL_CP[0].z) < 8;
+    if (top) return ['Cross the ridge', clCross];
+    if (base && MTN.done) return ['Climb the rope line', () => clRide(true)];
+    return null;
+  }
+  function clCross(){ kgEnter([0, 122, Math.PI]); }
+  function clHoldUi(){
+    if (CL.hud) return;
+    CL.hud = document.createElement('div'); CL.hud.className = 'clhud'; CL.hud.hidden = true; CL.hud.innerHTML = '<b></b><span class="clw" aria-label="Warmth"><i></i></span><em></em>'; document.body.appendChild(CL.hud);
+    CL.holdBtn = document.createElement('button'); CL.holdBtn.type = 'button'; CL.holdBtn.className = 'clhold'; CL.holdBtn.hidden = true; CL.holdBtn.textContent = 'Hold'; document.body.appendChild(CL.holdBtn);
+    CL.holdBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); CL.holdB = true; }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => CL.holdBtn.addEventListener(k, () => { CL.holdB = false; }));
+    addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 'c' && inWorld && zone === 'mtn' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) CL.holdK = true; });
+    addEventListener('keyup', e => { if (e.key && e.key.toLowerCase() === 'c') CL.holdK = false; }); addEventListener('blur', () => { CL.holdK = false; CL.holdB = false; });
+    const css = document.createElement('style'); css.textContent = '.clhud{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));top:calc(300px + env(safe-area-inset-top,0px));z-index:40;background:rgba(14,18,28,.82);color:#fff;border-radius:14px;padding:8px 14px;font:600 13px/1.35 system-ui,sans-serif;text-align:left;max-width:min(260px,calc(100% - 140px));pointer-events:none}.clhud b{display:block;font-weight:800}.clhud .clw{display:inline-block;width:120px;height:7px;border-radius:4px;background:rgba(255,255,255,.18);margin:4px 0 2px;overflow:hidden;vertical-align:middle}.clhud .clw i{display:block;height:100%;width:100%;background:#FF9A3A;border-radius:4px}.clhud .clw.cold i{background:#7FC8FF}.clhud em{display:block;font-style:normal;opacity:.9}.clhud em:empty{display:none}.clhold{position:fixed;right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(196px + env(safe-area-inset-bottom,0px));width:84px;height:84px;border-radius:50%;border:0;background:#7FC8FF;color:#16181D;font:800 17px "Bricolage Grotesque",sans-serif;z-index:40;touch-action:none;box-shadow:0 10px 30px rgba(0,0,0,.35)}.clhold.on{background:#FFFFFF}';
+    document.head.appendChild(css);
+  }
+  // ---------- every frame on the mountain (from mtnStep, after you've moved) ----------
+  function clStep(dt, now, moved){
+    clHoldUi(); const t = now / 1000;
+    if (CL.ride) { clRideStep(dt); CL.hud.hidden = true; CL.holdBtn.hidden = true; CL.hold = false; CL.sway = 0; return; }
+    const p = clProj(pos.x, pos.z), on = p.d < clHW(p.s) + .3 && p.s > 2 && p.s < CL_L - 2, h = mtnH(pos.x, pos.z), s = p.s;
+    const ledge = on && clIn(s, CL_Z.ledge), ice = on && clIn(s, CL_Z.ice), scree = on && clIn(s, CL_Z.scree);
+    CL.hold = CL.holdK || CL.holdB;
+    // checkpoints
+    CL_CP.forEach((c, k) => { if (Math.hypot(pos.x - c.x, pos.z - c.z) < 7 && CL.at < k) { CL.at = k; if (k) { CL.warm = 1; tone(659, .2, 'triangle', .05); setTimeout(() => tone(988, .3, 'triangle', .04), 140); }
+      if (!CL.saved.seen.includes(k)) { CL.saved.seen.push(k); clSave(); say(k ? `${c.title}. There’s a fire to get warm at, and if you slip higher up, this is where you’ll start again.` : 'Base camp. The climb starts here: the cairns mark the way. Up high it’s cold, so get warm at the fires on the way.', 5200); } } });
+    if (!CL.busy) {
+      // scree: stop and it carries you back down
+      if (scree && moved < .25) { const nx = pos.x - p.tx * 1.4 * dt, nz = pos.z - p.tz * 1.4 * dt; if (clOk(nx, nz)) { pos.x = nx; pos.z = nz; } if (Math.random() < dt * 4) tone(1400 + Math.random() * 900, .03, 'square', .012); }
+      // rocks down the gully, every few seconds while you're near it (a rumble first)
+      const nearG = Math.hypot(pos.x - CL_G.x, pos.z - CL_G.z) < 70;
+      if (nearG && (CL.rockT -= dt) <= 0) { CL.rockT = 3.4 + Math.random() * 1.8; const r = CL.rocks.find(r => r.t < 0); if (r) { r.t = 0; r.m.visible = true; tone(70, .9, 'sawtooth', .025, 45); } }
+      CL.shake = Math.max(0, CL.shake - dt * 1.6);
+      CL.rocks.forEach(r => { if (r.t < 0) return; r.t += dt; const f = r.t * 11 / 66; if (f >= 1) { r.t = -1; r.m.visible = false; return; }
+        const x = CL_G.a[0] + (CL_G.b[0] - CL_G.a[0]) * f, z = CL_G.a[1] + (CL_G.b[1] - CL_G.a[1]) * f; r.m.position.set(x, mtnTY(x, z) + .8 + Math.abs(Math.sin(r.t * 7)) * .5, z); r.m.rotation.x += dt * 9; r.m.rotation.z += dt * 4;
+        const d = Math.hypot(x - pos.x, z - pos.z); if (d < 8 && !reduce) CL.shake = Math.max(CL.shake, (8 - d) / 8 * .5); if (d < 1.55) clSlip('A rock came down the gully and knocked you over.'); });
+      // the wind on the ledge: calm, a warning (the flags lift, a whistle), then a gust that pushes you towards the drop
+      const G = CL.g; G.t -= dt; if (G.t <= 0) { if (G.ph === 'calm') { G.ph = 'warn'; G.t = 1.1; if (ledge) tone(420, 1, 'sine', .02, 900); } else if (G.ph === 'warn') { G.ph = 'gust'; G.t = 2.2; } else { G.ph = 'calm'; G.t = 3 + Math.random() * 2.4; } }
+      const gust = G.ph === 'gust' && ledge; CL.sway += ((gust && !CL.hold ? 1 : gust ? .3 : 0) - CL.sway) * Math.min(1, dt * 4);
+      if (gust) { const seg = p.i, push = (CL.hold ? .2 : 2.7) * dt, nx = -p.tz * CL_DROP[seg], nz = p.tx * CL_DROP[seg]; pos.x += nx * push; pos.z += nz * push; const q = clProj(pos.x, pos.z); if (q.off * CL_DROP[seg] > clHW(q.s) - .05) clSlip('The wind took you off the ledge.'); }
+      if (MTN.wflags) MTN.wflags.forEach(f => { const k = G.ph === 'gust' ? 1 : G.ph === 'warn' ? .6 : .15; f.rotation.y = f.userData.dir + (reduce ? 0 : Math.sin(t * 14 + f.id) * .4 * k); f.scale.y = .4 + k * .6; });
+      // ice: crouch for grip, or slide back down
+      if (ice && !CL.hold) CL.iv = Math.min(5, CL.iv + 3.4 * dt); else CL.iv = Math.max(0, CL.iv - (CL.hold ? 14 : 5) * dt);
+      if (CL.iv > .05) { const nx = pos.x - p.tx * CL.iv * dt, nz = pos.z - p.tz * CL.iv * dt; if (clOk(nx, nz)) { pos.x = nx; pos.z = nz; } else CL.iv = 0; }
+      // the snow bridge: it holds for a moment and cracks if you stand on it
+      const onBr = Math.abs(s - CL_Z.bridge) < 1.7 && p.d < 1.15 && CL.brDown <= 0;
+      if (onBr) { const b0 = CL.br; CL.br += dt; if (b0 < .5 && CL.br >= .5 || b0 < 1 && CL.br >= 1) tone(180 + Math.random() * 60, .12, 'square', .04, 90); if (CL.br >= 1.6) { CL.brDown = 4; MTN.bridge.visible = false; tone(90, .6, 'sawtooth', .05, 40); clSlip('The snow bridge gave way under you.'); } }
+      else CL.br = Math.max(0, CL.br - dt * .6);
+      if (CL.brDown > 0 && (CL.brDown -= dt) <= 0) { MTN.bridge.visible = true; CL.br = 0; }
+      if (MTN.crack) MTN.crack.material.opacity = Math.min(1, CL.br / 1.4);
+      // warmth: it goes up high, faster in the wind and the whiteout; the fires bring it back
+      const fire = CL_CP.some(c => Math.hypot(pos.x - c.x, pos.z - c.z) < 8), wk = CL.wk;
+      if (fire) CL.warm = Math.min(1, CL.warm + dt * .25); else if (h > 60) CL.warm -= dt * .0055 * (gust ? 1.8 : 1) * (1 + wk * 1.2); else CL.warm = Math.min(1, CL.warm + dt * .03);
+      if (CL.warm <= 0) { CL.warm = 0; clSlip('Too cold to go on.'); }
+    }
+    // the whiteout: fog closes in, only the cairns show
+    const W = CL_Z.white, wt = on || CL.wk > 0 ? Math.max(0, Math.min(1, (s - W[0]) / 8, (W[1] - s) / 6)) : 0; CL.wk += (wt - CL.wk) * Math.min(1, dt * 2);
+    if (MTN.cHalo) { MTN.cHalo.opacity = (reduce ? .9 : .5) + CL.wk * .5; MTN.cairns.forEach(g => g.userData.halo.scale.setScalar((reduce ? 1.6 : 1.1) + CL.wk * 1.6)); }
+    MTN.fires.forEach((f, i) => { if (!reduce) f.scale.y = .85 + Math.sin(t * 9 + i * 2) * .15; });
+    // the HUD: where you are, how warm, what to do
+    const show = on && h > 10 || CL.warm < .999, idx = CL_CP.reduce((a, c, k) => c.s <= s + .5 ? k : a, 0);
+    let tip = '';
+    if (ledge) tip = CL.g.ph !== 'calm' ? (fine ? 'A gust! Hold C to hold on.' : 'A gust! Press and hold Hold.') : 'The wind blows towards the drop. Keep to the wall.';
+    else if (ice) tip = fine ? 'Ice. Hold C to crouch for grip.' : 'Ice. Press and hold Crouch for grip.';
+    else if (scree) tip = 'Scree. Keep moving, or it carries you back down.';
+    else if (Math.hypot(pos.x - CL_G.x, pos.z - CL_G.z) < 14) tip = 'Rockfall. Watch the gully and cross between rocks.';
+    else if (Math.abs(s - CL_Z.bridge) < 9 && on) tip = 'A snow bridge. Cross it in one go.';
+    else if (CL.wk > .4) tip = 'Whiteout. Follow the glowing cairns.';
+    CL.hud.hidden = !show || !!EV || !!A; if (show) { CL.hud.firstChild.textContent = s > CL_L - 12 ? 'The summit' : `Above ${CL_CP[idx].nm}`; const bar = CL.hud.children[1]; bar.firstChild.style.width = Math.round(CL.warm * 100) + '%'; bar.classList.toggle('cold', CL.warm < .3); CL.hud.lastChild.textContent = tip; }
+    const needHold = ledge || ice; CL.holdBtn.hidden = fine || !needHold; if (!CL.holdBtn.hidden) { CL.holdBtn.textContent = ice ? 'Crouch' : 'Hold'; CL.holdBtn.classList.toggle('on', CL.hold); }
+  }
+  // how fast you go on the mountain (kitSpeed): slower crouched or holding on, slower on scree, still on a rope ride
+  function clSpeed(){ if (!(inWorld && zone === 'mtn')) return 1; if (CL.ride || CL.busy) return 0; const p = clProj(pos.x, pos.z), on = p.d < clHW(p.s) + .3; return (CL.hold ? (on && clIn(p.s, CL_Z.ledge) ? .3 : .5) : 1) * (on && clIn(p.s, CL_Z.scree) ? .75 : 1); }
+  // the camera after it's placed: a sway in a gust, a shake when rock comes down close (neither with reduced motion)
+  function mtnCam(now){ if (!(inWorld && zone === 'mtn') || reduce) return; if (CL.sway > .01) camera.rotation.z += Math.sin(now / 190) * .03 * CL.sway; if (CL.shake > .01) { camera.position.x += (Math.random() - .5) * CL.shake * .2; camera.position.y += (Math.random() - .5) * CL.shake * .16; } }
+
   // ======================= his kingdom, over the pass =======================
-  // Rayan's character rules a small kingdom of his own, through a pass in the Far Range (a gate on the range's east coast,
-  // KG_PASS, at the end of a trail of blue cairns from the jetty). Its own scene and zone ('kgd'), built once by kgBuild,
+  // Rayan's character rules a small kingdom of his own, just over the Far Range: you climb to the summit and cross the ridge
+  // (the climb, clCross), and come down on the valley road south of the town. Its own scene and zone ('kgd'), built once by kgBuild,
   // flat ground (kgStep keeps you on it), what's solid in KG.sol. He is his own copy of the figure here (not RUF): he greets
   // you at the gate, follows you, sits on his throne when you're in the castle, and the little wooden citizens copy what he
   // does. Things to do: take the throne, ring the plaza bell, the build plaza (taking turns), a race round the castle walls,
   // hide and seek in the garden, the royal rules board, and one small side plot: his crown is missing on the first visit.
   // How it looks follows his mood, which follows your criminal profile (crimTier). Saved as ru-kgd. He has no name here,
   // and neither has the kingdom; he talks about Rayan in the third person.
-  const KG_PASS = [230, 80];
   const KG_SAY = {
     edge: ['This is where my kingdom stops. Past it, nobody’s in charge. I’ll wait here.', 'The Mapmakers’ Town is that way. Nobody rules it, and they like it like that.', 'I don’t make rules out there. I’ll be at the gate.'],
     hello: ['Welcome to my kingdom! It’s small. I rule all of it.', 'You found the pass! Rayan’s site has a lot of rooms. This one’s mine.', 'Welcome, welcome. Mind the citizens, they copy everything.'],
@@ -17065,21 +17305,6 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (!byOpen(x, z) || mmBlocked(x, z)) return false;
     if (KG.sol.some(([x0, x1, z0, z1]) => x > x0 - .4 && x < x1 + .4 && z > z0 - .4 && z < z1 + .4)) return false;
     const c = kgCell(x, z); return !(c && (KG.cells.get(c[0] + ',' + c[1]) || 0) > 0);
-  }
-  // ---------- the gate in the Far Range, and the trail to it ----------
-  function kgPassBuild(sc){
-    const [gx, gz] = KG_PASS, gh = mtnH(gx, gz), P = [], ry = Math.atan2(gx, gz);
-    const g = new THREE.Group(); g.position.set(gx, gh, gz); g.rotation.y = ry; sc.add(g);
-    P.push(B3(1.6, 7, 1.6, 0x8A8680, -3.2, 3.2, 0), B3(1.6, 7, 1.6, 0x8A8680, 3.2, 3.2, 0), B3(8.2, 1.4, 1.8, 0x7A7670, 0, 7.2, 0), B3(1.2, .6, 1.2, 0x9A968F, -3.2, 8.2, 0), B3(1.2, .6, 1.2, 0x9A968F, 3.2, 8.2, 0));
-    decor(P, g); const lit = new THREE.MeshBasicMaterial({ color: 0x8FD8FF, toneMapped: false });
-    [-3.2, 3.2].forEach(x => { const l = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), lit); l.position.set(x, 6.1, 1); g.add(l); });
-    signPlane('THE PASS', 'TO THE KINGDOM', '#1E3A6A', '#FFFFFF', 3.2, .8, g, 0, 5.6, .95, 0);
-    g.traverse(o => o.userData.noPick = true);
-    // blue cairns from the jetty round the east coast to the gate
-    const stone = new THREE.MeshLambertMaterial({ color: 0x8A8680 }), glow = new THREE.MeshBasicMaterial({ color: 0x7FCBFF, toneMapped: false });
-    KG.trail = []; for (let k = 1; k <= 14; k++) { const f = k / 15, a = f * 1.24; let r = 238 - 10 * Math.sin(f * Math.PI); for (let n = 0; n < 8 && mtnH(Math.sin(a) * r, Math.cos(a) * r) < 1.5; n++) r -= 4; const x = Math.sin(a) * r, z = Math.cos(a) * r, h = mtnH(x, z); KG.trail.push([x, z, h]);
-      const c = new THREE.Group(); c.position.set(x, h, z); [[.5, .22], [.38, .5]].forEach(([rr, y]) => { const s = new THREE.Mesh(new THREE.DodecahedronGeometry(rr, 0), stone); s.position.y = y; c.add(s); });
-      const l = new THREE.Mesh(new THREE.SphereGeometry(.11, 8, 6), glow); l.position.y = .85; c.add(l); c.traverse(o => o.userData.noPick = true); sc.add(c); }
   }
   // ---------- the kingdom ----------
   function kgBuild(){
@@ -17173,7 +17398,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       const first = !KG.s.seen; KG.s.seen = (KG.s.seen || 0) + 1; kgSave();
       setTimeout(() => { if (zone !== 'kgd') return; kgSay(first ? 'hello' : 'back'); if (!KG.s.crown) setTimeout(() => { if (zone === 'kgd') kgSay('crown_lost'); }, 6000); }, 900); }, '#0B0D14');
   }
-  function kgLeave(){ if (zone !== 'kgd') return; kgOff(); const [gx, gz] = KG_PASS, d = Math.hypot(gx, gz), k = (d - 4) / d; mtnEnter([gx * k, gz * k, Math.atan2(gx, gz)]); }
+  function kgLeave(){ if (zone !== 'kgd') return; kgOff(); mtnEnter([MTN.summit[0], MTN.summit[1] + 5.5, Math.PI]); }
   // anything running stops when you leave, whichever way you leave
   function kgOff(){ KG.on = false; KG.seat = false; if (KG.race) kgRaceEnd(null); KG.hide = null; if (KG.bub) KG.bub.classList.remove('on'); if (KG.btn) KG.btn.hidden = true; KG.act = null; if (KG.hud) KG.hud.hidden = true; if (camera.near !== .05) { camera.near = .05; camera.updateProjectionMatrix(); } }
   // ---------- him ----------
@@ -17292,7 +17517,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const inK = inWorld && zone === 'kgd' && !!KG.sc, inM = inWorld && zone === 'mtn' && !!MTN.sc;
     if (!inK && KG.on) kgOff();
     let act = null, label = '';
-    if (inM && !EV && !A && Math.hypot(pos.x - KG_PASS[0], pos.z - KG_PASS[1]) < 6) { act = kgEnter; label = 'Through the pass'; }
+    if (inM && !EV && !A) { const c = clSpot(); if (c) [label, act] = c; }
     if (inK) {
       KG.on = true; const t = now / 1000;
       if (KG.seat) { pos.set(0, 1.45, -41); } else if (pos.y < 1.6 || grounded && pos.y - 1.6 < .6) { pos.y = 1.6; vy = 0; grounded = true; }
@@ -21848,6 +22073,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     try { meStep(dt, now); camStep(); mkwCam(); if (DRV.on) driveCam(dt); bzCam(dt); } catch (err) { console.error(err); }
     try { poolCam(now); } catch (e) {}
     try { huCam(now); } catch (e) {}
+    try { mtnCam(now); } catch (e) {}
     { const sc0 = sceneOf(); if (sc0) gfxRender(sc0); }
     requestAnimationFrame(frame);
   }
