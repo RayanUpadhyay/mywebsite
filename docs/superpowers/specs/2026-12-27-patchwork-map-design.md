@@ -1,6 +1,6 @@
 # The patchwork map: design
 
-Status: approved by Rayan on 27 Dec 2026 ("ok build it"), with the Archive of Sounds dropped.
+Status: approved by Rayan on 27 Dec 2026 ("ok build it"), with the Archive of Sounds dropped. Revised on 28 Dec 2026: no gates anywhere beyond the Far Range. The world beyond is one connected land, and the climb over the range is the only way in and out of Bangalore (see "Revision: one world beyond the range").
 
 ## Why
 
@@ -33,10 +33,22 @@ Rayan wants the 3D world beyond the city to feel like a patchwork of separate do
 - Everything stays in `index.html`; Three.js r128; no build step.
 - The site's rules from `CLAUDE.md`: the word filter, the frozen Mandalink regions, no Marvel/DC (the two companion skins are the only exception), Rayan's character unnamed and speaking about Rayan in the third person, the dialogue rules (short lines, subtext, every villain has a reason, no catchphrases or monologues), factual content, the coplanar and walk-through audits, unique function names.
 
+## Revision: one world beyond the range (28 Dec 2026)
+
+Rayan's ruling: Bangalore is the only closed-off place, and **climbing the Far Range to the summit and crossing the ridge** is the one way in and out. Beyond the ridge there are no gates, arches, buttons or fades between regions: every region joins the next by open land, with a border you can see (the ground changes colour, a line of low border stones) and walk straight across.
+
+- **One scene** (the kingdom's, zone `'kgd'`). The Mapmakers' Town is the hub in the middle, where ten sectors meet; his kingdom is the sector nearest the range, right below the far side; the other nine sectors are the domains still to come.
+- **Domains not built yet** are open but unfinished ground (bare earth tinted towards what's coming, survey stakes and string), and are painted on the horizon in the direction they lie. Nothing names them yet.
+- **Streaming:** each built place has a near group and a cheap far silhouette, swapped by distance; the ground is one grid in culled chunks. Phones keep the frame rate of the kingdom alone.
+- **His kingdom** keeps its town wall as part of its look, with open gateways (south to the valley road, north to the road to the Mapmakers' Town). He stays in his own kingdom: past its border he waits at the north gateway.
+- **The climb** (its own PR): the gate on the Far Range's east coast and its trail of blue cairns go. The climb to the summit has its dangers and checkpoints; at the flag you see Bangalore behind you and the patchwork ahead (the Far Range's horizon painted with the domains on that side); "Cross the ridge" brings you down into the kingdom's valley, facing back up at the range; "Back over the pass" returns you to the summit. After the first climb a rope line makes later crossings quick.
+
+This replaces approach 1 below: the domains are no longer separate places behind passes.
+
 ## Approaches considered
 
-1. **Each domain is its own place, entered through a pass in the Far Range** (like Lanternfall and the Underforge: a level far under the map, built the first time you go in, one loaded at a time). Light on phones. The phone map shows all the domains side by side, so the patchwork reads on the map; crossing a border is a short transition. **Chosen** (Rayan didn't object to it as the pick).
-2. One continuous world round the whole range, walking from domain to domain. The most seamless, but far too heavy for phones and needs near and far versions of everything.
+1. **Each domain is its own place, entered through a pass in the Far Range** (like Lanternfall and the Underforge: a level far under the map, built the first time you go in, one loaded at a time). Light on phones. The phone map shows all the domains side by side, so the patchwork reads on the map; crossing a border is a short transition. First chosen; replaced on 28 Dec by approach 2 (see the revision above).
+2. One continuous world beyond the range, walking from domain to domain. The most seamless; it needs near and far versions of everything, which the revision does with streaming. **Chosen on 28 Dec.**
 3. Option 1 plus low-detail outlines of the neighbouring domains on each border's horizon. A good later add-on once the domains exist.
 
 ## The plan
@@ -62,7 +74,7 @@ The first domain over the pass. A small, cheerful place he rules; all play, no p
 
 ### 3. The Mapmakers' Town (third PR)
 
-The centre, where the borders meet, ruled by nobody. Everyone here draws the patchwork: the walls are covered in maps of the other domains, many of them wrong and argued over. Each domain you visit adds to your own map, which you can pin up beside theirs. Paths lead from here to the other domains.
+The centre, where the borders meet, ruled by nobody, reached on foot from the kingdom (no gate). Everyone here draws the patchwork: the walls are covered in maps of the other domains, many of them wrong and argued over. Each domain you visit adds to your own map, which you can pin up beside theirs. Paths lead from here to the other domains.
 
 ### 4. The other domains (one PR each)
 

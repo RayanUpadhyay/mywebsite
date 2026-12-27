@@ -1,4 +1,6 @@
-# Patchwork map, PR 3: the Mapmakers' Town. Implementation plan
+# Patchwork map, PR 3: the Mapmakers' Town and one world beyond the range. Implementation plan
+
+> **Revised 28 Dec 2026 (Rayan):** no gates anywhere beyond the Far Range. The fork, its arch and the separate `'mmt'` zone below were built and then replaced: the kingdom and the town are regions of one connected scene (zone `'kgd'`), joined by open land with visible borders, ten sectors round the town, unfinished ground and a painted horizon for the domains not built yet, and near/far streaming. Tests: `pr3-mmt.js` (walkable path from the kingdom into the town, every opening open, a border crossed on foot in one zone, the arguments, your map, streaming, no gate functions left) and `pr3-edges.js` (leaving, reload, phone, draw calls).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
