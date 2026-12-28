@@ -85,7 +85,7 @@ Project domains (true to the work):
 
 Fun domains:
 - **The Iron Reach** (built: the slag yard, the foundry and the core, each a fight; beating the Foreman shuts it down)**:** a factory domain run by hostile robots (drones, walkers and a big one guarding the core) that attack anyone who comes in. Fights through the existing staged-fight engine and the Ironside Arms weapons, with cover. The robots don't hunt the powered people.
-- **The powered town** (the one with a story): a hidden town of people born with abilities, feared by the outside world. They have their own word for themselves and their own powers. A short, self-contained story, in which you meet the villain.
+- **The powered town, Hollowmere** (built: the Gifted in a hidden valley behind a ridge with one cleft; the long sleep, Nima's beads, and one quiet meeting with Ranger at Asha's bedside; his reason left open) (the one with a story): a hidden town of people born with abilities, feared by the outside world. They have their own word for themselves and their own powers. A short, self-contained story, in which you meet the villain.
 - **The glowing jungle** (built: two hill villages joined by living root bridges, glowing frogs, the floating islands and the glider to the nest)**:** giant trees and plants that light up at night, creatures that glow at a touch, floating islands in their own look, and a flying creature to ride over the canopy. Under the glow, hill villages and living root bridges grown from tree roots, as in Meghalaya, so it has a culture of its own.
 - **The Kite Coast:** a windy cliff village where everyone flies kites. Messages go by kite, each family's colours hang over its door, the sky is always full of them and in the evening the whole village flies at once. Learn to fly one, read the messages overhead, climb to the oldest kite-maker's lookout.
 - **The Wandering Town:** a town on huge wheels that never stops crossing a salt plain; markets, gardens and rooftops that sway as it rolls; people who never stand still. Climb between its levels, watch the view change, help at the front, where they steer by the stars.
@@ -108,7 +108,7 @@ Minor side plots: a few domains get a small one each, like the city's side quest
 ## Left to Rayan
 
 - His reason, and his part in Paid in Full 3. (His name is settled: Ranger, real name Soham, revealed only in Paid in Full 3.)
-- The powered people's own word for themselves, and the town's name.
+- His reason (left open for now; the town is built without it). The powered people call themselves the Gifted, and the town is Hollowmere (decided).
 - Which domains get side plots, if not the four proposed.
 - The order of the domain PRs after the first three (proposed: the Iron Reach, the powered town, the jungle, the Kite Coast, the Wandering Town, the Garden, then the three project domains).
 
