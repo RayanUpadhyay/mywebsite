@@ -16947,9 +16947,10 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       col.offsetHSL(0, 0, n); C.set([col.r, col.g, col.b], i * 3); }
     geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.computeVertexNormals();
     const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); ground.userData.noPick = true; sc.add(ground);
-    // the sea, as pieces round the patchwork land seen to the north from the top (two surfaces stacked would flicker)
-    const seaM = new THREE.MeshLambertMaterial({ color: 0x3A86B8 }), [lx0, lx1, lz0, lz1] = CL_LAND;
-    [[-2600, 2600, lz1, 3200]].forEach(([x0, x1, z0, z1]) => { if (z1 <= z0) return; const sea = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), seaM); sea.rotation.x = -Math.PI / 2; sea.position.set((x0 + x1) / 2, -.25, (z0 + z1) / 2); sea.userData.noPick = true; sc.add(sea); });
+    // the sea, south of the summit line only: north of it the ground of the world beyond the range takes over, edge to edge
+    // (clWorld), so the two never lie on top of each other
+    const seaM = new THREE.MeshLambertMaterial({ color: 0x3A86B8 });
+    [[-2600, 2600, CL_N, 3200]].forEach(([x0, x1, z0, z1]) => { if (z1 <= z0) return; const sea = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), seaM); sea.rotation.x = -Math.PI / 2; sea.position.set((x0 + x1) / 2, -.25, (z0 + z1) / 2); sea.userData.noPick = true; sc.add(sea); });
     // forest on the lower slopes
     const tp = []; for (let i = 0; i < 1400 && tp.length < (lowFx ? 220 : 420); i++) { const a = Math.random() * 6.28, r = 30 + Math.random() * 230, x = Math.cos(a) * r, z = Math.sin(a) * r, h = mtnH(x, z); if (h < 4 || h > 58 || clProj(x, z).d < 6) continue; tp.push([x, h, z, .8 + Math.random() * .7]); }
     const cone = new THREE.InstancedMesh(new THREE.ConeGeometry(1.6, 6, 7), new THREE.MeshLambertMaterial({ color: 0x2E5A32 }), tp.length), trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22, .3, 1.6, 6), new THREE.MeshLambertMaterial({ color: 0x4A3626 }), tp.length), m4 = new THREE.Matrix4();
@@ -16965,7 +16966,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 5, 8), new THREE.MeshLambertMaterial({ color: 0xDDDDDD })); pole.position.y = 2.5; top.add(pole);
     const flag = MTN.flag = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.1, 10, 4), new THREE.MeshLambertMaterial({ color: 0xFFC93C, side: THREE.DoubleSide })); flag.position.set(.95, 4.4, 0); top.add(flag); MTN.flagP = flag.geometry.attributes.position.array.slice();
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .9), new THREE.MeshBasicMaterial({ map: tex(512, 176, (c, w, h) => { c.fillStyle = '#1E3A6A'; c.fillRect(0, 0, w, h); c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.font = `900 56px ${DISPLAY}`; c.fillText('THE FAR RANGE', w / 2, 74); c.font = `700 30px ${DISPLAY}`; c.fillText(`SUMMIT · ${Math.round(sh)} M · NOT ON ANY MAP`, w / 2, 132); }) })); sign.position.set(0, 1.6, 2.2); top.add(sign);
-    const post = new THREE.Mesh(new THREE.BoxGeometry(.12, 1.6, .12), new THREE.MeshLambertMaterial({ color: 0x4A3626 })); post.position.set(0, .8, 2.15); top.add(post);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(.12, 1.6, .12), new THREE.MeshLambertMaterial({ color: 0x4A3626 })); post.position.set(0, .8, 2.08); top.add(post);   // 6 cm behind the sign, so they never fight
     top.traverse(o => o.userData.noPick = true);
     // the rest of the range round the horizon, with Bangalore across the water behind the jetty
     const rb = MTN.band = new THREE.Mesh(new THREE.CylinderGeometry(450, 450, 170, 96, 1, true), new THREE.MeshBasicMaterial({ map: rangePan(true), transparent: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
@@ -17012,11 +17013,12 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     // the climb first (it can move you: scree, ice, wind, a rope ride), then stand on the ground (the mesh's own height), lower if crouched
     const moved = Math.hypot(pos.x - CL.lx, pos.z - CL.lz) / Math.max(dt, 1e-3); try { clStep(dt, now, moved); } catch (e) { console.error(e); } CL.lx = pos.x; CL.lz = pos.z;
     const gy = mtnTY(pos.x, pos.z) + 1.6 - (CL.hold && !CL.ride ? .55 : 0); if (pos.y <= gy || grounded && pos.y - gy < .6) { pos.y = gy; vy = 0; grounded = true; }
-    // high up, the painted range drops and shrinks so Bangalore shows over the sea behind you, and the patchwork lies ahead
-    const alt = Math.max(0, Math.min(1, (pos.y - 20) / 125)); if (MTN.band) { MTN.band.position.set(pos.x, 70 + alt * (pos.y - 65), pos.z); MTN.band.scale.y = 1 - .4 * alt; }
-    if (MTN.land) MTN.land.visible = pos.y > 70;
+    // high up, the painted range drops and shrinks so Bangalore shows over the sea behind you, and it moves out (scaled with
+    // it, so it fills the same part of the sky) past the world beyond the range, which lies below you to the north (clWorld)
+    const alt = Math.max(0, Math.min(1, (pos.y - 20) / 125)); if (MTN.band) { const k = 1 + 2.4 * alt, yb = 70 + alt * (pos.y - 65); MTN.band.position.set(pos.x, pos.y + (yb - pos.y) * k, pos.z); MTN.band.scale.set(k, (1 - .4 * alt) * k, k); }
+    MTN.camFar = 500 + alt * 2300; if (pos.y > 25 && !MTN.wFar) clWorldFar();
     const h = cityHour(), day = h >= 6 && h < 18.5, dusk = h >= 17.5 && h < 19.5 || h >= 5 && h < 7, sky = day ? (dusk ? 0xF2B48A : 0x9CC8EE) : 0x0E1630;
-    if (MTN.sky !== sky) { MTN.sky = sky; MTN.hemi.intensity = day ? .75 : .22; if (MTN.band) MTN.band.material.color.setScalar(day ? 1 : .32); MTN.sun.intensity = day ? .95 : .12; if (MTN.land) MTN.land.material.color.setScalar(day ? 1 : .3); }
+    if (MTN.sky !== sky) { MTN.sky = sky; MTN.hemi.intensity = day ? .75 : .22; if (MTN.band) MTN.band.material.color.setScalar(day ? 1 : .32); MTN.sun.intensity = day ? .95 : .12; }
     // fog: further off the higher you are, and right in on you in the whiteout (white, so only the cairns show)
     { const F = MTN.sc.fog, w = CL.wk, c0 = MTN.fc || (MTN.fc = new THREE.Color()); c0.setHex(sky).lerp(MTN.wc || (MTN.wc = new THREE.Color(day ? 0xC9D0DA : 0x7A8296)), w); F.color.copy(c0); MTN.sc.background.copy(c0);
       const nr = 120 + alt * 280, fr = 520 + alt * 1900; F.near = nr + (4 - nr) * w; F.far = fr + (40 - fr) * w; if (MTN.band) MTN.band.visible = w < .8; }
@@ -17039,8 +17041,9 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const CL_CP = [{ s: 0, nm: 'base camp', title: 'Base camp' }, { s: CL_S[6], nm: 'the halfway hut', title: 'The halfway hut' }, { s: CL_S[9], nm: 'high camp', title: 'High camp' }];
   // (the gully is on the traverse, CL_W[4] to [5], where the way runs across the slope, so rock comes down across it, not along it)
   const CL_Z = { scree: [60, 128], gully: (CL_S[4] + CL_S[5]) / 2, ledge: [CL_S[6] + 8, CL_S[7] - 4], ice: [CL_S[7] + 8, CL_S[9] - 10], white: [CL_S[9] + 8, CL_L - 8], bridge: CL_S[10] + 8 };
-  // the patchwork land seen to the north from the top: the world beyond the range, drawn from the kingdom's own map (x0, x1, z0, z1)
-  const CL_K = 1.6, CL_LAND = [-330 * CL_K, 330 * CL_K, -330 - 688 * CL_K, -330];
+  // the world beyond the range, seen from up here: the kingdom's own coordinates, moved so the valley road's end (z 128) is at
+  // the mountain's north foot (where its slope comes down to sea level, z about -272), and the summit line where the sea stops
+  const CL_WZ = -400, CL_N = -110;
   var CL = { warm: 1, hold: false, holdK: false, holdB: false, iv: 0, busy: false, ride: null, rocks: [], rockT: 3, g: { ph: 'calm', t: 4 }, sway: 0, shake: 0, br: 0, brDown: 0, lx: 0, lz: 0, hud: null, holdBtn: null, at: -1, saved: null, wk: 0 };
   CL_CP.forEach(c => { const i = CL_S.indexOf(c.s); c.x = CL_W[i][0]; c.z = CL_W[i][1]; });
   function clLoad(){ let s = null; try { s = JSON.parse(localStorage.getItem('ru-climb') || 'null'); } catch (e) {} s = Object.assign({ v: 1, seen: [], slips: 0 }, s && typeof s === 'object' ? s : {}); if (!Array.isArray(s.seen)) s.seen = []; return s; }
@@ -17078,6 +17081,10 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const hc = H(i + 1, j + 1); return hc + (H(i, j + 1) - hc) * (1 - fu) + (H(i + 1, j) - hc) * (1 - fv);
   }
   // ---------- building it ----------
+  // the highest the terrain gets within r of a point: a strip laid on the facets at these heights stays on top of every crease
+  // between its own vertices (the mesh's cells are 4 m; the strip's are under a metre)
+  function clTop(x, z, r){ let h = mtnTY(x, z); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) h = Math.max(h, mtnTY(x + a * r, z + b * r)); return h; }
+  const CL_ACR = [-1, -.5, 0, .5, 1];
   function clBuild(sc){
     const stone = new THREE.MeshLambertMaterial({ color: 0x8A8680 }), wood = new THREE.MeshLambertMaterial({ color: 0x6A4A30 }), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3();
     const keep = o => { o.traverse(c => { c.userData.noPick = true; }); sc.add(o); return o; };
@@ -17085,8 +17092,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     { const P = [], C = [], I = [], col = new THREE.Color(); let n = 0;
       for (let s = 0; s <= CL_L + .01; s += .8) { const [cx, cz] = clAt(s), [tx, tz] = clDir(s), nx = -tz, nz = tx, w = Math.abs(s - CL_Z.bridge) < 2 ? 0 : clHW(s) * .8;
         const k = clIn(s, CL_Z.scree) ? 0x8A7E70 : clIn(s, CL_Z.ice) ? 0xBFE0F2 : mtnH(cx, cz) > 80 ? 0xE6ECF2 : 0x8A6E52; col.setHex(k).offsetHSL(0, 0, Math.sin(s * 1.7) * .03);
-        [-1, 1].forEach(sd => { const x = cx + nx * w * sd, z = cz + nz * w * sd; P.push(x, mtnTY(x, z) + .05, z); C.push(col.r, col.g, col.b); });
-        if (n) I.push(n * 2 - 2, n * 2 - 1, n * 2, n * 2 - 1, n * 2 + 1, n * 2); n++; }
+        CL_ACR.forEach(sd => { const x = cx + nx * w * sd, z = cz + nz * w * sd; P.push(x, clTop(x, z, 1) + .05, z); C.push(col.r, col.g, col.b); });
+        if (n) for (let k = 0; k < 4; k++) { const a = (n - 1) * 5 + k, b = n * 5 + k; I.push(a, a + 1, b, a + 1, b + 1, b); } n++; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
       const M = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); zMat(M); keep(new THREE.Mesh(g, M)); }
     // rocks along both edges above the low ground (none on the ledge's open side: that's the drop)
@@ -17105,7 +17112,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     CL_CP.forEach((c, k) => { const [tx, tz] = clDir(c.s + 1), sd = k === 0 ? 1 : -CL_DROP[Math.max(1, clProj(c.x, c.z).i)], ox = c.x - tz * 5 * sd, oz = c.z + tx * 5 * sd, g = new THREE.Group(); g.position.set(ox, mtnTY(ox, oz), oz); g.rotation.y = Math.atan2(-tx, -tz); keep(g);
       const P = [];
       if (k === 1) P.push(B3(4.2, 4.4, 3.6, 0x8A847A, 0, .7, 0), B3(4.8, .5, 4.2, 0x4A3A2E, 0, 3.1, 0), B3(1, 1.7, .1, 0xFFC46A, 0, 1.1, 1.82), B3(.7, .6, .1, 0xFFC46A, 1.3, 1.6, 1.82));
-      else P.push(C3(1.6, 1.9, k ? 0xD8402E : 0xE88A2A, -1.4, .7, .6, 4, 0), C3(1.4, 1.7, 0x3E6A9A, 1.6, .65, -.4, 4, 0), B3(.12, 1.5, .12, 0x6A4A30, 0, .6, 1.36));
+      else P.push(C3(1.6, 1.9, k ? 0xD8402E : 0xE88A2A, -1.4, .7, .6, 4, 0), C3(1.4, 1.7, 0x3E6A9A, 1.6, .65, -.4, 4, 0), B3(.12, 1.5, .12, 0x6A4A30, 0, .6, 1.28));   // the post 6 cm behind its sign
       decor(P, g);
       const fx = c.x - tz * 2 * sd, fz = c.z + tx * 2 * sd, f = new THREE.Group(); f.position.set(fx, mtnTY(fx, fz), fz); keep(f);
       for (let r = 0; r < 7; r++) { const m = new THREE.Mesh(new THREE.DodecahedronGeometry(.22, 0), stone); m.position.set(Math.cos(r / 7 * 6.28) * .6, .1, Math.sin(r / 7 * 6.28) * .6); f.add(m); }
@@ -17123,43 +17130,42 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
         const fl = new THREE.Mesh(new THREE.PlaneGeometry(.6, .35), fm); fl.geometry.translate(.3, 0, 0); fl.position.y = 1.6; g.add(fl); fl.userData.dir = Math.atan2(-tz * CL_DROP[seg], tx * CL_DROP[seg]); fl.rotation.y = fl.userData.dir; MTN.wflags.push(fl); } }
     // the crevasse: a dark slot across the way, and the snow bridge over it
     { const s0 = CL_Z.bridge, [cx, cz] = clAt(s0), [tx, tz] = clDir(s0), nx = -tz, nz = tx, P = [], I = [], C = [];
-      for (let a = -8; a <= 8; a += 1) for (let b = -1.5; b <= 1.51; b += 1.5) { const x = cx + nx * a + tx * b, z = cz + nz * a + tz * b; P.push(x, mtnTY(x, z) + .06, z); const k = 1 - Math.abs(b) / 1.5 * .5; C.push(.05 * k, .09 * k, .16 * k); }
-      for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j; I.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
+      for (let a = -8; a <= 8.01; a += .5) for (let b = -1.5; b <= 1.51; b += .5) { const x = cx + nx * a + tx * b, z = cz + nz * a + tz * b; P.push(x, clTop(x, z, .3) + .07, z); const k = 1 - Math.abs(b) / 1.5 * .5; C.push(.05 * k, .09 * k, .16 * k); }
+      for (let i = 0; i < 32; i++) for (let j = 0; j < 6; j++) { const a = i * 7 + j; I.push(a, a + 7, a + 1, a + 1, a + 7, a + 8); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
       const M = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); zMat(M); keep(new THREE.Mesh(g, M));
       const y0 = mtnTY(cx - tx * 1.8, cz - tz * 1.8), y1 = mtnTY(cx + tx * 1.8, cz + tz * 1.8), br = MTN.bridge = new THREE.Mesh(new THREE.BoxGeometry(2.2, .3, 3.8), new THREE.MeshLambertMaterial({ color: 0xF2F6FA }));
       br.position.set(cx, (y0 + y1) / 2 + .2, cz); br.rotation.order = 'YXZ'; br.rotation.y = Math.atan2(tx, tz); br.rotation.x = -Math.atan2(y1 - y0, 3.6); keep(br);
       const ck = MTN.crack = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 3.6), new THREE.MeshBasicMaterial({ map: tex(128, 256, (c, w, h) => { c.strokeStyle = 'rgba(40,60,90,.9)'; c.lineWidth = 3; for (let i = 0; i < 6; i++) { let x = w / 2, y = h / 2; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (Math.random() - .5) * 50; y += (i < 3 ? -1 : 1) * (12 + Math.random() * 22); c.lineTo(x, y); } c.stroke(); } }), transparent: true, opacity: 0, depthWrite: false }));
-      ck.rotation.x = -Math.PI / 2; ck.position.y = .16; zMat(ck.material); br.add(ck); }
+      ck.rotation.x = -Math.PI / 2; ck.position.y = .17; zMat(ck.material); br.add(ck); }
     // the rope line, once you've been to the top: posts up the way, on the safe side
     { const g = MTN.rope = new THREE.Group(); g.visible = !!MTN.done; keep(g); const pts = [], pm = [];
       for (let s = 2; s < CL_L - 2; s += 3) { const [cx, cz] = clAt(s), [tx, tz] = clDir(s), seg = clProj(cx, cz).i, sd = clIn(s, CL_Z.ledge) ? -CL_DROP[seg] : 1, w = clHW(s) - .35, x = cx - tz * w * sd, z = cz + tx * w * sd, y = mtnTY(x, z); pts.push(new THREE.Vector3(x, y + 1, z)); if (Math.round(s / 3) % 4 === 0) pm.push([x, y, z]); }
       g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xFF7A2A })));
       const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(.04, .05, 1.1, 5), wood, pm.length); pm.forEach(([x, y, z], i) => { m4.makeTranslation(x, y + .5, z); im.setMatrixAt(i, m4); }); g.add(im); }
-    // the patchwork to the north, seen from high up: the world beyond the range, painted from the kingdom's own map
-    { const [x0, x1, z0, z1] = CL_LAND, land = MTN.land = new THREE.Group(), lm = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshLambertMaterial({ map: clLandTex() }));
-      lm.rotation.x = -Math.PI / 2; lm.position.set((x0 + x1) / 2, .4, (z0 + z1) / 2); land.add(lm);
-      // plain fields round it, edge to edge (a frame, not a sheet underneath), out to where the fog takes them
-      const ft = tex(256, 256, (c, w, h) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { c.fillStyle = `hsl(${78 + ((i * 7 + j * 13) % 5) * 9},${22 + (i * j) % 3 * 6}%,${34 + ((i * 5 + j * 3) % 4) * 5}%)`; c.fillRect(i * 32, j * 32, 32, 32); c.fillStyle = 'rgba(30,40,24,.35)'; c.fillRect(i * 32, j * 32, 32, 2); c.fillRect(i * 32, j * 32, 2, 32); } });
-      ft.wrapS = ft.wrapT = THREE.RepeatWrapping; const fm = new THREE.MeshLambertMaterial({ map: ft });
-      [[-2600, 2600, -3200, z0], [-2600, x0, z0, z1], [x1, 2600, z0, z1]].forEach(([a0, a1, b0, b1]) => { const g = new THREE.PlaneGeometry(a1 - a0, b1 - b0), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (a1 - a0) / 180, uv.getY(i) * (b1 - b0) / 180);
-        const m = new THREE.Mesh(g, fm); m.rotation.x = -Math.PI / 2; m.position.set((a0 + a1) / 2, .4, (b0 + b1) / 2); land.add(m); });
-      land.visible = false; keep(land); }
+    clWorld(sc);
   }
-  // the world beyond the range from above: the sectors round the Mapmakers' Town in their colours, fields and hedges over them,
-  // his kingdom's walls nearest the range, faded out past the edge of the world (kingdom coordinates scaled by CL_K)
-  function clLandTex(){
-    return tex(512, 512, (c, w, h) => {
-      const D = c.createImageData(w, h), d = D.data, cc = new THREE.Color(), earth = new THREE.Color(0x9A8262), tint = new THREE.Color(), rnd = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return v - Math.floor(v); };
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const kx = (i + .5) / w * 660 - 330, kz = 128 - (h - j - .5) / h * 688, k = byRegion(kx, kz), hr = byHub(kx, kz), fi = Math.floor((kx + 400) / 22), fj = Math.floor((kz + 700) / 18);
-        tint.setHex(BY_SEC[k]); if (k) cc.copy(earth).lerp(tint, .45); else cc.copy(tint); if (hr < 45) cc.setHex(0x7E9A56);
-        cc.offsetHSL((rnd(fi, fj) - .5) * .04, 0, (rnd(fj, fi) - .5) * .12); const fx = (kx + 400) % 22, fz = (kz + 700) % 18; if (fx < 1.2 || fz < 1.2) cc.offsetHSL(0, 0, -.08);
-        if (Math.abs(kx) < 51.5 && Math.abs(kz) < 51.5) cc.setHex(Math.abs(kx) > 49 || Math.abs(kz) > 49 ? 0x6E6A62 : kz < -22 && kz > -44 && Math.abs(kx) < 16 ? 0x5A5A66 : 0xB8A88E);
-        if (hr < 14) cc.setHex(0xC8B89A); if (Math.abs(kx) < 3 && kz > 51 && kz < 128) cc.setHex(0xB8A88E);
-        if (hr > BY_R) { cc.setHex(0x7E9060).lerp(earth, .3).offsetHSL((rnd(fi, fj) - .5) * .05, 0, (rnd(fj, fi) - .5) * .12); if (fx < 1.2 || fz < 1.2) cc.offsetHSL(0, 0, -.07); }
-        const a = 1, o = (j * w + i) * 4; d[o] = cc.r * 255; d[o + 1] = cc.g * 255; d[o + 2] = cc.b * 255; d[o + 3] = a * 255; }
-      c.putImageData(D, 0, 0);
-    });
+  // the world beyond the range, below the far side of the summit: its ground tinted by sector as the kingdom's own (byTint), in
+  // its real place and direction (the kingdom's coordinates moved by CL_WZ), plain fields round it out to the fog, and once
+  // you're up the mountain the real far silhouettes of the kingdom, the Mapmakers' Town and the Iron Reach on it (clWorldFar).
+  // The horizon band, moved out past it high up, paints the domains still to come. Reduce effects: a coarser ground.
+  function clWorld(sc){
+    const W = MTN.world = new THREE.Group(); W.position.set(0, 0, CL_WZ); sc.add(W); W.userData.noPick = true;
+    const cs = lowFx ? 25 : 12.5, X0 = -1200, X1 = 1200, Z0 = -1150, Z1 = CL_N - CL_WZ, nx = Math.round((X1 - X0) / cs), nz = Math.ceil((Z1 - Z0) / cs), cc = new THREE.Color(), mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const yAt = z => -.25 + .25 * Math.max(0, Math.min(1, (Z1 - z) / 90));   // the sea's height at the summit line, rising to the world's own 0
+    // in chunks, so what's behind you is culled
+    const CH = 24; for (let cj = 0; cj < nz; cj += CH) for (let ci = 0; ci < nx; ci += CH) {
+      const P = [], C = [], I = [], w = Math.min(CH, nx - ci) + 1, h = Math.min(CH, nz - cj) + 1;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = X0 + (ci + i) * cs, z = Math.min(Z1, Z0 + (cj + j) * cs); P.push(x, yAt(z), z); byTint(x, z, cc); cc.convertSRGBToLinear(); C.push(cc.r, cc.g, cc.b); }
+      for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i; I.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mat); m.userData.noPick = true; W.add(m); }
+  }
+  // the far silhouettes: the kingdom's own (KG.far, MM.far, IR.far), built with it once you're up the mountain, and copied
+  // here (the copies share their geometry and materials, so they cost a few draw calls)
+  function clWorldFar(){
+    MTN.wFar = true;
+    setTimeout(() => { try { kgBuild(); if (!MTN.world) return; [KG.far, MM.far, IR.far].forEach(o => { if (!o) return; const c = o.clone(true); c.visible = true; c.traverse(q => { q.userData.noPick = true; }); MTN.world.add(c); }); } catch (e) { console.error(e); } }, 60);
   }
   // ---------- going wrong, safely ----------
   function clBelow(s){ let c = CL_CP[0]; for (const k of CL_CP) if (k.s <= s + .5) c = k; return c; }
@@ -17393,11 +17399,17 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function kgEnter(at){
     if (A || EV) return; if (DRV.on) getOut(true);
     fade(() => { kgBuild(); web.p = null; drawWeb(); walkTarget = null; inWorld = true; zone = 'kgd'; vy = 0; falling = false; grounded = true; KG.on = true;
-      if (at) pos.set(at[0], 1.6, at[1]); else pos.set(0, 1.6, 122); yaw = at ? at[2] : 0; pitch = .02; camera.near = .08; camera.updateProjectionMatrix();
+      if (at) pos.set(at[0], 1.6, at[1]); else pos.set(0, 1.6, 122); yaw = at ? at[2] : 0; kgFree(); pitch = .02; camera.near = .08; camera.updateProjectionMatrix();
       if (KG.king) { KG.king.x = at ? at[0] + 1.6 : 1.6; KG.king.z = at ? at[1] + 1.6 : 116; KG.king.goal = null; KG.king.act = null; }
       closePanel(); dock.classList.remove('on'); hotEl.hidden = false; $('#worldBack').hidden = false; $('#worldBack').textContent = 'Back over the pass'; jumpBtn.hidden = fine; uiZone();
       const first = !KG.s.seen; KG.s.seen = (KG.s.seen || 0) + 1; kgSave();
       setTimeout(() => { if (zone !== 'kgd') return; kgSay(first ? 'hello' : 'back'); if (!KG.s.crown) setTimeout(() => { if (zone === 'kgd') kgSay('crown_lost'); }, 6000); }, 900); }, '#0B0D14');
+  }
+  // never leave you standing where no step is allowed: if you've arrived somewhere kgValid refuses, move to the nearest
+  // spot it allows (rings outwards, up to 12 m)
+  function kgFree(){
+    if (kgValid(pos.x, pos.z)) return;
+    for (let r = .5; r <= 12; r += .5) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = pos.x + Math.cos(a) * r, z = pos.z + Math.sin(a) * r; if (kgValid(x, z)) { pos.x = x; pos.z = z; return; } }
   }
   function kgLeave(){ if (zone !== 'kgd') return; kgOff(); mtnEnter([MTN.summit[0], MTN.summit[1] + 5.5, Math.PI]); }
   // anything running stops when you leave, whichever way you leave
@@ -17560,7 +17572,9 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const BY_BUILT = [6];  // sectors whose domain is built (the Iron Reach): no survey plots, not painted on the horizon, no unfinished-ground line
   const kgRealm = (x, z) => byRegion(x, z) === 0 && byHub(x, z) > 45;
   // where you can walk: inside the outer edge, north of the range's foothills (the valley road climbs on between them)
-  const byOpen = (x, z) => byHub(x, z) < BY_R && (z < 100 || Math.abs(x) < 4.2 && z < 128);
+  // inside the hub's radius north of the foothills, plus the valley road climbing on between them (which runs past
+  // the radius: its end at z 128 is 358 m from the hub, so it can't depend on byHub)
+  const byOpen = (x, z) => byHub(x, z) < BY_R && z < 100 || Math.abs(x) < 4.2 && z > 40 && z < 128;
   const MM_PEOPLE = [
     { id: 'orla', nm: 'Orla', a: 144, style: 'square', say: ['I draw the Far Range as a square. It’s round, I know. Squares are easier to fold.', 'Everyone here is wrong in their own way. I’m wrong in a tidy way.'] },
     { id: 'bento', nm: 'Bento', a: 216, style: 'walked', say: ['I only draw what I’ve walked. So it’s mostly blank.', 'Orla’s put a flag on the Far Range’s summit. Nobody’s been up there. I’m leaving it off.', 'If someone had stood at the top, I’d draw the flag. Until then, no.'] },
@@ -17619,6 +17633,16 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     });
   }
   // ---------- the ground: one grid across every region, tinted by sector, cut round the kingdom's cobbles ----------
+  // the ground's colour at a point of the world beyond the range: its sector's tint (the kingdom's own colour nearest the range,
+  // the Iron Reach's slag, the unfinished domains' bare earth tinted towards what's coming), plain fields past its edge
+  const BY_EARTH = new THREE.Color(0x9A8262), BY_TN = new THREE.Color();
+  function byTint(x, z, cc){
+    const k = byRegion(x, z), hr = byHub(x, z); BY_TN.setHex(BY_SEC[k]);
+    if (hr > BY_R + 20 || z > 128) { const f = Math.floor((x + 4000) / 40), g = Math.floor((z + 4000) / 32), r = Math.sin(f * 127.1 + g * 311.7) * 43758.5; cc.setHex(0x6E8A50).lerp(BY_EARTH, .25).offsetHSL(0, 0, (r - Math.floor(r) - .5) * .1); return cc; }
+    if (k === 6 && hr > 52) cc.setHex(0x4E423C).lerp(BY_TN, .22); else if (k) cc.copy(BY_EARTH).lerp(BY_TN, .38); else cc.copy(BY_TN); if (hr < 45) cc.setHex(0x7E9A56);
+    if (Math.abs(x) < 51 && Math.abs(z) < 51 || hr < 33.4 || Math.abs(x) < 3 && z > 50 && z < 128) cc.setHex(0xB8A88E);   // the cobbles, the town's paving, the valley road
+    const n = Math.sin(x * .21) * Math.cos(z * .17) * .035 + Math.sin(x * .05 + z * .04) * .03; return cc.offsetHSL(0, 0, n);
+  }
   function byGround(sc){
     const cs = lowFx ? 12.5 : 6.25, X0 = -325, X1 = 325, Z0 = -575, Z1 = 175, nx = Math.round((X1 - X0) / cs), nz = Math.round((Z1 - Z0) / cs);
     const pos = [], col = [], idx = [], cc = new THREE.Color(), earth = new THREE.Color(0x9A8262), tint = new THREE.Color();
@@ -22254,6 +22278,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     try { meStep(dt, now); camStep(); mkwCam(); if (DRV.on) driveCam(dt); bzCam(dt); } catch (err) { console.error(err); }
     try { poolCam(now); } catch (e) {}
     try { huCam(now); } catch (e) {}
+    { const f = inWorld && zone === 'mtn' && MTN.camFar || 500; if (camera.far !== f) { camera.far = f; camera.updateProjectionMatrix(); } }   // the summit sees the world beyond the range
     try { mtnCam(now); } catch (e) {}
     { const sc0 = sceneOf(); if (sc0) gfxRender(sc0); }
     requestAnimationFrame(frame);
