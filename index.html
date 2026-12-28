@@ -9572,11 +9572,12 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   }
   function addUnit(o){
     const H = HEROES[o.hero], u = Object.assign({ x: 0, z: 0, yaw: 0, hp: H.hp, max: H.hp, cd: Math.random(), spCd: 2 + Math.random() * 4, stun: 0, dead: 0, kx: 0, kz: 0, swing: 0, mv: 0, rage: 0, y: 0, bot: true }, o);
-    if (H.kind === 'static') { const g = new THREE.Group(); cyl(.9, 1.2, .5, mat(0x3A3D44, { metalness: .6 }), 0, .25, 0, g, 16); cyl(.25, .35, 3.2, mat(0x5A5E68, { metalness: .7 }), 0, 1.9, 0, g, 12); const core = new THREE.Mesh(new THREE.OctahedronGeometry(.5, 0), glowM(0xFFC93C, { emissiveIntensity: 1.3 })); core.position.y = 3.9; g.add(core); u.av = { g, hold(){}, anim(t){ core.rotation.y = t * 1.5; core.position.y = 3.9 + Math.sin(t * 2) * .1; } }; eventScene.add(g); }
+    if (H.mk) { u.av = H.mk(u); eventScene.add(u.av.g); }
+    else if (H.kind === 'static') { const g = new THREE.Group(); cyl(.9, 1.2, .5, mat(0x3A3D44, { metalness: .6 }), 0, .25, 0, g, 16); cyl(.25, .35, 3.2, mat(0x5A5E68, { metalness: .7 }), 0, 1.9, 0, g, 12); const core = new THREE.Mesh(new THREE.OctahedronGeometry(.5, 0), glowM(0xFFC93C, { emissiveIntensity: 1.3 })); core.position.y = 3.9; g.add(core); u.av = { g, hold(){}, anim(t){ core.rotation.y = t * 1.5; core.position.y = 3.9 + Math.sin(t * 2) * .1; } }; eventScene.add(g); }
     else { const L = o.remote && o.look ? Object.assign({}, cleanLook(o.look), { outfit: H.outfit, mask: 1, cape: 1 }) : heroLook(o.hero);
       let bd = null; if (!o.remote) try { bd = bodyAv(o.hero, H.scale || 1); } catch (e) { console.warn('body', o.hero, e); }
       u.av = bd || avatar(L, { s: H.scale || 1 }); u.av.hold(H.prop || null); eventScene.add(u.av.g); }
-    u.tag = hpTag(u); u.tag.position.y = H.kind === 'static' ? 4.8 : 2.2 * (H.scale || 1) + .2; u.av.g.add(u.tag); u.tag.scale.set(1.6 / (H.scale || 1), .4 / (H.scale || 1), 1); drawTag(u);
+    u.tag = hpTag(u); u.tag.position.y = H.tagY != null ? H.tagY : H.kind === 'static' ? 4.8 : 2.2 * (H.scale || 1) + .2; u.av.g.add(u.tag); u.tag.scale.set(1.6 / (H.scale || 1), .4 / (H.scale || 1), 1); drawTag(u);
     EV.units.push(u); return u;
   }
   function dropUnit(u){ if (u.av.g.parent) u.av.g.parent.remove(u.av.g); disposeDeep(u.av.g); EV.units = EV.units.filter(q => q !== u); }
@@ -9729,7 +9730,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     storyKill(u, from); if (EV.k === 'st' && EV.st && EV.st.ss) ssKill(u, from);
     if (u.puppet) say(`The string snaps. ${HEROES[u.hero].name.replace(' (possessed)', '')} slumps, free of her.`, 2200);
     if (EV.k === 'st' && EV.st && EV.st.part === 'd1') EV.st.recent.push({ u, t: performance.now(), x: u.x, z: u.z });
-    u.dead = u.ally ? 10 : u.boss || u.hero === 'anchor' || ['st', 'br', 'of'].includes(EV.k) || (EV.k === 'inc' && u.team === 'inc') ? 999 : u.hero === 'trooper' ? 8 : 6; u.hp = 0; u.av.g.visible = false;
+    u.dead = u.ally ? 10 : u.boss || u.hero === 'anchor' || ['st', 'br', 'of'].includes(EV.k) || (EV.k === 'inc' && u.team === 'inc') ? 999 : u.hero === 'trooper' ? 8 : 6; u.hp = 0; u.av.g.visible = !!u.av.keep;  // a machine that keeps its body powers down where it stands
     if (u.hero === 'anchor') { const left = EV.anchors.filter(a => a.dead <= 0).length; say(left ? `An anchor fell! ${left} left.` : 'The last anchor fell\u2026', 3000); tone(70, 1, 'sawtooth', .07, 40); if (!left) return endMatch(false); }
     const killerTeam = from === 'me' ? EV.team : from && from.team; if (killerTeam && EV.k !== 'sw' && EV.k !== 'fp') EV.score[killerTeam] = (EV.score[killerTeam] || 0) + 1;
     if (from === 'me') { EV.kos++; if (isPvp(EV.k)) lbAdd(LBK[EV.team], 1); tone(180, .3, 'square', .05, 60); }
@@ -11756,8 +11757,6 @@ body.photo .wwbtn,body.cine .wwbtn{display:none}`; document.head.appendChild(s);
 
   // ---------- the fight ----------
   const SSF = {}; ST_FRAIL.q = [1, 1, 1];
-  HEROES.ss_drone = { name: 'Scrapper drone', hp: 34, kind: 'ranged', dmg: 4, cd: 1.1, col: 0xFF8A2E, speed: 5.4, r: .6, fly: 1, grounded: 1 };
-  HEROES.ss_scrap = { name: 'Scrap bot', outfit: 'uscrap', hp: 70, kind: 'melee', dmg: 7, range: 2.2, cd: .9, speed: 4.4, r: .55, grounded: 1 };
   OUTFITS.ss_crew = { hero: 1, c1: '#5A4632', c2: '#E8B82E', gloves: 1, mask: 'helmet' };
   HEROES.ss_crew = { name: 'Salvage crew', outfit: 'ss_crew', hp: 60, kind: 'ranged', dmg: 5, cd: 1.2, col: 0xFFC93C, speed: 4, r: .5, grounded: 1 };
   HEROES.ss_sentry = { name: 'Searchlight sentry', hp: 26, kind: 'static', r: .7 };
@@ -11864,7 +11863,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const L = ssKitList(); EV.wpn = L[0]; EV.prop = L[0] === 'fists' ? null : L[0]; EV.reload = 0; $('#evSp').hidden = true; document.body.classList.add('ssf');
     const api = F.api = {
       F, S, THREE, data: F.data, get t(){ return F.t; }, get boss(){ return EV.boss; }, set boss(u){ EV.boss = u; }, get me(){ return [pos.x, pos.z]; }, get myYaw(){ return yaw; }, get over(){ return !EV || EV.over; }, get hp(){ return EV.hp; }, get maxHp(){ return EV.max; },
-      add(h, x, z, opt = {}){ const id = HEROES[h] ? h : 'ssu_' + o.id + '_' + h, u = S.add(id, x, z); if (HEROES[id].fly) droneAv(u); if (HEROES[id].kind === 'static') u.hp = u.max = HEROES[id].hp; Object.assign(u, opt); return u; },
+      add(h, x, z, opt = {}){ const id = HEROES[h] ? h : 'ssu_' + o.id + '_' + h, u = S.add(id, x, z); if (HEROES[id].fly && !HEROES[id].mk) droneAv(u); if (HEROES[id].kind === 'static') u.hp = u.max = HEROES[id].hp; Object.assign(u, opt); return u; },
       mark: (x, z, r, col, life, hit, fill) => sbMark(x, z, r, col, life, hit, fill), hurt: (d, from) => hurtMe(d, from || EV.boss || null), near: (x, z, r) => Math.hypot(pos.x - x, pos.z - z) < r,
       win(){ if (EV && !EV.over) endMatch(true); }, lose(){ if (EV && !EV.over) endMatch(false); }, say, tone, beam: beamFx, ring: ringFx2, shake(v){ EV.shake = Math.max(EV.shake || 0, v); },
       cover: ssCoverAdd, pick: ssPick, foes: () => EV.units.filter(u => u.team === 'en' && u.dead <= 0), units: () => EV.units, valid: (x, z) => evValid(x, z),
@@ -17809,7 +17808,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     foundry: [['walker', 164, 4], ['walker', 176, -4], ['bot', 172, 9], ['drone', 160, -4], ['drone', 180, 6]],
     core: [['foreman', 238, 0], ['drone', 232, -8], ['drone', 232, 8]]
   };
-  var IR = { s: null, built: false, near: null, far: null, sol: [], bots: {}, eyes: {}, warn: null, hold: 0, out: null, last: null, fight: null, told: {}, smoke: [], ore: null, oreT: 0, crane: null, fires: [], lights: [], core: null, quiet: false };
+  var IR = { seed: null, s: null, built: false, near: null, far: null, sol: [], bots: {}, eyes: {}, warn: null, hold: 0, out: null, last: null, fight: null, told: {}, smoke: [], ore: null, oreT: 0, crane: null, fires: [], lights: [], core: null, quiet: false };
   function irLoad(){ let s = null; try { s = JSON.parse(localStorage.getItem('ru-iron') || 'null'); } catch (e) {} s = Object.assign({ v: 1, seen: 0, clr: [], done: 0 }, s && typeof s === 'object' ? s : {}); if (!Array.isArray(s.clr)) s.clr = []; s.clr = s.clr.filter(id => IR_SITE.some(q => q.id === id)); return s; }
   function irSave(){ try { localStorage.setItem('ru-iron', JSON.stringify(IR.s)); } catch (e) {} }
   IR.s = irLoad();
@@ -17821,17 +17820,120 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       if (q.r != null ? (s - q.s) ** 2 + (t - q.t) ** 2 < (q.r + .4) ** 2 : s > q.s0 - .4 && s < q.s1 + .4 && t > q.t0 - .4 && t < q.t1 + .4) return true; }
     return false;
   }
-  // one robot to stand about: a drone, a bot, a walker (a bigger bot) or the Foreman (much bigger); its eyes share the site's
-  // material, so a cleared site's robots go dark together
-  function irBot(kind, eyeM){
-    const g = new THREE.Group(), body = mat(0x5A5E68, { metalness: .6, roughness: .45 }), dark = mat(0x2A2D33, { metalness: .7, roughness: .5 }), rust = mat(0x7A4A32, { roughness: .8 });
-    if (kind === 'drone') { box(.55, .16, .55, dark, 0, 0, 0, g); [[-.36, -.36], [.36, -.36], [-.36, .36], [.36, .36]].forEach(([x, z]) => cyl(.18, .18, .02, mat(0x16181D), x, .1, z, g, 12)); const e = new THREE.Mesh(new THREE.SphereGeometry(.08, 10, 8), eyeM); e.position.set(0, -.04, -.3); g.add(e); g.userData.fly = 1; return g; }
-    const k = kind === 'foreman' ? 2.3 : kind === 'walker' ? 1.4 : 1, inner = new THREE.Group(); inner.scale.setScalar(k); g.add(inner);
-    box(.62, .72, .4, body, 0, 1.18, 0, inner); box(.66, .12, .44, rust, 0, .86, 0, inner); box(.42, .36, .38, dark, 0, 1.74, 0, inner);
-    const e = new THREE.Mesh(new THREE.BoxGeometry(.3, .07, .02), eyeM); e.position.set(0, 1.76, -.2); inner.add(e);
-    [-.18, .18].forEach(x => box(.2, .82, .22, dark, x, .41, 0, inner)); [-.42, .42].forEach(x => box(.16, .7, .18, body, x, 1.1, 0, inner));
-    if (kind === 'foreman') { box(.9, .16, .5, rust, 0, 1.6, 0, inner); cyl(.05, .05, .5, dark, .16, 2.12, 0, inner, 6); }
-    g.userData.inner = inner; return g;
+  // the Reach's robots: one family of plain original machines. Drones are small and hover, scrap bots are squat and patched,
+  // walkers stand tall on long back-bent legs, and the Foreman is a heavy press on treads with a hammer arm. A seed varies
+  // each one a little (size, plating, a missing panel, wear), so the robot standing at a site and the one that fights there
+  // are the same machine. Its moving parts are in g.userData.rig, which irPose sets (walking, attacking, hit, staggered,
+  // powered down); its eyes use the material it's given.
+  const irRnd = seed => { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h += 0x6D2B79F5; let q = h; q = Math.imul(q ^ q >>> 15, q | 1); q ^= q + Math.imul(q ^ q >>> 7, q | 61); return ((q ^ q >>> 14) >>> 0) / 4294967296; }; };
+  function irBot(kind, eyeM, seed){
+    const r = irRnd(kind + ':' + (seed == null ? Math.random() : seed)), pick = a => a[Math.floor(r() * a.length)];
+    const vary = (hex, k) => { const c = new THREE.Color(hex); c.offsetHSL((r() - .5) * .04, (r() - .5) * .1, (r() - .5) * k); return c.getHex(); };
+    const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
+    const plate = mat(vary(pick([0x5A5E68, 0x646058, 0x585E66, 0x6A645C, 0x5E6A5A, 0x5A6270, 0x6E5A4A]), .1), { metalness: .6, roughness: .5 }), dark = mat(vary(0x2A2D33, .04), { metalness: .7, roughness: .55 }),
+      rust = mat(vary(0x7A4A32, .08), { roughness: .85 }), warn = mat(0xD8A22A, { roughness: .6 }), steel = mat(0xA8AEB8, { metalness: .8, roughness: .3 }), hollow = mat(0x0E0F12, { roughness: .9 }),
+      odd = () => pick([rust, warn, mat(vary(0x7A7E86, .12), { metalness: .5, roughness: .6 }), mat(vary(0x4A5A4A, .1), { roughness: .7 })]), wires = [mat(0xB8322A), mat(0x2E5A9A), mat(0xD8A22A)];
+    const rig = { kind, inner, legs: [], knees: [], arms: [], rot: [], wheels: [], head: null, claw: 1, k: 1, roll: 0 };
+    const B = (w, h, d, m, x, y, z, p = inner) => box(w, h, d, m, x, y, z, p), C = (rt, rb, h, m, x, y, z, p = inner, seg = 10) => cyl(rt, rb, h, m, x, y, z, p, seg);
+    const pivot = (x, y, z, p = inner) => { const q = new THREE.Group(); q.position.set(x, y, z); p.add(q); return q; };
+    // a missing panel on a face that looks down -z at z0: a dark hole with a few wires hanging in it
+    const hole = (w, h, x, y, z0, p = inner) => { B(w, h, .06, hollow, x, y, z0 - .005, p); for (let i = 0; i < 3; i++) { const c = C(.012, .012, h * .8, wires[i], x - w * .3 + i * w * .3, y, z0 - .045, p, 5); c.rotation.z = (r() - .5) * .6; } };
+    if (kind === 'drone') {
+      const s = rig.k = .85 + r() * .35, sg = r() < .5 ? 6 : 8; inner.scale.setScalar(s); g.userData.fly = 1;
+      C(.3, .34, .16, dark, 0, 0, 0, inner, sg); C(.2, .26, .1, plate, 0, .12, 0, inner, sg); if (r() < .45) C(.345, .345, .04, warn, 0, 0, 0, inner, sg);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(.085, 10, 8), eyeM); eye.position.set(0, -.06, -.27); inner.add(eye);
+      const miss = Math.floor(r() * 6);  // 0 to 3: that rotor has lost its guard
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], i) => {
+        const a = B(.5, .05, .07, plate, sx * .3, .02, sz * .3); a.rotation.y = sx * sz > 0 ? -Math.PI / 4 : Math.PI / 4;
+        C(.04, .04, .12, dark, sx * .47, .07, sz * .47, inner, 6); const p = pivot(sx * .47, .14, sz * .47); B(.4, .012, .05, mat(0x16181D), 0, 0, 0, p); B(.05, .012, .4, mat(0x16181D), 0, .02, 0, p); rig.rot.push(p);
+        if (i !== miss) { const ring = new THREE.Mesh(new THREE.TorusGeometry(.23, .016, 4, 18), plate); ring.rotation.x = Math.PI / 2; ring.position.set(sx * .47, .14, sz * .47); inner.add(ring); } });
+      if (r() < .5) [-.06, .06].forEach(x => B(.03, .24, .03, dark, x, -.2, .04));
+      if (r() < .5) C(.01, .01, .32, dark, .12, .32, .1, inner, 5);
+      if (r() < .7) B(.14, .03, .12, rust, (r() - .5) * .16, .17, (r() - .5) * .16);
+    } else if (kind === 'bot') {
+      const s = rig.k = .9 + r() * .2; inner.scale.set(s * (.86 + r() * .3), s * (.9 + r() * .2), s);
+      // a squat bin on two short legs, patched with whatever was to hand
+      B(.92, .7, .7, plate, 0, .82, 0); B(.98, .08, .76, dark, 0, 1.2, 0); B(.98, .08, .76, dark, 0, .48, 0);
+      const ex = (r() - .5) * .16, er = .09 + r() * .04; B(er * 3.2, er * 2.7, .08, dark, ex, .95, -.36); const e = C(er, er, .06, eyeM, ex, .95, -.4, inner, 16); e.rotation.x = Math.PI / 2;
+      const odd1 = r() < .4 ? Math.floor(r() * 2) : -1;  // one leg swapped for a spare that doesn't match
+      [-1, 1].forEach((sx, i) => { const p = pivot(sx * .24, .48, 0); B(.26, .44, .3, i === odd1 ? odd() : dark, 0, -.2, 0, p); B(.34, .08, .44, plate, 0, -.44, -.04, p); rig.legs.push(p); });
+      // on top: nothing, a round hatch, a vent box or a lamp
+      const top = Math.floor(r() * 4); if (top === 1) C(.2, .23, .1, plate, (r() - .5) * .3, 1.28, .05, inner, 12); else if (top === 2) { B(.3, .14, .26, dark, .2, 1.3, .1); for (let i = 0; i < 3; i++) B(.32, .02, .03, plate, .2, 1.32, .02 + i * .07); } else if (top === 3) { C(.04, .04, .16, dark, -.25, 1.32, -.1, inner, 6); sph(.07, mat(0xE8E0C0, { emissive: 0x6A6040 }), -.25, 1.43, -.1, inner, 1, 1, 1, 10); }
+      rig.claw = r() < .5 ? 0 : 1;
+      [-1, 1].forEach((sx, i) => { const p = pivot(sx * .5, 1.02, 0); B(.14, .42, .16, dark, 0, -.2, 0, p); rig.arms.push(p);
+        if (i === rig.claw) [-1, 1].forEach(f => B(.05, .2, .07, steel, f * .05, -.5, -.02, p)); else { C(.06, .06, .3, plate, 0, -.5, 0, p, 8); B(.18, .12, .18, rust, 0, -.68, 0, p); } });
+      // patches on the sides and the front's top corner, and maybe a panel gone from the front's bottom corner
+      for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) { const sx = r() < .5 ? -1 : 1, h = .12 + r() * .18, d = .14 + r() * .2; B(.04, h, d, odd(), sx * .47, .62 + r() * .45, (r() - .5) * .36); }
+      B(.2 + r() * .08, .14 + r() * .08, .04, odd(), -.28, 1.04, -.36);
+      if (r() < .6) hole(.2, .18, .28, .64, -.35);
+      if (r() < .7) { const a = C(.015, .015, .38, dark, -.3, 1.42, .15, inner, 5); a.rotation.z = (r() - .5) * .8; }
+    } else if (kind === 'walker') {
+      const s = rig.k = .92 + r() * .18; inner.scale.set(s * (.9 + r() * .2), s, s * (.9 + r() * .2));
+      // tall and thin: a narrow hull high up on two long, back-bent legs, a sensor head out front, long arms ending in blades
+      const hip = 2.05;
+      [-1, 1].forEach(sx => { const p = pivot(sx * .3, hip, 0); B(.16, .95, .18, plate, 0, -.4615, -.113, p).rotation.x = .24;
+        const kn = pivot(0, -.923, -.226, p); const j = C(.1, .1, .22, dark, 0, 0, 0, kn, 10); j.rotation.z = Math.PI / 2;
+        B(.12, 1.035, .14, dark, 0, -.505, .113, kn).rotation.x = -.22; B(.22, .08, .46, plate, 0, -1.087, .16, kn); rig.legs.push(p); rig.knees.push(kn); });
+      B(.62, .55, 1.0, plate, 0, hip + .3, .05); B(.66, .1, 1.04, dark, 0, hip + .02, .05);
+      const hk = Math.floor(r() * 3);  // the head: a box, a wedge or a round sensor
+      if (hk === 0) { B(.34, .26, .42, dark, 0, hip + .42, -.62); B(.28, .05, .04, eyeM, 0, hip + .44, -.85); }
+      else if (hk === 1) { const w = B(.4, .2, .5, dark, 0, hip + .4, -.64); w.rotation.x = .25; const e = B(.32, .05, .04, eyeM, 0, hip + .35, -.89); e.rotation.x = .25; }
+      else { const c = C(.16, .16, .44, dark, 0, hip + .42, -.64, inner, 12); c.rotation.x = Math.PI / 2; const e = C(.07, .07, .04, eyeM, 0, hip + .42, -.87, inner, 12); e.rotation.x = Math.PI / 2; }
+      if (r() < .6) B(.06, .3, .5, plate, 0, hip + .7, .2);
+      [-1, 1].forEach(sx => { sph(.09, dark, sx * .35, hip + .45, -.15, inner, 1, 1, 1, 10); const p = pivot(sx * .38, hip + .45, -.15); B(.1, 1.2, .12, dark, 0, -.6, 0, p); if (sx > 0 && r() < .4) [-1, 1].forEach(f => B(.04, .3, .1, steel, f * .06, -1.32, -.02, p)); else B(.03, .45, .16, steel, 0, -1.38, -.04, p); rig.arms.push(p); });
+      for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) B(.04, .12 + r() * .2, .2 + r() * .3, odd(), (r() < .5 ? -1 : 1) * .31, hip + .15 + r() * .3, (r() - .5) * .6);
+      if (r() < .55) hole(.14, .14, (r() < .5 ? -1 : 1) * .22, hip + .18, -.45);
+    } else {
+      const s = rig.k = 1.32 + r() * .06; inner.scale.setScalar(s);
+      // the Foreman: a heavy press on two treads, a cab with a wide visor, a hammer arm and a clamp, two stacks at the back
+      [-1, 1].forEach(sx => { B(.7, .8, 2.8, dark, sx * 1.05, .42, 0); for (let i = 0; i < 4; i++) { const w = C(.3, .3, .08, plate, sx * 1.43, .42, -1 + i * .66, inner, 12); w.rotation.z = Math.PI / 2; rig.wheels.push(w); } });
+      B(1.5, 1.0, 2.4, plate, 0, 1.25, 0);
+      for (let i = 0; i < 5; i++) B(.26, .22, .06, i % 2 ? dark : warn, -.52 + i * .26, .95, -1.22);
+      B(1.3, 1.3, 1.4, plate, 0, 2.38, .3);
+      const hd = rig.head = pivot(0, 2.75, -.4); B(1.0, .55, .7, dark, 0, .25, -.15, hd); [-1, 0, 1].forEach(i => B(.22, .1, .04, eyeM, i * .3, .3, -.51, hd));
+      [-1, 1].forEach(sx => { C(.13, .16, 1.4, dark, sx * .4, 3.5, .8); C(.18, .18, .08, rust, sx * .4, 4.22, .8); });
+      B(.4, .5, .5, dark, .85, 2.6, -.2); B(.4, .45, .45, dark, -.85, 2.4, -.2);
+      const ha = pivot(1.0, 2.6, -.2); B(.32, .32, 1.3, dark, 0, 0, -.55, ha); const pst = C(.08, .08, .8, steel, 0, -.24, -.45, ha, 8); pst.rotation.x = Math.PI / 2;
+      B(.9, .7, .9, plate, 0, -.35, -1.25, ha); B(.8, .06, .8, rust, 0, -.72, -1.25, ha);
+      const ca = pivot(-1.0, 2.4, -.2); B(.26, .26, 1.1, dark, 0, 0, -.45, ca); [-1, 1].forEach(f => B(.08, .4, .3, steel, f * .14, -.15, -1.05, ca));
+      rig.arms.push(ca, ha);
+      for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) B(.04, .16 + r() * .3, .3 + r() * .5, odd(), (r() < .5 ? -1 : 1) * .76, .9 + r() * .7, (r() - .5) * 1.8);
+      if (r() < .6) hole(.3, .24, (r() < .5 ? -1 : 1) * .38, 2.1, -.4);
+    }
+    g.userData.inner = inner; g.userData.rig = rig; return g;
+  }
+  // a robot's pose. P: t (seconds), dt, mv (0 to 1, walking), sw (the attack's countdown, 1 to 0), hit (0 to 1, just hit),
+  // stun (staggered), down (0 to 1, powered down), lift and slam (the Foreman's hammer), still (reduced motion: no wobble)
+  function irPose(rig, P){
+    const { inner, kind } = rig, t = P.t || 0, d = P.down || 0, mv = (P.mv || 0) * (1 - d), a = P.sw > 0 && P.sw < 1 ? Math.sin((1 - P.sw) * Math.PI) * (1 - d) : 0, hit = P.hit || 0;
+    const wob = P.stun ? (P.still ? .07 : Math.sin(t * 23) * .1) : 0, k = rig.k;
+    if (kind === 'drone') { if (!d) rig.rot.forEach((p, i) => p.rotation.y = t * (26 + i)); inner.rotation.set(-.22 * mv - .5 * a + .3 * hit + d * .5, 0, wob + d * .35); inner.position.y = -a * .25; return; }
+    if (kind === 'bot') {
+      const w = Math.sin(t * 9) * mv; rig.legs.forEach((p, i) => p.rotation.x = (i ? -w : w) * .55 + 1.45 * d);
+      rig.arms.forEach((p, i) => { p.rotation.x = (i === rig.claw ? 1.5 * a : w * .3 + .5 * a) + d * .5; p.rotation.z = (i ? 1 : -1) * (.08 + d * .3); });
+      inner.rotation.set(.22 * hit - .12 * d - .12 * a, 0, Math.sin(t * 9) * .07 * mv + wob); inner.position.y = Math.abs(Math.sin(t * 9)) * .04 * mv - .42 * d * k; return; }
+    if (kind === 'walker') {
+      const w = Math.sin(t * 5.5) * mv; rig.legs.forEach((p, i) => { const s = i ? -w : w; p.rotation.x = s * .42 + d; rig.knees[i].rotation.x = -Math.max(0, s) * .5 - 1.9 * d; });
+      rig.arms.forEach((p, i) => { p.rotation.x = 1.5 * a * (i ? 1 : .7) - w * .25 + d * .9; p.rotation.z = (i ? 1 : -1) * .06; });
+      inner.rotation.set(.2 * hit - .1 * a - .08 * d, 0, wob); inner.position.y = Math.abs(Math.cos(t * 5.5)) * .06 * mv - 1.29 * d * k; return; }
+    rig.roll += (P.dt || 0) * mv * 6; rig.wheels.forEach(w => w.rotation.x = rig.roll);
+    const [ca, ha] = rig.arms; ha.rotation.x = 1.1 * (P.lift || 0) * (1 - d) - .75 * Math.max(a, P.slam || 0) - .9 * d; ca.rotation.x = .5 * a - .6 * d;
+    rig.head.rotation.x = .15 * hit - .5 * d; inner.rotation.set(.1 * hit - .12 * d, 0, wob * .5); inner.position.y = Math.sin(t * 14) * .02 * mv - .3 * d;
+  }
+  // a fighting robot: the same machine as at its site, with its own eyes so it can flash when hit and go dark on its own
+  function irAv(u, kind){
+    const seed = IR.seed; IR.seed = null; const eye = new THREE.MeshBasicMaterial({ color: 0xFF3030 }), g = irBot(kind, eye, seed), rig = g.userData.rig, st = { last: u.hp, hit: 0, t0: 0, dn: 0 };
+    if (kind === 'drone') u.y = 2.2;
+    return { g, rig, keep: true, custom: true, hold(){}, anim(t, mv, sw){
+      const dt = st.t0 ? clamp(t - st.t0, 0, .1) : 0; st.t0 = t; const down = u.dead > 0;
+      if (u.hp < st.last && !down) st.hit = .25; st.last = u.hp; st.hit = Math.max(0, st.hit - dt);
+      st.dn = down ? (reduce ? 1 : Math.min(1, st.dn + dt * 2.5)) : 0;
+      let lift = 0, slam = 0; if (u.slamT > 0 && !down) { u.slamT -= dt; const q = 1 - u.slamT / 1.4; if (q < .8) lift = q / .8; else slam = 1; }
+      eye.color.setHex(down ? 0x2A2A2A : st.hit > 0 ? 0xFFFFFF : u.stun > 0 && Math.sin(t * 40) > 0 ? 0x5A1010 : 0xFF3030);
+      if (u.tag) u.tag.visible = !down;
+      if (kind === 'drone') { if (down) u.y = Math.max(.22, (u.y || 2.2) - dt * 5); else if (!reduce) g.position.y = (u.y || 2.2) + Math.sin(t * 3 + u.x) * .15; }
+      irPose(rig, { t, dt, mv: down ? 0 : mv, sw: down ? 0 : sw, hit: st.hit / .25, stun: u.stun > 0 && !down, down: st.dn, lift, slam, still: reduce });
+    } };
   }
   function irBuild(sc){
     if (IR.built) return; IR.built = true;
@@ -17889,7 +17991,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const sm = new THREE.SpriteMaterial({ map: flakeTex(), color: 0x6A6462, transparent: true, opacity: .55, depthWrite: false });
     IR.chim.forEach(([s, t]) => { const [x, z] = at(s, t); for (let k = 0; k < (lowFx ? 3 : 6); k++) { const p = new THREE.Sprite(sm); p.userData = { x, z, k: k / (lowFx ? 3 : 6) }; near.add(p); IR.smoke.push(p); } });
     // the robots
-    IR_SITE.forEach(S => { const eye = IR.eyes[S.id] = new THREE.MeshBasicMaterial({ color: 0xFF3030 }); IR.bots[S.id] = IR_BOTS[S.id].map(([kind, s, t]) => { const g = irBot(kind, eye), [x, z] = at(s, t); g.position.set(x, g.userData.fly ? 2.2 : 0, z); g.rotation.y = Math.PI; near.add(g); if (!g.userData.fly) circ(s, t, kind === 'foreman' ? 1.3 : kind === 'walker' ? .7 : .5, S.id); return { g, kind, s, t }; }); });
+    IR_SITE.forEach(S => { const eye = IR.eyes[S.id] = new THREE.MeshBasicMaterial({ color: 0xFF3030 }); IR.bots[S.id] = IR_BOTS[S.id].map(([kind, s, t], i) => { const g = irBot(kind, eye, S.id + ':' + i), [x, z] = at(s, t); g.position.set(x, g.userData.fly ? 2.2 : 0, z); g.rotation.y = Math.PI; near.add(g); if (!g.userData.fly) circ(s, t, kind === 'foreman' ? 2.4 : kind === 'walker' ? .7 : .6, S.id); return { g, kind, s, t }; }); });
     [near, far].forEach(o => { o.userData.kgKeep = 1; o.traverse(q => q.userData.noPick = true); }); far.visible = false;
     zDecal(near); irLook(true);
   }
@@ -17899,30 +18001,32 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function irLook(snap){
     const q = !!IR.s.done; IR.quiet = q;
     IR_SITE.forEach(S => { const off = irClear(S.id); IR.eyes[S.id].color.setHex(off ? 0x2A2A2A : 0xFF3030);
-      IR.bots[S.id].forEach(b => { const g = b.g, inn = g.userData.inner; if (g.userData.fly) g.position.y = off ? .1 : 2.2; else if (inn) { inn.rotation.x = off ? .42 : 0; inn.position.y = off ? -.12 * inn.scale.x : 0; } g.visible = !(EV && IR.fight === S.id); }); });
+      IR.bots[S.id].forEach(b => { const g = b.g; irPose(g.userData.rig, { down: off ? 1 : 0 }); if (g.userData.fly) g.position.y = off ? .22 : 2.2; g.visible = !(EV && IR.fight === S.id); }); });
     IR.fireM.color.setHex(q ? 0x3A2E2A : 0xFF8A3A); IR.coreM.color.setHex(q ? 0x4A4440 : 0xFF7A2E); IR.lights.forEach(L => L.visible = !q); IR.smoke.forEach(p => p.visible = !q);
   }
   // ---------- the fights ----------
-  const IR_OUT = { c1: '#5A4A40', c2: '#FF6A2E', metal: 1, gloves: 1, mask: 'helmet', glow: 1 };
+  // the robots in a fight are built by irAv, so each is the machine that stood there (IR.seed picks which one)
+  HEROES.ir_drone = { name: 'Drone', hp: 34, kind: 'ranged', dmg: 4, cd: 1.1, col: 0xFF5A3C, speed: 5.4, r: .6, fly: 1, grounded: 1, tagY: .8, mk: u => irAv(u, 'drone') };
+  HEROES.ir_bot = { name: 'Scrap bot', hp: 70, kind: 'melee', dmg: 7, range: 2.2, cd: .9, speed: 4.4, r: .6, grounded: 1, tagY: 1.95, mk: u => irAv(u, 'bot') };
+  HEROES.ir_walker = { name: 'Walker', hp: 150, kind: 'melee', dmg: 9, range: 2.8, cd: 1.3, speed: 3.4, r: .7, grounded: 1, tagY: 3.4, mk: u => irAv(u, 'walker') };
   function irFight(S){
     const W = (s, t) => irW(s, t), bots = IR_BOTS[S.id], cover = (S.id === 'yard' ? IR.yardCover : S.id === 'foundry' ? IR.foundryCover : []).map(([s, t]) => [...W(s, t), 'none', 1.1]);
     const o = { id: 'ir' + S.id, at: W(S.s, 0), title: S.id === 'core' ? 'The Foreman' : S.id === 'yard' ? 'The slag yard' : 'The foundry', where: 'The Iron Reach', cover,
       intro: S.id === 'yard' ? 'A speaker on a pole: “Fault in the slag yard. Correcting.”' : S.id === 'foundry' ? 'A speaker in the rafters: “Fault in the foundry. Correcting.”' : 'The Foreman: “You are the fault. I am the correction.”',
       winLine: S.id === 'yard' ? 'The yard goes quiet. The robots drop where they stand.' : S.id === 'foundry' ? 'The walkers stop mid-step. The furnaces keep burning.' : 'The Foreman kneels and goes dark. One by one, the furnaces go out. The Reach is quiet.',
       loseLine: 'The Reach puts you out of ' + S.nm + '. You’re fine.',
-      units: { walker: { stats: { name: 'Walker', hp: 150, kind: 'melee', dmg: 9, range: 2.6, cd: 1.3, speed: 3.4, r: .7, scale: 1.4 }, outfit: IR_OUT } },
-      setup(F){ F.data.vent = 6; F.data.slam = 7; F.data.call = 14;
-        bots.forEach(([kind, s, t]) => { if (kind === 'foreman') return; const [x, z] = W(s, t); F.add(kind === 'drone' ? 'ss_drone' : kind === 'walker' ? 'walker' : 'ss_scrap', x, z); });
+      setup(F){ F.data.vent = 6; F.data.slam = 7; F.data.call = 14; F.data.n = 0;
+        bots.forEach(([kind, s, t], i) => { if (kind === 'foreman') return; const [x, z] = W(s, t); IR.seed = S.id + ':' + i; F.add('ir_' + kind, x, z); });
         if (S.id === 'core') { const b = F.boss; if (b) { b.yaw = 0; } } },
       step(dt, F){ const D = F.data;
         if (S.id === 'foundry' && (D.vent -= dt) <= 0) { D.vent = 7 + Math.random() * 3; const s = IR.furn[Math.floor(Math.random() * 3)], [x, z] = W(s, -8); F.say('A furnace vents!', 1200); F.mark(x, z, 3.2, 0xFF8A3A, 1.5, m => { if (F.near(m.x, m.z, m.r)) F.hurt(14); }); }
         if (S.id === 'core' && F.boss && F.boss.dead <= 0) {
-          if ((D.slam -= dt) <= 0) { D.slam = 8 + Math.random() * 3; const [mx, mz] = F.me; F.mark(mx, mz, 3.2, 0xFF5A3C, 1.4, m => { F.shake(.5); if (F.near(m.x, m.z, m.r)) F.hurt(18); }); }
-          if ((D.call -= dt) <= 0) { D.call = 15; if (F.foes().filter(u => HEROES[u.hero].fly).length < 2) { const [x, z] = W(244, (Math.random() - .5) * 8); F.add('ss_drone', x, z); } }
-          if (!D.half && F.boss.hp < F.boss.max * .5) { D.half = 1; F.say('The Foreman: “Fault persists.”', 2400); [-6, 6].forEach(t => { const [x, z] = W(240, t); F.add('ss_scrap', x, z); }); } }
+          if ((D.slam -= dt) <= 0) { D.slam = 8 + Math.random() * 3; F.boss.slamT = 1.4; const [mx, mz] = F.me; F.mark(mx, mz, 3.2, 0xFF5A3C, 1.4, m => { F.shake(.5); if (F.near(m.x, m.z, m.r)) F.hurt(18); }); }
+          if ((D.call -= dt) <= 0) { D.call = 15; if (F.foes().filter(u => HEROES[u.hero].fly).length < 2) { const [x, z] = W(244, (Math.random() - .5) * 8); IR.seed = 'core:x' + D.n++; F.add('ir_drone', x, z); } }
+          if (!D.half && F.boss.hp < F.boss.max * .5) { D.half = 1; F.say('The Foreman: “Fault persists.”', 2400); [-6, 6].forEach(t => { const [x, z] = W(240, t); IR.seed = 'core:x' + D.n++; F.add('ir_bot', x, z); }); } }
         if (S.id !== 'core' && !F.foes().length) F.win(); },
       end(won){ irEnd(S, won); } };
-    if (S.id === 'core') { o.boss = { name: 'The Foreman', hp: 1100, kind: 'melee', dmg: 11, range: 3.4, cd: 1.4, speed: 3, r: 1.3, scale: 2.3 }; o.outfit = { c1: '#4A3E38', c2: '#FF7A2E', metal: 1, gloves: 1, mask: 'helmet', glow: 1 }; o.bossAt = W(238, 0); }
+    if (S.id === 'core') { o.boss = { name: 'The Foreman', hp: 1100, kind: 'melee', dmg: 11, range: 4.6, cd: 1.4, speed: 3, r: 2.2, tagY: 6.2, mk: u => { IR.seed = 'core:0'; return irAv(u, 'foreman'); } }; o.bossAt = W(238, 0); }
     IR.fight = S.id; IR.last = S.id; irLook();
     if (!ssFight(o)) { IR.fight = null; irLook(); return false; }
     return true;
