@@ -11407,7 +11407,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // from chapter 9 until the end of the story, the only weapon left is the claws
   
   
-  function kitSpeed(){ if (BL && BL.cine) return 0; if (zone === 'kgd' && BYC && BYC.ride) return 0; if (huLocked()) return 0; let m = 1; if (huOn()) m *= HU.carry ? .8 : 1.25; if (SWIM.on) m *= SWIM.under ? .55 : .7; if (SG.flags && SG.flags.old && !EV) m *= .6; if (EV && EV.slowMe > 0) m *= .45; if (EV && EV.st && EV.st.part === 's1') m *= .8; if (kitOn()) { if (KIT.crouchK > .5) m *= .5; else if (KIT.sprinting) m *= 1.6; } m *= clSpeed(); if (EV && EV.blocking) m *= .5; if (EV && EV.pain) m *= EV.flinch > 0 ? .3 : .82; return m; }
+  function kitSpeed(){ if (BL && BL.cine) return 0; if (zone === 'kgd' && (BYC && BYC.ride || JG.ride)) return 0; if (huLocked()) return 0; let m = 1; if (huOn()) m *= HU.carry ? .8 : 1.25; if (SWIM.on) m *= SWIM.under ? .55 : .7; if (SG.flags && SG.flags.old && !EV) m *= .6; if (EV && EV.slowMe > 0) m *= .45; if (EV && EV.st && EV.st.part === 's1') m *= .8; if (kitOn()) { if (KIT.crouchK > .5) m *= .5; else if (KIT.sprinting) m *= 1.6; } m *= clSpeed(); if (EV && EV.blocking) m *= .5; if (EV && EV.pain) m *= EV.flinch > 0 ? .3 : .82; return m; }
   const kitEl = document.createElement('div'); kitEl.className = 'kitui'; kitEl.hidden = true; kitEl.innerHTML = '<span class="stam"><i></i></span><button type="button" data-kit="sprint">Sprint</button><button type="button" data-kit="crouch">Crouch</button>'; document.body.appendChild(kitEl);
   kitEl.addEventListener('click', e => { const b = e.target.closest('[data-kit]'); if (!b) return; if (b.dataset.kit === 'sprint') KIT.sprint = !KIT.sprint; else KIT.crouch = !KIT.crouch; });
   addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !entered) return; const k = e.key.toLowerCase();
@@ -17164,7 +17164,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   // here (the copies share their geometry and materials, so they cost a few draw calls)
   function clWorldFar(){
     MTN.wFar = true;
-    setTimeout(() => { try { kgBuild(); if (!MTN.world) return; [KG.far, MM.far, IR.far].forEach(o => { if (!o) return; const c = o.clone(true); c.visible = true; c.traverse(q => { q.userData.noPick = true; q.visible = true; }); MTN.world.add(c); }); } catch (e) { console.error(e); } }, 60);
+    setTimeout(() => { try { kgBuild(); if (!MTN.world) return; [KG.far, MM.far, IR.far, JG.far].forEach(o => { if (!o) return; const c = o.clone(true); c.visible = true; c.traverse(q => { q.userData.noPick = true; q.visible = true; }); MTN.world.add(c); }); } catch (e) { console.error(e); } }, 60);
   }
   // ---------- going wrong, safely ----------
   function clBelow(s){ let c = CL_CP[0]; for (const k of CL_CP) if (k.s <= s + .5) c = k; return c; }
@@ -17308,7 +17308,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function kgSay(k, raw){ const t = raw ? k : kgLine(k); if (!t || !KG.bub) return; KG.bub.textContent = t; KG.bub.classList.add('on'); KG.bubT = 4.2 + t.length * .03; }
   function kgCell(x, z){ const i = Math.floor((x + 6) / 1.2), j = Math.floor((z + 6) / 1.2); return i >= 0 && i < 10 && j >= 0 && j < 10 ? [i, j] : null; }
   function kgValid(x, z){
-    if (!byOpen(x, z) || mmBlocked(x, z) || irBlocked(x, z) || byRiver(x, z) && !byOnBridge(x) || byBlocked(x, z)) return false;
+    if (JG.on === 'isl') return !jgBlocked(x, z);
+    if (!byOpen(x, z) || mmBlocked(x, z) || irBlocked(x, z) || byRiver(x, z) && !byOnBridge(x) || byBlocked(x, z) || jgBlocked(x, z)) return false;
     if (KG.sol.some(([x0, x1, z0, z1]) => x > x0 - .4 && x < x1 + .4 && z > z0 - .4 && z < z1 + .4)) return false;
     const c = kgCell(x, z); return !(c && (KG.cells.get(c[0] + ',' + c[1]) || 0) > 0);
   }
@@ -17381,7 +17382,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       g.position.set(x, 0, z); g.traverse(o => o.userData.noPick = true); sc.add(g); KG.cits.push(C); }
     sc.traverse(o => o.userData.noPick = true);
     KG.near = new THREE.Group(); [...sc.children].forEach(o => { if (!o.isLight && o !== KG.band && !o.userData.kgKeep) KG.near.add(o); }); sc.add(KG.near);
-    kgFarBuild(sc); mmBuild(sc); try { irBuild(sc); } catch (e) { console.error(e); }
+    kgFarBuild(sc); mmBuild(sc); try { irBuild(sc); } catch (e) { console.error(e); } try { jgBuild(sc); } catch (e) { console.error(e); }
     kgKing();
   }
   async function kgKing(){
@@ -17412,7 +17413,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   }
   function kgLeave(){ if (zone !== 'kgd') return; kgOff(); mtnEnter([MTN.summit[0], MTN.summit[1] + 5.5, Math.PI]); }
   // anything running stops when you leave, whichever way you leave
-  function kgOff(){ if (BYC.ride) { const B_ = BYC.ride; BYC.ride = null; B_.c.end = 1 - B_.c.end; B_.o.end = 1 - B_.o.end; bycPlace(B_.c, B_.R, B_.c.end ? B_.R.len - 3 : 3, B_.c.end ? -1 : 1); bycPlace(B_.o, B_.R, B_.o.end ? B_.R.len - 3 : 3, B_.o.end ? -1 : 1); } KG.on = false; KG.seat = false; if (KG.race) kgRaceEnd(null); KG.hide = null; if (KG.bub) KG.bub.classList.remove('on'); if (KG.btn) KG.btn.hidden = true; KG.act = null; if (KG.hud) KG.hud.hidden = true; if (camera.near !== .05) { camera.near = .05; camera.updateProjectionMatrix(); } }
+  function kgOff(){ try { jgOff(); } catch (e) {} if (BYC.ride) { const B_ = BYC.ride; BYC.ride = null; B_.c.end = 1 - B_.c.end; B_.o.end = 1 - B_.o.end; bycPlace(B_.c, B_.R, B_.c.end ? B_.R.len - 3 : 3, B_.c.end ? -1 : 1); bycPlace(B_.o, B_.R, B_.o.end ? B_.R.len - 3 : 3, B_.o.end ? -1 : 1); } KG.on = false; KG.seat = false; if (KG.race) kgRaceEnd(null); KG.hide = null; if (KG.bub) KG.bub.classList.remove('on'); if (KG.btn) KG.btn.hidden = true; KG.act = null; if (KG.hud) KG.hud.hidden = true; if (camera.near !== .05) { camera.near = .05; camera.updateProjectionMatrix(); } }
   // ---------- him ----------
   function kgAct(name, dur){ const K = KG.king; if (!K) return; K.act = name; K.actT = dur || (name === 'sit' ? 1e9 : 2.4); KG.cits.forEach(C => { C.pend = [name, C.lag]; }); }
   function kgGo(x, z){ const K = KG.king; if (K) K.goal = [x, z]; }
@@ -17532,7 +17533,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (inM && !EV && !A) { const c = clSpot(); if (c) [label, act] = c; }
     if (inK) {
       KG.on = true; const t = now / 1000;
-      if (KG.seat) { pos.set(0, 1.45, -41); } else if (pos.y < 1.6 || grounded && pos.y - 1.6 < .6) { pos.y = 1.6; vy = 0; grounded = true; }
+      if (KG.seat) { pos.set(0, 1.45, -41); } else if (!JG.ride) { const gy = kgGY(pos.x, pos.z) + 1.6; if (pos.y < gy || grounded && pos.y - gy < .6) { pos.y = gy; vy = 0; grounded = true; } }
       if (KG.band) KG.band.position.set(pos.x, 60, pos.z);
       const h = cityHour(), day = h >= 6 && h < 18.5, dusk = h >= 17.5 && h < 19.5 || h >= 5 && h < 7, sky = day ? (dusk ? 0xF2B48A : 0xA8D4F2) : 0x101a36;
       if (KG.sky !== sky) { KG.sky = sky; KG.sc.background.setHex(sky); KG.sc.fog.color.setHex(sky); KG.hemi.intensity = day ? .8 : .3; KG.sun.intensity = day ? .95 : .15; KG.band.material.color.setScalar(day ? 1 : .32); }
@@ -17544,8 +17545,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       if (KG.bubT > 0) { KG.bubT -= dt; if (KG.bubT <= 0) KG.bub.classList.remove('on'); }
       if (KG.king && KG.bub.classList.contains('on')) { kgV.set(KG.king.x, KG.king.act === 'sit' ? 1.85 : 1.4, KG.king.z).project(camera); const vis = kgV.z < 1 && Math.abs(kgV.x) < 1.1 && Math.abs(kgV.y) < 1.1; KG.bub.style.opacity = vis ? '' : '0'; KG.bub.style.left = ((kgV.x + 1) / 2 * innerWidth).toFixed(0) + 'px'; KG.bub.style.top = ((1 - kgV.y) / 2 * innerHeight).toFixed(0) + 'px'; }
       if ((KG.idleT -= dt) <= 0) { KG.idleT = 28 + Math.random() * 20; if (!KG.race && !KG.hide && KG.bubT <= 0) { const inCastle = pos.z < -22 && pos.z > -44 && Math.abs(pos.x) < 16; kgSay(inCastle && !KG.seat ? 'throne' : KG.mood >= 3 ? 'idle_cold' : 'idle'); if (KG.mood === 0 && !reduce && Math.random() < .4) kgAct('dance'); } }
-      byTick(); kgLandStep(dt); bycStep(dt); try { irStep(dt, now); } catch (e) { console.error(e); }
-      const S = EV || A || BL.cine || BYC.ride ? [] : byHub(pos.x, pos.z) < 36 ? mmSpots() : [...bycSpots(), ...kgSpots()]; if (S.length) [label, act] = S[0];
+      byTick(); kgLandStep(dt); bycStep(dt); try { jgStep(dt, now); } catch (e) { console.error(e); } try { irStep(dt, now); } catch (e) { console.error(e); }
+      const S = EV || A || BL.cine || BYC.ride ? [] : byHub(pos.x, pos.z) < 36 ? mmSpots() : [...jgSpots(), ...bycSpots(), ...kgSpots()]; if (S.length) [label, act] = S[0];
     }
     KG.act = act; KG.label = label; KG.btn.hidden = !act; if (act && KG.btn.textContent !== label + (fine ? ' (E)' : '')) KG.btn.textContent = label + (fine ? ' (E)' : '');
   }
@@ -17568,7 +17569,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const BY_SEC = [0x6E9A4A, 0x8EA050, 0x6A6080, 0x3E6A40, 0x2E6A66, 0x8A8AA0, 0x8A5A48, 0xE2DCCC, 0xD4C49A, 0x7A9A6A];
   const byRegion = (x, z) => { const a = Math.atan2(z - MM_C[1], x - MM_C[0]) * 180 / Math.PI; return ((Math.round((a - 90) / 36) % 10) + 10) % 10; };
   const byHub = (x, z) => Math.hypot(x - MM_C[0], z - MM_C[1]);
-  const BY_BUILT = [6];  // sectors whose domain is built (the Iron Reach): no survey plots, not painted on the horizon, no unfinished-ground line
+  const BY_BUILT = [6, 4];  // sectors whose domain is built (the Iron Reach, the jungle): no survey plots, not painted on the horizon, no unfinished-ground line
   const kgRealm = (x, z) => byRegion(x, z) === 0 && byHub(x, z) > 45;
   // where you can walk: inside the hub's radius north of the range's foothills, plus the valley road climbing on between
   // them (it runs on past the foothills to the pass, so it can't depend on byHub)
@@ -17648,6 +17649,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (hr > BY_R + 20 || z > 128) { const f = Math.floor((x + 4000) / 40), g = Math.floor((z + 4000) / 32), r = Math.sin(f * 127.1 + g * 311.7) * 43758.5; cc.setHex(0x6E8A50).lerp(BY_EARTH, .25).offsetHSL(0, 0, (r - Math.floor(r) - .5) * .1); return cc; }
     if (z > BY_RV[0] && z < BY_RV[1]) return cc.setHex(0x4E7A96);
     if (k === 6) { const f = Math.max(0, Math.min(1, (hr - 260) / 200)); cc.copy(BY_EARTH).lerp(BY_TN, .38).lerp(BY_SL.setHex(0x4E423C).lerp(BY_TN, .22), f); }
+    else if (k === 4 && hr > 45) { const [s, t] = jgL(x, z), rv = jgRav(s, t), vd = Math.min(...JG_VIL.map(V_ => Math.hypot(s - V_.s, t - V_.t))); cc.setHex(0x2E4A2C).lerp(BY_TN, Math.max(0, Math.min(1, (70 - s) / 40)));
+      if (vd < 52) cc.lerp(BY_SL.setHex(0x5A7A3A), Math.min(1, (52 - vd) / 14)); if (rv > .5) cc.lerp(BY_SL.setHex(0x3A3428), Math.min(1, rv / 4)); }
     else if (k) cc.copy(BY_EARTH).lerp(BY_TN, .38);
     else if (Math.max(Math.abs(x), Math.abs(z)) < 90 || byHamlet(x, z)) cc.copy(BY_TN);
     else cc.setHex(BY_FIELD[byPlotK(Math.floor((x + 4000) / 62.5), Math.floor((z + 4000) / 50))]);
@@ -17659,11 +17662,12 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const cs = lowFx ? 25 : 12.5, X0 = -1450, X1 = 1450, Z0 = -2650, Z1 = 175, nx = Math.round((X1 - X0) / cs), nz = Math.round((Z1 - Z0) / cs);
     const keep = (x, z) => byHub(x, z) < BY_R + 240 || z > 40 && Math.abs(x) < 420;
     const pos = [], col = [], cc = new THREE.Color();
-    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = X0 + i * cs, z = Z0 + j * cs; pos.push(x, 0, z); byTint(x, z, cc); cc.convertSRGBToLinear(); col.push(cc.r, cc.g, cc.b); }
+    JG.cs = cs;
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = X0 + i * cs, z = Z0 + j * cs; pos.push(x, jgH(x, z), z); byTint(x, z, cc); cc.convertSRGBToLinear(); col.push(cc.r, cc.g, cc.b); }
     // in chunks, so the ones behind you or out of view are culled (and past the camera's far plane)
     const P3 = new Float32Array(pos), C3_ = new Float32Array(col), CH = 20, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
     for (let cj = 0; cj < nz; cj += CH) for (let ci = 0; ci < nx; ci += CH) {
-      const vp = [], vc = [], idx = [], map = new Map(), V = (i, j) => { const g = j * (nx + 1) + i; if (!map.has(g)) { map.set(g, vp.length / 3); vp.push(P3[g * 3], 0, P3[g * 3 + 2]); vc.push(C3_[g * 3], C3_[g * 3 + 1], C3_[g * 3 + 2]); } return map.get(g); };
+      const vp = [], vc = [], idx = [], map = new Map(), V = (i, j) => { const g = j * (nx + 1) + i; if (!map.has(g)) { map.set(g, vp.length / 3); vp.push(P3[g * 3], P3[g * 3 + 1], P3[g * 3 + 2]); vc.push(C3_[g * 3], C3_[g * 3 + 1], C3_[g * 3 + 2]); } return map.get(g); };
       for (let j = cj; j < Math.min(nz, cj + CH); j++) for (let i = ci; i < Math.min(nx, ci + CH); i++) { const x0 = X0 + i * cs, z0 = Z0 + j * cs, x1 = x0 + cs, z1 = z0 + cs;
         if (!keep(x0 + cs / 2, z0 + cs / 2)) continue;
         if (x0 >= -50 && x1 <= 50 && z0 >= -50 && z1 <= 50) continue;  // the kingdom's cobbles
@@ -17674,7 +17678,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(vc, 3)); geo.setIndex(idx); geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, mat); m.userData.kgKeep = 1; m.receiveShadow = true; sc.add(m); }
     // far below, so past the edge there's land under the haze rather than sky
-    const under = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshLambertMaterial({ color: new THREE.Color(0x6E8A50).convertSRGBToLinear() })); under.rotation.x = -Math.PI / 2; under.position.set(0, -3, MM_C[1]); under.userData.kgKeep = 1; sc.add(under);
+    const under = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshLambertMaterial({ color: new THREE.Color(0x6E8A50).convertSRGBToLinear() })); under.rotation.x = -Math.PI / 2; under.position.set(0, -8, MM_C[1]); under.userData.kgKeep = 1; sc.add(under);
     // the river: water a little below the land, earth banks, and the bridges
     const rv = new THREE.Group(); rv.userData.kgKeep = 1; sc.add(rv); const L = 2200, zc = (BY_RV[0] + BY_RV[1]) / 2, zw = BY_RV[1] - BY_RV[0];
     const water = new THREE.Mesh(new THREE.PlaneGeometry(L, zw), new THREE.MeshStandardMaterial({ color: new THREE.Color(0x4E7A96).convertSRGBToLinear(), roughness: .25, metalness: .1 })); water.rotation.x = -Math.PI / 2; water.position.set(0, -.6, zc); rv.add(water);
@@ -17865,6 +17869,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     c.fillStyle = '#B8302A'; c.beginPath(); c.arc(640, 160, 12, 0, 7); c.fill(); mmLabel(c, 'this town', 640, 210, 22); c.setLineDash([8, 8]); c.strokeStyle = 'rgba(90,64,34,.6)'; c.lineWidth = 3; c.beginPath(); c.moveTo(510, 250); c.lineTo(625, 175); c.stroke(); c.setLineDash([]);
     if (IR.s && IR.s.seen) { c.fillStyle = '#5A4A40'; c.fillRect(612, 316, 76, 34); [624, 642, 660, 676].forEach((x, i) => { c.fillStyle = '#4A3A32'; c.fillRect(x - 4, 268 + (i % 2) * 8, 8, 50 - (i % 2) * 8); if (!IR.s.done) { c.fillStyle = 'rgba(110,100,98,.5)'; c.beginPath(); c.arc(x + 6, 258 + (i % 2) * 8, 9, 0, 7); c.fill(); } });
       mmLabel(c, IR.s.done ? 'the Iron Reach (quiet)' : 'the Iron Reach', 650, 380, 20); c.setLineDash([8, 8]); c.strokeStyle = 'rgba(90,64,34,.6)'; c.lineWidth = 3; c.beginPath(); c.moveTo(642, 225); c.lineTo(650, 255); c.stroke(); c.setLineDash([]); }
+    if (JG.s && JG.s.seen) { [[470, 96], [492, 84], [514, 98], [536, 86], [502, 110], [526, 112]].forEach(([x, y], i) => { c.fillStyle = '#2E5A3A'; c.beginPath(); c.arc(x, y, 13, 0, 7); c.fill(); c.fillStyle = ['#5AF0D8', '#B86AF0', '#9AF05A'][i % 3]; c.beginPath(); c.arc(x + 4, y + 3, 2.6, 0, 7); c.fill(); });
+      mmLabel(c, 'the jungle', 503, 146, 20); c.setLineDash([8, 8]); c.strokeStyle = 'rgba(90,64,34,.6)'; c.lineWidth = 3; c.beginPath(); c.moveTo(625, 155); c.lineTo(552, 112); c.stroke(); c.setLineDash([]); }
     mmLabel(c, 'Your map', w / 2, 52, 32); }); }
   // ---------- the town ----------
   function mmBuild(sc){
@@ -18259,6 +18265,336 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (inWorld && zone === 'event') { zone = 'kgd'; KG.on = true; $('#worldBack').hidden = false; $('#worldBack').textContent = 'Back over the pass'; hotEl.hidden = false; camera.near = .08; camera.updateProjectionMatrix(); }
   }
 
+  // ======================= the glowing jungle =======================
+  // Sector 4 of the world beyond the range (bearing 234 degrees from the hub, north-west), about Bangalore's size: giant trees
+  // and plants that glow, faintly by day and brightly at night; frogs that light up when you come close; two streams in
+  // ravines crossed by living root bridges, grown over generations by the people of two hill villages, who guide the roots
+  // over the water on bamboo; floating islands with their own plants; and a glider, a big gentle flying creature that carries
+  // you over the canopy to its nest on the biggest island and back. No story, no fights. Coordinates in the jungle's own frame
+  // like the Iron Reach's: s out from the hub, t across (jgW, jgL). The ground's height is jgH (hills under the villages, the
+  // ravines), drawn by byGround and read back the way the mesh draws it (jgTY). What's solid is BYS (bySolid) plus the
+  // water (jgWet), except on the bridges. Saved as ru-jungle: { v, seen, fr, tie, nest, rode, paid }.
+  const JG_A = 234 * Math.PI / 180, JG_D = [Math.cos(JG_A), Math.sin(JG_A)], JG_N = [-JG_D[1], JG_D[0]];
+  const jgW = (s, t) => [MM_C[0] + JG_D[0] * s + JG_N[0] * t, MM_C[1] + JG_D[1] * s + JG_N[1] * t];
+  const jgL = (x, z) => { const dx = x - MM_C[0], dz = z - MM_C[1]; return [dx * JG_D[0] + dz * JG_D[1], dx * JG_N[0] + dz * JG_N[1]]; };
+  const jgEdge = s => s * .325 - 14;  // half-width at s, clear of the border stones
+  const JG_VIL = [{ id: 'low', s: 560, t: -40, h: 12, sg: 44 }, { id: 'high', s: 1010, t: 70, h: 16, sg: 52 }];
+  const JG_ST = [{ s: 380, a: 24, w: 46 }, { s: 770, a: 30, w: 58 }];
+  const jgStS = (k, t) => JG_ST[k].s + JG_ST[k].a * Math.sin(t / JG_ST[k].w);
+  // the trail from the town's opening to both villages, crossing each stream on a bridge: [s, t]
+  const JG_TR = [[34, 0], [220, 4], [jgStS(0, -8) - 23, -8], [jgStS(0, -8) + 23, -8], [520, -34], [560, -40], [650, -20], [jgStS(1, 15) - 23, 15], [jgStS(1, 15) + 23, 15], [900, 45], [1010, 70]];
+  // the root bridges: [stream, t, double-decker]; the young one, still on its bamboo, is JG_YB
+  const JG_BR = [[0, -70, 0], [0, -8, 0], [0, 45, 0], [1, -150, 0], [1, 15, 1], [1, 125, 0]], JG_YB = [0, 78];
+  const jgSeg = (s, t, a, b) => { const ds = b[0] - a[0], dt = b[1] - a[1], f = Math.max(0, Math.min(1, ((s - a[0]) * ds + (t - a[1]) * dt) / (ds * ds + dt * dt))); return Math.hypot(s - a[0] - ds * f, t - a[1] - dt * f); };
+  const jgTrailD = (s, t) => { let d = 1e9; for (let i = 1; i < JG_TR.length; i++) d = Math.min(d, jgSeg(s, t, JG_TR[i - 1], JG_TR[i])); return d; };
+  const jgIn = (s, t) => s > 40 && Math.abs(t) < s * .3249;
+  // how deep each stream's ravine is at a point (0 where there's none); the ravines thin out before the domain's edges
+  const jgRav = (s, t) => { let d = 0; for (let k = 0; k < 2; k++) { const u = (s - jgStS(k, t)) / 24; if (Math.abs(u) >= 1) continue; const f = Math.max(0, Math.min(1, (jgEdge(s) - Math.abs(t)) / 30)); d = Math.max(d, 6 * (1 - u * u) * f); } return d; };
+  const JG_BL = 21;  // half the length of a root bridge
+  function jgH(x, z){
+    const [s, t] = jgL(x, z); if (!jgIn(s, t)) return 0;
+    const fe = Math.max(0, Math.min(1, (s * .3249 - Math.abs(t)) / 24));
+    let h = 0; JG_VIL.forEach(V_ => { const r2 = (s - V_.s) ** 2 + (t - V_.t) ** 2; h += V_.h * Math.exp(-r2 / (2 * V_.sg * V_.sg)); });
+    return (h - jgRav(s, t)) * fe;
+  }
+  // the ground's height exactly as the ground mesh draws it (its triangles, with the same grid as byGround)
+  function jgTY(x, z){
+    const cs = JG.cs || 12.5, fx = (x + 1450) / cs, fz = (z + 2650) / cs, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, H = (a, b) => jgH(-1450 + a * cs, -2650 + b * cs);
+    if (u + v <= 1) { const h0 = H(i, j); return h0 + (H(i + 1, j) - h0) * u + (H(i, j + 1) - h0) * v; }
+    const h1 = H(i + 1, j + 1); return h1 + (H(i, j + 1) - h1) * (1 - u) + (H(i + 1, j) - h1) * (1 - v);
+  }
+  const JG_WATER = -5.2;
+  const jgWet = (s, t) => jgIn(s, t) && jgRav(s, t) > 5.05;
+  const JG_WHITE = new THREE.Color(1, 1, 1);
+  // which bridge deck you're on, if any, and its height there
+  function jgDeck(s, t){
+    for (const b of (JG.br || [])) { if (Math.abs(t - b.t) > .85) continue; const u = (s - b.sc) / JG_BL; if (Math.abs(u) > 1) continue; return b.ya + (b.yb - b.ya) * (u + 1) / 2 - .6 * (1 - u * u); }
+    return null;
+  }
+  var JG = { cs: 0, s: null, built: false, near: null, far: null, ch: [], br: [], vil: [], ppl: [], frogs: [], isl: [], on: null, ride: null, gl: null, glowM: [], told: {}, nestAt: null, k: -1 };
+  function jgLoad(){ let s = null; try { s = JSON.parse(localStorage.getItem('ru-jungle') || 'null'); } catch (e) {} s = Object.assign({ v: 1, seen: 0, fr: [], tie: 0, nest: 0, rode: 0, paid: 0 }, s && typeof s === 'object' ? s : {}); if (!Array.isArray(s.fr)) s.fr = []; return s; }
+  function jgSave(){ try { localStorage.setItem('ru-jungle', JSON.stringify(JG.s)); } catch (e) {} }
+  JG.s = jgLoad();
+  // the people of the two villages: what they say is about how they live
+  const JG_PEOPLE = [
+    { id: 'lorin', nm: 'Lorin', v: 0, a: .3, say: ['The bridge by the trail was started by my grandmother’s grandmother.', 'We lead the roots across on bamboo. The tree does the rest.', 'A wooden bridge gets weaker every year. These get stronger.'] },
+    { id: 'mibe', nm: 'Mibe', v: 0, a: 2.2, say: ['After dark the whole forest lights up. We don’t need lamps.', 'Walk up to the frogs and they light up. They don’t mind.'] },
+    { id: 'dara', nm: 'Dara', v: 0, a: 4.1, say: ['We never pick the glowing flowers. Picked, they go dark in a day.', 'The terraces are for beans and ginger. The forest feeds us the rest.'] },
+    { id: 'weng', nm: 'Weng', v: 1, a: .9, say: ['Two villages, one on each hill. The bridges join them.', 'Up here we can see the islands. Down there they only see the canopy.'] },
+    { id: 'tashan', nm: 'Tashan', v: 1, a: 3.0, say: ['The glider rests on the green below the houses. It’ll carry you if you sit still.', 'It nests on the biggest island. We leave the nest alone.'] },
+    { id: 'phira', nm: 'Phira', v: 1, a: 5.0, say: ['The islands have always floated. Nobody here asks why any more.', 'The stones in the middle are for the ones who planted the first bridges.'] }
+  ];
+  const JG_ILO = ['That one’s only a few years old. The roots are still on the bamboo.', 'Want to tie a root to the bamboo? Like this, loosely, so it can grow.'];
+  // the floating islands: [s, t, top height, radius]; the first is the glider's nest, the one you can stand on
+  const JG_ISL = [[1180, -90, 54, 15], [1080, 20, 64, 9], [1250, 60, 72, 7], [940, -55, 46, 8], [1300, -20, 82, 6]];
+  const JG_GLOW = [0x5AF0D8, 0xB86AF0, 0x9AF05A, 0xF0C85A, 0x5AA8F0];
+  const jgNight = () => { const h = cityHour(); return h >= 19 || h < 5 ? 1 : h >= 17.5 ? (h - 17.5) / 1.5 : h < 6.5 ? 1 - (h - 5) / 1.5 : 0; };
+  const jgGlowMat = () => { const m = new THREE.MeshBasicMaterial({ vertexColors: true }); JG.glowM.push(m); return m; };
+  function jgFrogPos(){
+    const P = [], rn = (i => () => (i = (i * 16807) % 2147483647) / 2147483647)(31);
+    for (let k = 0; k < 2; k++) for (let n = 0; n < 12; n++) { const t = -jgEdge(JG_ST[k].s) * .8 + n / 11 * jgEdge(JG_ST[k].s) * 1.6, sd = n % 2 ? 1 : -1; P.push([jgStS(k, t) + sd * (15 + rn() * 6), t + (rn() - .5) * 4]); }
+    JG_VIL.forEach(V_ => { for (let n = 0; n < 6; n++) { const a = n / 6 * 6.283 + .4; P.push([V_.s + Math.cos(a) * 52, V_.t + Math.sin(a) * 52]); } });
+    return P;
+  }
+  // a bridge's strands of root, as tubes along a curve through the given points (world coordinates)
+  const jgTube = (pts, r, col) => [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2]))), Math.max(8, pts.length * 3), r, 5), col, 0, 0, 0];
+  function jgBuild(sc){
+    if (JG.built) return; JG.built = true;
+    const near = JG.near = new THREE.Group(); near.userData.kgKeep = 1; sc.add(near);
+    const rnd = (i => () => (i = (i * 16807) % 2147483647) / 2147483647)(97), Vc = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), m4 = new THREE.Matrix4(), cc = new THREE.Color();
+    const solid = (s, t, r) => { const [x, z] = jgW(s, t); bySolid([x, z, r]); };
+    const rot = ph => -JG_A + Math.PI / 2 + ph;  // a yaw that faces along +s plus ph
+    // ---------- the trees, the glowing plants, the vines: instanced, in 250 m squares shown by distance ----------
+    const trunkG = (() => { const P = [C3(1, 1, 0x5A4636, 0, .5, 0, 8, .55)]; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .4; P.push(B3(.18, .38, 1.2, 0x5A4636, Math.cos(a) * .7, .17, Math.sin(a) * .7, -a + Math.PI / 2, 0, 0)); } return bake(P); })();
+    const canG = new THREE.IcosahedronGeometry(1, lowFx ? 0 : 1);
+    const plantG = bake([C3(.08, .7, 0xE8F8F0, 0, .35, 0, 4), [new THREE.SphereGeometry(.32, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2), 0xFFFFFF, 0, .66, 0]]);
+    const bellG = bake([C3(.12, 1, 0x3E6A4A, 0, .5, 0, 5), [new THREE.SphereGeometry(.5, 8, 6), 0xFFFFFF, 0, 1.15, 0]]);
+    const shelfG = bake([[new THREE.CylinderGeometry(1, 1, .14, 9, 1, false, 0, Math.PI), 0xFFFFFF, 0, 0, 0]]);
+    const vineG = bake([C3(.05, 1, 0x2E5A3A, 0, -.5, 0, 4), [new THREE.SphereGeometry(.16, 6, 4), 0xFFFFFF, 0, -1, 0]]);
+    const fruitG = bake([[new THREE.IcosahedronGeometry(1, 0), 0xFFFFFF, 0, 0, 0]]);
+    const trunkM = new THREE.MeshLambertMaterial({ vertexColors: true }), canM = new THREE.MeshLambertMaterial({ color: 0xFFFFFF });
+    const chunks = new Map(), CH = k => { if (!chunks.has(k)) chunks.set(k, { tr: [], pl: [], be: [], sh: [], vi: [], fr: [] }); return chunks.get(k); };
+    const ckey = (x, z) => Math.floor(x / 250) + ',' + Math.floor(z / 250);
+    const vilD = (s, t) => Math.min(...JG_VIL.map(V_ => Math.hypot(s - V_.s, t - V_.t)));
+    const brD = (s, t) => Math.min(...JG_BR.map(([k, bt]) => Math.hypot((s - jgStS(k, bt)) * .6, t - bt)), Math.hypot((s - jgStS(JG_YB[0], JG_YB[1])) * .6, t - JG_YB[1]));
+    const sp = lowFx ? 24 : 17;
+    const islBelow = (s, t, m = 3) => JG_ISL.some(([is, it, , r]) => Math.hypot(s - is, t - it) < r + m);
+    for (let s = 110; s < BY_R; s += sp) for (let t = -jgEdge(s); t <= jgEdge(s); t += sp) {
+      const ss = s + (rnd() - .5) * sp * .8, tt = t + (rnd() - .5) * sp * .8; if (!jgIn(ss, tt) || Math.abs(tt) > jgEdge(ss) - 3 || byHub(...jgW(ss, tt)) > BY_R - 30) continue;
+      if (jgTrailD(ss, tt) < 8 || jgRav(ss, tt) > .4 || vilD(ss, tt) < 64 || brD(ss, tt) < 18 || islBelow(ss, tt, 10)) continue;
+      const [x, z] = jgW(ss, tt), R = 1.2 + rnd() * 1.6, H = 22 + rnd() * 20, y = jgTY(x, z), C = CH(ckey(x, z));
+      C.tr.push([x, y - .3, z, R, H, rnd() * 6.28]); solid(ss, tt, R * .75);
+      const cr = 6 + R * 2.2 + rnd() * 2; C.tr.can = C.tr.can || []; C.tr.can.push([x, y + H - 1, z, cr, cr * .55, rnd()], [x + (rnd() - .5) * cr, y + H - 3 - rnd() * 3, z + (rnd() - .5) * cr, cr * .75, cr * .42, rnd()]);
+      if (rnd() < .7) { const a = rnd() * 6.28, h = 2 + rnd() * 4; C.sh.push([x + Math.cos(a) * R * .92, y + h, z + Math.sin(a) * R * .92, .5 + rnd() * .5, -a + Math.PI / 2, Math.floor(rnd() * 5)]); }
+      for (let n = 0; n < (lowFx ? 1 : 3); n++) if (rnd() < .8) { const a = rnd() * 6.28, d = cr * (.35 + rnd() * .4); C.vi.push([x + Math.cos(a) * d, y + H - 3, z + Math.sin(a) * d, 5 + rnd() * 12, Math.floor(rnd() * 5)]); }
+      // glowing fruit hanging under the canopy
+      for (let n = 0; n < (lowFx ? 3 : 6); n++) { const a = rnd() * 6.28, d = cr * (.2 + rnd() * .55); C.fr.push([x + Math.cos(a) * d, y + H - 1 - cr * .45 - rnd() * 1.5, z + Math.sin(a) * d, .35 + rnd() * .35, Math.floor(rnd() * 5)]); }
+      // the understory: glowing caps round the foot of the tree, and now and then a giant glowing bell
+      for (let n = 0; n < (lowFx ? 3 : 6); n++) { const a = rnd() * 6.28, d = R + 1.5 + rnd() * 6, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, [ps, pt] = jgL(px, pz); if (jgRav(ps, pt) > .3 || jgTrailD(ps, pt) < 3) continue; C.pl.push([px, jgTY(px, pz), pz, .7 + rnd() * 1.6, Math.floor(rnd() * 5)]); }
+      if (rnd() < .35) { const a = rnd() * 6.28, d = R + 4 + rnd() * 3, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, [ps, pt] = jgL(px, pz); if (jgRav(ps, pt) < .3 && jgTrailD(ps, pt) > 4 && !islBelow(ps, pt)) { C.be.push([px, jgTY(px, pz), pz, 2.2 + rnd() * 2.2, Math.floor(rnd() * 5)]); solid(ps, pt, .3); } }
+    }
+    // glowing caps along the trail's edges too, so it reads at night
+    for (let i = 1; i < JG_TR.length; i++) { const a = JG_TR[i - 1], b = JG_TR[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ns = (b[0] - a[0]) / L, nt = (b[1] - a[1]) / L;
+      for (let d = 0; d < L; d += lowFx ? 9 : 5) { const sd = (Math.floor(d / 5) % 2 ? 1 : -1) * (3.2 + rnd()), s = a[0] + ns * d - nt * sd, t = a[1] + nt * d + ns * sd; if (!jgIn(s, t) || jgRav(s, t) > .3 || vilD(s, t) < 34) continue; const [x, z] = jgW(s, t); CH(ckey(x, z)).pl.push([x, jgTY(x, z), z, .5 + rnd() * .5, Math.floor(rnd() * 5)]); } }
+    const plantM = jgGlowMat(), shelfM = jgGlowMat(), vineM = jgGlowMat(), bellM = jgGlowMat();
+    const inst = (geo, mat, L, fn, colFn) => { if (!L.length) return null; const m = new THREE.InstancedMesh(geo, mat, L.length); L.forEach((p, i) => { fn(p); m.setMatrixAt(i, m4); if (colFn) m.setColorAt(i, colFn(p, i)); }); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.frustumCulled = false; m.userData.noPick = true; return m; };
+    const glowC = k => cc.setHex(JG_GLOW[k]).convertSRGBToLinear();
+    chunks.forEach((C, key) => { const g = new THREE.Group(); g.visible = false; near.add(g); const [ci, cj] = key.split(',').map(Number); JG.ch.push({ x: ci * 250 + 125, z: cj * 250 + 125, g });
+      const add = o => o && g.add(o);
+      add(inst(trunkG, trunkM, C.tr, ([x, y, z, R, H, r]) => m4.compose(Vc.set(x, y, z), q.setFromEuler(e.set(0, r, 0)), new THREE.Vector3(R, H, R))));
+      add(inst(canG, canM, C.tr.can || [], ([x, y, z, r, h, r0]) => m4.compose(Vc.set(x, y, z), q.setFromEuler(e.set(0, r0 * 6, 0)), new THREE.Vector3(r, h, r)), (p) => cc.setHex([0x2E5A3A, 0x2A5244, 0x365E36, 0x24483C][Math.floor(p[5] * 4)]).convertSRGBToLinear()));
+      add(inst(plantG, plantM, C.pl, ([x, y, z, k]) => m4.compose(Vc.set(x, y, z), q.identity(), new THREE.Vector3(k, k, k)), p => glowC(p[4])));
+      add(inst(bellG, bellM, C.be, ([x, y, z, k]) => m4.compose(Vc.set(x, y, z), q.identity(), new THREE.Vector3(k * .7, k, k * .7)), p => glowC(p[4])));
+      add(inst(shelfG, shelfM, C.sh, ([x, y, z, k, ry]) => m4.compose(Vc.set(x, y, z), q.setFromEuler(e.set(0, ry, 0)), new THREE.Vector3(k, 1, k)), p => glowC(p[5])));
+      add(inst(fruitG, vineM, C.fr, ([x, y, z, k]) => m4.compose(Vc.set(x, y, z), q.identity(), new THREE.Vector3(k, k, k)), p => glowC(p[4])));
+      add(inst(vineG, vineM, C.vi, ([x, y, z, L]) => m4.compose(Vc.set(x, y, z), q.identity(), new THREE.Vector3(1, L, 1)), p => glowC(p[4])));
+    });
+    // ---------- the streams: water down in the ravines ----------
+    const waterM = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x2E5A66).convertSRGBToLinear(), roughness: .2, metalness: .1 });
+    JG_ST.forEach((S, k) => { const T = jgEdge(S.s + S.a) + 10, vp = [], idx = []; let n = 0;
+      for (let t = -T; t <= T; t += 4) { const sc_ = jgStS(k, t), [ax, az] = jgW(sc_ - 13, t), [bx, bz] = jgW(sc_ + 13, t); vp.push(ax, JG_WATER, az, bx, JG_WATER, bz); if (n) idx.push(n * 2 - 2, n * 2 - 1, n * 2, n * 2 - 1, n * 2 + 1, n * 2); n++; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3)); g.setIndex(idx); g.computeVertexNormals(); const w = new THREE.Mesh(g, waterM); w.material.side = THREE.DoubleSide; w.userData.kgKeep = 1; near.add(w); });
+    // ---------- the trail: a ribbon of trodden earth laid on the ground (not over the bridges) ----------
+    { const vp = [], idx = []; let n = 0;
+      for (let i = 1; i < JG_TR.length; i++) { const A_ = JG_TR[i - 1], B_ = JG_TR[i]; if (i === 3 || i === 8) continue; const L = Math.hypot(B_[0] - A_[0], B_[1] - A_[1]), ns = (B_[0] - A_[0]) / L, nt = (B_[1] - A_[1]) / L; let first = true;
+        for (let d = 0; d <= L + .01; d += 2.5) { const s = A_[0] + ns * Math.min(d, L), t = A_[1] + nt * Math.min(d, L); [-1.3, 0, 1.3].forEach(w => { const [x, z] = jgW(s - nt * w, t + ns * w); vp.push(x, jgTY(x, z) + .07, z); });
+          if (!first) { const b = n - 3; idx.push(b, b + 3, b + 1, b + 1, b + 3, b + 4, b + 1, b + 4, b + 2, b + 2, b + 4, b + 5); } first = false; n += 3; } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3)); g.setIndex(idx); g.computeVertexNormals();
+      const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(0x6A5A40).convertSRGBToLinear() }); zMat(m); const tr = new THREE.Mesh(g, m); tr.userData.noDecal = 1; near.add(tr); }
+    // ---------- the root bridges ----------
+    const P = [], G = [], root = 0x5A4630, rootL = 0x6E5638;
+    JG_BR.forEach(([k, tb, dbl], bi) => { const sc_ = jgStS(k, tb), [ax, az] = jgW(sc_ - JG_BL, tb), [bx, bz] = jgW(sc_ + JG_BL, tb), ya = jgTY(ax, az), yb = jgTY(bx, bz);
+      JG.br.push({ k, t: tb, sc: sc_, ya, yb, x: (ax + bx) / 2, z: (az + bz) / 2 });
+      const at = (u, dt, dy) => { const s = sc_ + u * JG_BL, [x, z] = jgW(s, tb + dt); return [x, ya + (yb - ya) * (u + 1) / 2 - .6 * (1 - u * u) + dy, z]; };
+      const strand = (dt, dy, r, col) => { const pts = []; for (let u = -1.25; u <= 1.251; u += .25) pts.push(at(Math.max(-1.25, Math.min(1.25, u)), dt, dy + (Math.abs(u) > 1 ? -(Math.abs(u) - 1) * 1.6 : 0))); P.push(jgTube(pts, r, col)); };
+      const deck = (dy) => {
+        [-.75, -.45, -.15, .15, .45, .75].forEach((dt, i) => strand(dt, dy - .08, .07 + (i % 2) * .03, i % 2 ? root : rootL));
+        for (let u = -.97; u <= .97; u += .06) { const p = at(u, 0, dy), ry = rot(0); P.push(B3(1.4, .09, .42, 0x8A8474, p[0], p[1] + .02, p[2], ry)); }
+        [-.9, .9].forEach(dt => { strand(dt, dy + 1.05, .06, root); strand(dt, dy + .55, .04, rootL); for (let u = -.92; u <= .92; u += .14) { const p0 = at(u, dt, dy), p1 = at(u, dt, dy + 1.05); P.push(jgTube([p0, [(p0[0] + p1[0]) / 2 + .03, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2], p1], .035, root)); } });
+        for (let u = -.85; u <= .85; u += .17) { const p = at(u, (u * 7 % 2 > 1 ? .9 : -.9), dy + 1.08); G.push(S3(.08, JG_GLOW[bi % 5], p[0], p[1], p[2], 5)); } };
+      deck(0); if (dbl) deck(3.4);
+      // the two banyan-like trees on each bank whose roots made it, their aerial roots hanging round them
+      [[-1, -2.8], [-1, 2.8], [1, -2.8], [1, 2.8]].forEach(([sd, dt]) => { const s = sc_ + sd * (JG_BL + 4), t = tb + dt, [x, z] = jgW(s, t), y = jgTY(x, z);
+        P.push(C3(1.5, 30, 0x5A4636, x, y + 14.7, z, 9, .9)); solid(s, t, 1.6);
+        for (let n = 0; n < 6; n++) { const a = n / 6 * 6.28, rx = x + Math.cos(a) * 2.2, rz = z + Math.sin(a) * 2.2; P.push(jgTube([[x + Math.cos(a) * .9, y + 9 + n, z + Math.sin(a) * .9], [rx, y + 4, rz], [rx * 1.0004, y - .2, rz]], .1, rootL)); }
+        P.push([new THREE.IcosahedronGeometry(8, 1), 0x2E5A3A, x, y + 32, z]); });
+    });
+    // the young bridge: bamboo poles across, the first roots tied along them
+    { const [k, tb] = JG_YB, sc_ = jgStS(k, tb), [ax, az] = jgW(sc_ - JG_BL, tb), [bx, bz] = jgW(sc_ + JG_BL, tb), ya = jgTY(ax, az), yb = jgTY(bx, bz);
+      const at = (u, dt, dy) => { const s = sc_ + u * JG_BL, [x, z] = jgW(s, tb + dt); return [x, ya + (yb - ya) * (u + 1) / 2 + dy, z]; };
+      [-.8, .8].forEach(dt => { P.push(jgTube([at(-1.15, dt, -.2), at(0, dt, .1), at(1.15, dt, -.2)], .07, 0xB8A060)); P.push(jgTube([at(-1.1, dt, .9), at(0, dt, 1.1), at(1.1, dt, .9)], .05, 0xB8A060)); });
+      for (let u = -1; u <= 1; u += .25) [-.8, .8].forEach(dt => P.push(jgTube([at(u, dt, -.25), at(u, dt, .95)], .04, 0xA89050)));
+      [[-1, -2.8], [-1, 2.8], [1, -2.8], [1, 2.8]].forEach(([sd, dt]) => { const s = sc_ + sd * (JG_BL + 4), t = tb + dt, [x, z] = jgW(s, t), y = jgTY(x, z); P.push(C3(1.3, 24, 0x5A4636, x, y + 11.7, z, 9, .8)); solid(s, t, 1.4); });
+      JG.yb = { at, g: new THREE.Group() }; near.add(JG.yb.g); jgTies();
+      const [ix, iz] = jgW(sc_ - JG_BL - 3, tb - 5); JG.ilo = { x: ix, z: iz, n: 0 }; try { const a = avatar(crowdLook(141)); a.g.position.set(ix, jgTY(ix, iz), iz); a.g.rotation.y = rot(0) + Math.PI; near.add(a.g); } catch (e) {} bySolid([ix, iz, .45]); }
+    // ---------- the two hill villages ----------
+    JG_VIL.forEach((V_, vi) => { const g = new THREE.Group(); g.userData.kgKeep = 1; near.add(g); const [cx, cz] = jgW(V_.s, V_.t), cy = jgTY(cx, cz); JG.vil.push({ x: cx, z: cz, g });
+      const Q = [], Gq = [];
+      // the stilt houses round the green, each facing the middle, with a ladder down to the ground
+      const ways = []; JG_TR.forEach((p, i) => { if (p[0] === V_.s && p[1] === V_.t) [JG_TR[i - 1], JG_TR[i + 1]].forEach(q_ => q_ && ways.push(Math.atan2(q_[1] - V_.t, q_[0] - V_.s))); }); if (vi) ways.push(.78);
+      const clearA = a => ways.some(w => Math.abs(Math.atan2(Math.sin(a - w), Math.cos(a - w))) < .36);
+      for (let n = 0; n < 8; n++) { const a = n / 8 * 6.283 + vi * .3, r = 22 + (n % 2) * 3; if (clearA(a)) continue; const s = V_.s + Math.cos(a) * r, t = V_.t + Math.sin(a) * r, [x, z] = jgW(s, t), ry = Math.atan2(cx - x, cz - z), gy = jgTY(x, z), fy = gy + 1.6;
+        const cs_ = Math.cos(ry), sn = Math.sin(ry), L = (lx, lz) => [x + lx * cs_ + lz * sn, z - lx * sn + lz * cs_];
+        [[-2.2, -1.7], [2.2, -1.7], [-2.2, 1.7], [2.2, 1.7]].forEach(([lx, lz]) => { const [px, pz] = L(lx, lz), py = jgTY(px, pz); Q.push(B3(.22, fy - py + .3, .22, 0x7A6040, px, (fy + py - .3) / 2, pz, ry)); });
+        Q.push(B3(5, .2, 4, 0x8A6A44, x, fy, z, ry), B3(4.6, 2.4, 3.6, 0xC2A070, x, fy + 1.3, z, ry));
+        for (let k = 0; k < 3; k++) Q.push(B3(4.72, .12, 3.72, 0x9A7A4E, x, fy + .55 + k * .7, z, ry));
+        { const [dx, dz] = L(0, 1.86); Q.push(B3(1, 1.8, .1, 0x4A3A28, dx, fy + 1.1, dz, ry)); }
+        Q.push([new THREE.ConeGeometry(4.1, 3.4, 4), 0xA88A50, x, fy + 4.15, z, 0, ry + Math.PI / 4, 0]);
+        { const [l0x, l0z] = L(-.4, 2.1), [l1x, l1z] = L(-.4, 3.4); Q.push(B3(.1, 2.2, .1, 0x7A6040, l0x * .5 + l1x * .5, gy + .9, l0z * .5 + l1z * .5, ry, -.5)); const [l2x, l2z] = L(.4, 2.1), [l3x, l3z] = L(.4, 3.4); Q.push(B3(.1, 2.2, .1, 0x7A6040, l2x * .5 + l3x * .5, gy + .9, l2z * .5 + l3z * .5, ry, -.5)); }
+        [[-1.9, 2.2], [1.9, 2.2]].forEach(([lx, lz], k) => { const [px, pz] = L(lx, lz); Q.push(C3(.28, .4, 0x7A5A3A, px, fy + .3, pz, 7, .34)); Gq.push([new THREE.IcosahedronGeometry(.42, 0), JG_GLOW[(n + k) % 5], px, fy + .75, pz], S3(.2, JG_GLOW[(n + k + 2) % 5], px + .15, fy + 1.05, pz, 5)); });
+        bySolid([x, z, 3.2]); }
+      for (let n = 0; n < 14; n++) { const a = n / 14 * 6.283 + .2, [s, t] = jgPol(V_, a, 9.5), [x, z] = jgW(s, t), gy = jgTY(x, z); Gq.push(C3(.06, .6, 0x3E6A4A, x, gy + .3, z, 4), S3(.26, JG_GLOW[n % 5], x, gy + .7, z, 6)); }
+      // standing stones and the flat table stone in the middle, for the ones who planted the first bridges
+      for (let n = 0; n < 7; n++) { const a = n / 7 * 6.283, s = V_.s + Math.cos(a) * 6.5, t = V_.t + Math.sin(a) * 6.5, [x, z] = jgW(s, t), gy = jgTY(x, z), h = 2.4 + (n % 3) * .6; Q.push(B3(1.1, h, .45, 0x8A8A80, x, gy + h / 2 - .2, z, Math.atan2(cx - x, cz - z))); bySolid([x, z, .7]); }
+      Q.push(B3(2.4, .3, 1.6, 0x8A8A80, cx, cy + .75, cz), B3(.4, .7, .4, 0x7A7A70, cx - .8, cy + .3, cz), B3(.4, .7, .4, 0x7A7A70, cx + .8, cy + .3, cz)); bySolid([cx, cz, 1.5]);
+      // terraced gardens on the slope below the houses, with gaps to walk down between them
+      for (let r = 36; r <= 48; r += 6) for (let a = 0; a < 6.283; a += 2.2 / r) { if (Math.floor(a * r / 9) % 4 === 3) continue; const s = V_.s + Math.cos(a) * r, t = V_.t + Math.sin(a) * r; if (!jgIn(s, t) || Math.abs(t) > jgEdge(s) - 2 || jgTrailD(s, t) < 3) continue; const [x, z] = jgW(s, t), gy = jgTY(x, z);
+        Q.push(B3(2.3, .5, .9, 0x5A4A36, x, gy + .1, z, -a + JG_A), B3(2.2, .4, .7, [0x5A8A3A, 0x6A9A44, 0x4E7E34][Math.floor(r / 6) % 3], x, gy + .5, z, -a + JG_A)); bySolid([x, z, 1.15]); }
+      // bamboo, in clumps, for the bridges' guides
+      for (let c = 0; c < 4; c++) { const a = c * 1.6 + vi, s = V_.s + Math.cos(a) * 57, t = V_.t + Math.sin(a) * 57; if (!jgIn(s, t) || Math.abs(t) > jgEdge(s) - 4 || jgTrailD(s, t) < 5) continue; const [x, z] = jgW(s, t), gy = jgTY(x, z);
+        for (let n = 0; n < 10; n++) { const bx = x + Math.cos(n * 2.4) * (n * .22), bz = z + Math.sin(n * 2.4) * (n * .22), h = 8 + (n % 4) * 1.6; Q.push(C3(.09, h, 0x8AA850, bx, gy + h / 2 - .2, bz, 5)); } bySolid([x, z, 2.2]); }
+      decor(Q, g); g.add(new THREE.Mesh(bake(Gq), jgGlowMat()));
+      // the people
+      JG_PEOPLE.filter(p => p.v === vi).forEach((p, i) => { const s = V_.s + Math.cos(p.a) * 12, t = V_.t + Math.sin(p.a) * 12, [x, z] = jgW(s, t); try { const av = avatar(crowdLook(120 + vi * 7 + i * 3)); av.g.position.set(x, jgTY(x, z), z); av.g.rotation.y = Math.atan2(cx - x, cz - z); g.add(av.g); } catch (e) {} bySolid([x, z, .45]); JG.ppl.push({ p, x, z, n: 0 }); });
+    });
+    // ---------- the frogs, which light up when you come close ----------
+    const frogG = bake([[new THREE.SphereGeometry(.22, 10, 7), 0x2A4A3A, 0, .16, 0], S3(.07, 0x1A2A22, -.1, .32, .12, 6), S3(.07, 0x1A2A22, .1, .32, .12, 6), B3(.1, .06, .2, 0x2A4A3A, -.2, .04, .05), B3(.1, .06, .2, 0x2A4A3A, .2, .04, .05)]);
+    const spotG = bake([S3(.07, 0xFFFFFF, 0, .33, -.06, 5), S3(.06, 0xFFFFFF, -.12, .26, -.02, 5), S3(.06, 0xFFFFFF, .12, .26, -.02, 5), S3(.05, 0xFFFFFF, 0, .24, .14, 5)]);
+    const frogM = new THREE.MeshLambertMaterial({ vertexColors: true });
+    jgFrogPos().forEach(([s, t], i) => { if (!jgIn(s, t) || jgWet(s, t) || Math.abs(t) > jgEdge(s) - 2) return; let [x, z] = jgW(s, t); if (byBlocked(x, z)) { x += 2.5; z += 2.5; }
+      const g = new THREE.Group(); g.position.set(x, jgTY(x, z), z); g.rotation.y = i * 2.3; const b = new THREE.Mesh(frogG, frogM); g.add(b); const sm = new THREE.MeshBasicMaterial({ color: 0xFFFFFF }); const sp_ = new THREE.Mesh(spotG, sm); g.add(sp_); g.scale.setScalar(1.6); near.add(g);
+      g.traverse(o => o.userData.noPick = true); JG.frogs.push({ i, g, sm, base: new THREE.Color(JG_GLOW[i % 5]).convertSRGBToLinear(), fl: 0, x, z, y: g.position.y }); });
+    // ---------- the floating islands, each with its own plants: violet grass, crystal blooms, hanging roots ----------
+    JG_ISL.forEach(([s, t, top, r], ii) => { const [x, z] = jgW(s, t), g = new THREE.Group(); g.position.set(x, top, z); g.userData.kgKeep = 1; sc.add(g);
+      const Q = [], Gl = [];
+      Q.push(C3(r, 1.6, 0x6A4A8A, 0, -.8, 0, 16, r * .96), [new THREE.ConeGeometry(r * .94, r * 1.7, 10), 0x4A4248, 0, -1.6 - r * .85, 0, Math.PI, 0, 0]);
+      for (let n = 0; n < 9; n++) { const a = n / 9 * 6.283, d = r * (.5 + (n % 3) * .14); Q.push([new THREE.ConeGeometry(r * .22, r * .7, 6), 0x3A3438, Math.cos(a) * d, -1.7 - r * .35 - (n % 3) * .6, Math.sin(a) * d, Math.PI, 0, 0]); Gl.push([new THREE.OctahedronGeometry(.35, 0), JG_GLOW[(n + ii) % 5], Math.cos(a) * d, -1.8 - r * .55 - (n % 3) * .6, Math.sin(a) * d]); }
+      for (let n = 0; n < 12; n++) { const a = n / 12 * 6.283 + .2, d = r * .92, L = 4 + (n % 4) * 3; Q.push(C3(.06, L, 0x3A5A3A, Math.cos(a) * d, -1.4 - L / 2, Math.sin(a) * d, 4)); Gl.push(S3(.14, JG_GLOW[n % 5], Math.cos(a) * d, -1.4 - L, Math.sin(a) * d, 5)); }
+      // crystal blooms and little trees with glowing fruit on top
+      const N = Math.round(r * 1.2); for (let n = 0; n < N; n++) { const a = n * 2.4 + ii, d = Math.sqrt((n + .5) / N) * (r - 2); if (ii === 0 && d < 5.5) continue; const px = Math.cos(a) * d, pz = Math.sin(a) * d;
+        if (n % 4 === 0) { Q.push(C3(.18, 3, 0x4A3A5A, px, 1.5, pz, 5), [new THREE.IcosahedronGeometry(1.4, 0), 0x7A4A9A, px, 3.6, pz]); Gl.push(S3(.2, JG_GLOW[n % 5], px + .9, 3.1, pz, 5), S3(.2, JG_GLOW[(n + 2) % 5], px - .7, 3.3, pz + .6, 5)); if (ii === 0) JG.isl.sol = (JG.isl.sol || []).concat([[px, pz, .5]]); }
+        else Gl.push([new THREE.OctahedronGeometry(.3 + (n % 3) * .12, 0), JG_GLOW[n % 5], px, .35, pz, 0, n, 0]); }
+      if (ii === 0) { // the nest: a ring of woven roots with three glowing eggs, and a thin waterfall off the edge
+        for (let n = 0; n < 16; n++) { const a = n / 16 * 6.283; Q.push(jgTube([[Math.cos(a) * 2.4, .1, Math.sin(a) * 2.4], [Math.cos(a + .5) * 2.7, .7, Math.sin(a + .5) * 2.7], [Math.cos(a + 1) * 2.4, .2, Math.sin(a + 1) * 2.4]], .12, 0x6E5638)); }
+        [[0, 0], [.7, .4], [-.5, .6]].forEach(([ex, ez], k) => Gl.push([new THREE.SphereGeometry(.5, 10, 8), JG_GLOW[k * 2 % 5], ex, .5, ez]));
+        JG.isl.sol = (JG.isl.sol || []).concat([[0, 0, 3.2]]);
+        const fall = new THREE.Mesh(new THREE.BoxGeometry(1.4, 60, .3), new THREE.MeshBasicMaterial({ color: 0xBFEFFF, transparent: true, opacity: .32, depthWrite: false })); fall.position.set(r - .5, -30, 0); g.add(fall);
+        JG.nestAt = [x, z, top, r]; }
+      decor(Q, g); const gm = jgGlowMat(), gmesh = new THREE.Mesh(bake(Gl), gm); g.add(gmesh);
+      g.traverse(o => o.userData.noPick = true); JG.isl.push({ g, x, z, top, r, base: top, ph: ii * 1.7 }); });
+    // ---------- the glider ----------
+    JG.gl = jgGlider(); near.add(JG.gl.g); jgPerch();
+    // ---------- far off (the summit's view): canopy blobs and the islands ----------
+    const far = JG.far = new THREE.Group(); far.visible = false; sc.add(far);
+    { const L = []; for (let s = 160; s < BY_R - 40; s += 70) for (let t = -jgEdge(s) + 20; t < jgEdge(s) - 20; t += 70) L.push(jgW(s, t)); const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2E5A3A).convertSRGBToLinear() }), L.length);
+      L.forEach(([x, z], i) => { m4.compose(Vc.set(x, 26, z), q.identity(), new THREE.Vector3(44, 26, 44)); m.setMatrixAt(i, m4); }); m.frustumCulled = false; far.add(m); }
+    decor(P, near); const gm = jgGlowMat(); near.add(new THREE.Mesh(bake(G), gm));
+    [near, far].forEach(o => o.traverse(q_ => { q_.userData.noPick = true; q_.userData.kgKeep = 1; }));
+    jgGlow(true);
+  }
+  function jgTies(){
+    const Y = JG.yb; if (!Y) return; while (Y.g.children.length) { const c = Y.g.children.pop(); c.geometry && c.geometry.dispose(); }
+    const P = [], n = JG.s.tie; for (let i = 0; i < 2 + n; i++) { const dt = i % 2 ? .8 : -.8, sd = i < 2 ? -1 : (i % 2 ? 1 : -1), reach = i < 2 ? .35 : .55 + i * .1, pts = []; for (let u = 0; u <= reach + .001; u += reach / 6) pts.push(Y.at(sd * (1.2 - u * 1.2), dt + Math.sin(u * 9) * .08, -.12 + Math.sin(u * 5 + i) * .06)); P.push(jgTube(pts, .05, 0x5A4630)); }
+    decor(P, Y.g);
+  }
+  function jgGlider(){
+    const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+    const P = [[new THREE.SphereGeometry(1, 14, 10), 0x1E3A6A, 0, 0, 0], [new THREE.ConeGeometry(.35, 6, 7), 0x1E3A6A, 0, -.05, -3.9, -Math.PI / 2, 0, 0], S3(.12, 0x0A1020, -.5, .25, .92, 6), S3(.12, 0x0A1020, .5, .25, .92, 6)];
+    const bm = new THREE.Mesh(bake(P), propM()); bm.scale.set(1.5, .55, 2.2); body.add(bm);
+    // the saddle, unscaled, on its back
+    const sad = new THREE.Mesh(bake([B3(1.1, .25, 1.3, 0x7A5634, 0, .5, .2), B3(1.2, .45, .14, 0x6A4A2E, 0, .72, -.42)]), propM()); body.add(sad);
+    const gm = jgGlowMat(), wing = sd => { const pv = new THREE.Group(); pv.position.set(sd * 1.1, .05, 0); body.add(pv);
+      const sh = new THREE.Shape(); sh.moveTo(0, 1.6); sh.quadraticCurveTo(4 * sd, 1.2, 7.2 * sd, -.6); sh.quadraticCurveTo(4 * sd, -1.2, 0, -1.8); sh.lineTo(0, 1.6);
+      const wg = new THREE.ShapeGeometry(sh, 10); wg.rotateX(-Math.PI / 2);
+      const w = new THREE.Mesh(wg, new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2A5A8A).convertSRGBToLinear(), side: THREE.DoubleSide })); w.position.y = .01; pv.add(w);
+      const D = []; for (let n = 0; n < 9; n++) { const u = .8 + n * .7, v = Math.sin(n * 1.7) * .5 - .1; D.push(S3(.13 + (n % 3) * .04, JG_GLOW[n % 5], sd * u, .06, v, 5)); } pv.add(new THREE.Mesh(bake(D), gm)); return pv; };
+    const L_ = wing(-1), R_ = wing(1); const D2 = []; for (let n = 0; n < 7; n++) D2.push(S3(.1, JG_GLOW[(n + 1) % 5], 0, .5 - n * .02, 1.3 - n * .55, 5)); body.add(new THREE.Mesh(bake(D2), gm));
+    g.traverse(o => o.userData.noPick = true); return { g, body, L: L_, R: R_, t: 0 };
+  }
+  // where it waits: on the green between the high village's houses and its terraces, or by its nest while you're up there
+  const jgPol = (V_, a, r) => [V_.s + Math.cos(a) * r, V_.t + Math.sin(a) * r];
+  const jgPerchG = () => { const [x, z] = jgW(...jgPol(JG_VIL[1], .78, 31)); return [x, jgTY(x, z), z]; };
+  const jgPerchI = () => { const [x, z] = jgW(1190, -90); return [x, JG.nestAt[2], z]; };
+  // where you step off: beside it
+  const jgOffAt = up => up ? jgW(1186, -90) : jgW(...jgPol(JG_VIL[1], .9, 34));
+  function jgPerch(){ if (!JG.gl) return; const isl = JG.on === 'isl' && JG.nestAt, p = isl ? jgPerchI() : jgPerchG(), G_ = JG.gl.g; G_.position.set(p[0], p[1] + .75, p[2]); G_.rotation.set(0, isl ? -JG_A - Math.PI / 2 : -JG_A + Math.PI / 2 + .4, 0); JG.gl.body.rotation.set(0, 0, 0); JG.gl.L.rotation.z = JG.gl.R.rotation.z = 0; }
+  // the flight: up from the green, over the canopy, round past the islands and in to the nest (or the same way back)
+  function jgPath(up){
+    const M = (s, t, y) => { const [x, z] = jgW(s, t); return new THREE.Vector3(x, y, z); }, g0 = jgPerchG(), n = jgPerchI();
+    const pts = [new THREE.Vector3(g0[0], g0[1] + 2.5, g0[2]), M(1050, 60, 34), M(1000, 0, 72), M(905, -30, 76), M(990, -150, 80), M(1150, -165, 82), M(1270, -110, 84), M(1222, -92, 66), new THREE.Vector3(n[0], n[1] + 2.5, n[2])];
+    return new THREE.CatmullRomCurve3(up ? pts : pts.reverse());
+  }
+  function jgArrive(up){
+    JG.on = up ? 'isl' : null; jgPerch(); const [x, z] = jgOffAt(up); pos.set(x, kgGY(x, z) + 1.6, z); vy = 0; grounded = true; kgFree();
+    JG.s.rode = (JG.s.rode || 0) + 1; jgSave();
+    if (up) say(JG.s.nest ? 'The nest island again.' : 'The biggest island. The glider settles by its nest.', 3600); else say('Back on the green below the high village.', 3000);
+  }
+  function jgRide(){
+    if (JG.ride || !JG.nestAt) return; const up = JG.on !== 'isl';
+    if (reduce) { fade(() => jgArrive(up), '#0B0D14'); return; }
+    const cv = jgPath(up); JG.ride = { cv, up, t: 0, T: cv.getLength() / 15 }; say(up ? 'You climb into the saddle. The glider lifts off.' : 'The glider takes you back down.', 2600);
+  }
+  const jgV = new THREE.Vector3(), jgV2 = new THREE.Vector3(), jgV3 = new THREE.Vector3();
+  function jgRideStep(dt){
+    const R = JG.ride; if (!R) return; R.t += dt; const f = Math.min(1, R.t / R.T), u = f * f * (3 - 2 * f), G_ = JG.gl;
+    R.cv.getPointAt(u, jgV); R.cv.getTangentAt(Math.min(.999, u + .002), jgV2); G_.g.position.copy(jgV); G_.g.rotation.set(0, Math.atan2(jgV2.x, jgV2.z), 0);
+    R.cv.getTangentAt(Math.min(1, u + .02), jgV3); const bank = Math.max(-.5, Math.min(.5, (jgV2.z * jgV3.x - jgV2.x * jgV3.z) * 14));
+    G_.body.rotation.z += (bank - G_.body.rotation.z) * Math.min(1, dt * 2); G_.body.rotation.x = -Math.asin(Math.max(-.5, Math.min(.5, jgV2.y))) * .8;
+    const fl = Math.sin(R.t * 2.2) * (jgV2.y > .05 ? .28 : .1); G_.L.rotation.z = -fl; G_.R.rotation.z = fl;
+    pos.set(jgV.x, jgV.y + 1.75, jgV.z); vy = 0; grounded = true;
+    if (f >= 1) { JG.ride = null; jgArrive(R.up); }
+  }
+  // standing on the island: only its top is walkable (minus the nest and the crystal trees)
+  function jgIslOk(x, z){ const [ix, iz, , r] = JG.nestAt; const lx = x - ix, lz = z - iz; if (lx * lx + lz * lz > (r - 1.6) ** 2) return false; return !(JG.isl.sol || []).some(([sx, sz, sr]) => (lx - sx) ** 2 + (lz - sz) ** 2 < (sr + .4) ** 2); }
+  // the height of the ground under you in the world beyond the range
+  function kgGY(x, z){
+    if (JG.on === 'isl' && JG.nestAt) return JG.nestAt[2];
+    if (!JG.built) return 0; const [s, t] = jgL(x, z); if (!jgIn(s, t)) return 0;
+    const d = jgDeck(s, t); return d != null ? d : jgTY(x, z);
+  }
+  // kgValid's part: the water, except on a bridge; on the island, only the island
+  function jgBlocked(x, z){
+    if (JG.on === 'isl') return !JG.nestAt || !jgIslOk(x, z);
+    if (!JG.built) return false; const [s, t] = jgL(x, z); if (!jgIn(s, t)) return false;
+    return jgWet(s, t) && jgDeck(s, t) == null;
+  }
+  // day or night, the glow: dim and pale by day, bright after dark
+  function jgGlow(force){ const k = jgNight(), lv = Math.round((.42 + .58 * k) * 40) / 40; if (!force && lv === JG.k) return; JG.k = lv; JG.glowM.forEach(m => m.color.setScalar(lv)); }
+  function jgSpots(){
+    const S = [], d = (x, z) => Math.hypot(pos.x - x, pos.z - z); if (JG.ride) return S;
+    if (JG.gl && d(JG.gl.g.position.x, JG.gl.g.position.z) < 5) S.push([JG.on === 'isl' ? 'Ride the glider back down' : 'Ride the glider', jgRide]);
+    if (JG.on === 'isl' && JG.nestAt && d(JG.nestAt[0], JG.nestAt[1]) < 5.2) S.push(['Look at the nest', () => { const first = !JG.s.nest; JG.s.nest = 1; jgSave(); say(first ? 'Woven roots, three eggs glowing softly inside. The glider watches you, and lets you look.' : 'The three eggs are still glowing.', 4600);
+      if (first) try { PHX.notes = PHX.notes || []; PHX.notes.push({ t: 'The glowing jungle: the glider’s nest is on the biggest floating island. Woven roots, three glowing eggs. The villagers never go up there.', ts: Date.now() }); PHX.notes = PHX.notes.slice(-30); phxSave(); } catch (e) {} }]);
+    if (JG.ilo && d(JG.ilo.x, JG.ilo.z) < 3) { if (JG.s.tie < 3) S.push([JG.ilo.n ? 'Tie a root to the bamboo' : 'Talk to Ilo', () => { if (!JG.ilo.n) { JG.ilo.n = 1; say('Ilo: ' + JG_ILO[0] + ' ' + JG_ILO[1], 5200); return; } JG.s.tie++; jgSave(); jgTies(); tone(520, .08, 'triangle', .03);
+      say(JG.s.tie < 3 ? `Ilo: Good. Loose, like that. ${3 - JG.s.tie} more.` : 'Ilo: That’s yours in there now. It’ll be ready for somebody’s grandchildren.', 4200); }]);
+      else S.push(['Talk to Ilo', () => say('Ilo: ' + ['Your roots are still holding.', 'Come back in forty years. You could walk across.'][JG.ilo.n++ % 2], 4000)]); }
+    let best = null; JG.ppl.forEach(q => { const dd = d(q.x, q.z); if (dd < 2.6 && (!best || dd < best[1])) best = [q, dd]; });
+    if (best) { const q = best[0]; S.push(['Talk to ' + q.p.nm, () => { const L = q.p.say; say(q.p.nm + ': ' + L[q.n++ % L.length], 4400); }]); }
+    return S;
+  }
+  // each frame while you're in the world beyond the range
+  function jgStep(dt, now){
+    if (!JG.built) return; const t = now / 1000, [s, tt] = jgL(pos.x, pos.z), inR = JG.on === 'isl' || jgIn(s, tt) && byHub(pos.x, pos.z) > 45;
+    jgGlow(); jgRideStep(dt);
+    const far = lowFx ? 380 : 480; JG.ch.forEach(C => { const v = Math.hypot(pos.x - C.x, pos.z - C.z) < far; if (C.g.visible !== v) C.g.visible = v; });
+    JG.vil.forEach(V_ => { const v = Math.hypot(pos.x - V_.x, pos.z - V_.z) < 380; if (V_.g.visible !== v) V_.g.visible = v; });
+    // deeper in, the air closes in and turns green
+    const deep = inR && !JG.ride ? Math.max(0, Math.min(1, (s - 90) / 160)) * Math.max(0, Math.min(1, (s * .3249 - Math.abs(tt)) / 40)) : 0, F = KG.sc.fog, k = jgNight();
+    if (deep > 0 || JG.fogOn) { JG.fogOn = deep > 0; const c0 = JG.fc || (JG.fc = new THREE.Color()); c0.setHex(KG.sky || 0xA8D4F2).lerp(JG.fh || (JG.fh = new THREE.Color()), 0); JG.fh.setHex(k > .5 ? 0x0A1E22 : 0x7AA090); c0.lerp(JG.fh, deep * .8); F.color.copy(c0); KG.sc.background.copy(c0); F.near = 90 - deep * 60; F.far = 420 - deep * 190; }
+    // the islands drift a little (not the one you can stand on)
+    if (!reduce) JG.isl.forEach((I, i) => { if (i) I.g.position.y = I.base + Math.sin(t * .3 + I.ph) * 1.2; });
+    // the glider breathes while it waits
+    if (JG.gl && !JG.ride && !reduce) { const b = Math.sin(t * 1.3) * .08; JG.gl.L.rotation.z = -b; JG.gl.R.rotation.z = b; }
+    // frogs: come within a couple of metres and one lights up (and hops, unless motion is reduced)
+    JG.frogs.forEach(F_ => { const dd = Math.hypot(pos.x - F_.x, pos.z - F_.z); F_.g.visible = dd < 150; if (!F_.g.visible) return;
+      if (dd < 2.2 && F_.fl < .2) { F_.fl = 1; if (!JG.s.fr.includes(F_.i)) { JG.s.fr.push(F_.i); jgSave(); const n = JG.s.fr.length, N = JG.frogs.length;
+        if (n === 1) say('The frog lights up as you come close, then fades again.', 3800); else if (n === N && !JG.s.paid) { JG.s.paid = 1; jgSave(); say(`That’s all ${N} frogs. Every one of them has lit up for you. The villagers leave ₹500 on your path.`, 5200); try { cashAdd(500, 'The glowing jungle'); } catch (e) {} } else if (n % 6 === 0) say(`${n} of ${N} frogs lit.`, 2600); } }
+      F_.fl = Math.max(0, F_.fl - dt * .45); const lv = JG.k || .5; F_.sm.color.copy(F_.base).multiplyScalar(lv).lerp(JG_WHITE, F_.fl * .7); F_.g.scale.setScalar(1.6 * (1 + F_.fl * .25)); F_.g.position.y = F_.y + (reduce ? 0 : Math.max(0, Math.sin(F_.fl * Math.PI)) * .35); });
+    if (inR && !JG.told.in) { JG.told.in = 1; const first = !JG.s.seen; JG.s.seen = (JG.s.seen || 0) + 1; jgSave(); try { mmMine(); } catch (e) {}
+      say(first ? (k > .5 ? 'The jungle. After dark, everything in it glows.' : 'The jungle. By day it only shimmers. Come back after dark.') : k > .5 ? 'The jungle, lit up for the night.' : 'The jungle.', 4400); }
+    if (byHub(pos.x, pos.z) < 40) JG.told.in = 0;
+  }
+  function jgOff(){ if (JG.ride) { JG.ride = null; } JG.on = null; jgPerch(); if (KG.sc && JG.fogOn) { JG.fogOn = false; KG.sc.fog.near = 90; KG.sc.fog.far = 420; KG.sky = null; } }
   // ======================= winter: snow, lights, a tree, and a fair in Cubbon Park (1 December to 6 January) =======================
   // Everything here builds itself on the first frame of the season and never outside it, so nothing needs deleting in January.
   // The room gets snow past the window, fairy lights, a tree (its card has the activities and the New Year countdown), a snow
