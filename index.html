@@ -2509,9 +2509,15 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
 
   // ---------- room ----------
   const W = 10, H = 3.2, D = 10;
-  const floorTex = tex(512, 512, (g, w, h) => {
-    const rows = 8, ph = h / rows;
-    for (let r = 0; r < rows; r++) { let x = -(r % 2) * 128; while (x < w) { g.fillStyle = `hsl(30, 38%, ${58 + Math.random() * 8}%)`; g.fillRect(x, r * ph, 256, ph); g.strokeStyle = 'rgba(80,50,25,.35)'; g.lineWidth = 2; g.strokeRect(x, r * ph, 256, ph); x += 256; } }
+  // planks about 14 cm wide and 0.9 to 1.8 m long, in the same colours; the tile is 3.3 m, and planks that cross its edge wrap round so it repeats seamlessly
+  const floorTex = tex(1024, 1024, (g, w, h) => {
+    const rows = 24, ph = h / rows, R = (() => { let a = 7; return () => (a = (a * 16807) % 2147483647) / 2147483647; })();
+    for (let r = 0; r < rows; r++) { const x0 = R() * w; let x = 0;
+      while (x < w) { const len = Math.min(w - x, 276 + R() * 277), L = 58 + R() * 8, y = r * ph;
+        for (const ox of [x0 + x, x0 + x - w]) { g.fillStyle = `hsl(30, 38%, ${L}%)`; g.fillRect(ox, y, len, ph);
+          g.fillStyle = 'rgba(90,55,25,.06)'; for (let k = 1; k < 4; k++) g.fillRect(ox, y + ph * (k / 4) + (R() - .5) * 4, len, 1);
+          g.strokeStyle = 'rgba(80,50,25,.35)'; g.lineWidth = 2; g.strokeRect(ox, y, len, ph); }
+        x += len; } }
   });
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(3, 3);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mat(0xffffff, { map: floorTex, roughness: .7 }));
@@ -7157,6 +7163,67 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     roomLight(); setInterval(roomLight, 30000);
     // the greenhouse plants, rebuilt with real leaves
     GH.v2 = true; GH.plots.forEach((L, i) => { L.key = ''; ghRefresh(i); });
+    try { roomDetail(); } catch (e) { console.error(e); }
+  }
+  // ---------- the bedroom's detail pass: chamfered edges, trim, and a little clutter ----------
+  // A chamfered copy of a 1x1x1-segment BoxGeometry: the same size, bounding box, type and parameters (so code that looks boxes up by
+  // their size still finds them), with each face inset by b and joined by 45-degree strips that catch the light along the edges.
+  // UVs come from the box's own faces, so textures land where they did.
+  function chamferGeo(src, b){
+    const P = src.parameters, H = [P.width / 2, P.height / 2, P.depth / 2], pa = src.attributes.position, ua = src.attributes.uv;
+    const face = [], pos = [], nor = [], uv = [], v3 = () => new THREE.Vector3();
+    for (let f = 0; f < 6; f++) { const a = f >> 1, sg = f % 2 ? -1 : 1, t = [0, 1, 2].filter(i => i !== a), vs = [0, 1, 2, 3].map(i => 4 * f + i);
+      const c = i => [pa.getX(i), pa.getY(i), pa.getZ(i)], U = i => [ua.getX(i), ua.getY(i)];
+      const A = vs.find(i => c(i)[t[0]] < 0 && c(i)[t[1]] < 0), B = vs.find(i => c(i)[t[0]] > 0 && c(i)[t[1]] < 0), C = vs.find(i => c(i)[t[0]] < 0 && c(i)[t[1]] > 0);
+      face.push({ a, sg, t, uA: U(A), uB: U(B), uC: U(C) }); }
+    const pt = (F, s) => { const p = [0, 0, 0]; p[F.a] = F.sg * H[F.a]; F.t.forEach(i => p[i] = s[i] * (H[i] - b)); return p; };
+    const tuv = (F, p) => { const k1 = (p[F.t[0]] + H[F.t[0]]) / (2 * H[F.t[0]]), k2 = (p[F.t[1]] + H[F.t[1]]) / (2 * H[F.t[1]]);
+      return [F.uA[0] + (F.uB[0] - F.uA[0]) * k1 + (F.uC[0] - F.uA[0]) * k2, F.uA[1] + (F.uB[1] - F.uA[1]) * k1 + (F.uC[1] - F.uA[1]) * k2]; };
+    const tri = (ps, us, n) => { const e1 = v3().fromArray(ps[1]).sub(v3().fromArray(ps[0])), e2 = v3().fromArray(ps[2]).sub(v3().fromArray(ps[0]));
+      if (e1.cross(e2).dot(n) < 0) { ps = [ps[0], ps[2], ps[1]]; us = [us[0], us[2], us[1]]; } ps.forEach((p, i) => { pos.push(...p); nor.push(n.x, n.y, n.z); uv.push(...us[i]); }); };
+    const F = (a, sg) => face[a * 2 + (sg > 0 ? 0 : 1)], N = (a, sg) => { const n = v3(); n.setComponent(a, sg); return n; }, S = [-1, 1];
+    face.forEach(Fc => { const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const s = [0, 0, 0]; s[Fc.a] = Fc.sg; s[Fc.t[0]] = i; s[Fc.t[1]] = j; return pt(Fc, s); });
+      const n = N(Fc.a, Fc.sg), u = q.map(p => tuv(Fc, p)); tri([q[0], q[1], q[2]], [u[0], u[1], u[2]], n); tri([q[0], q[2], q[3]], [u[0], u[2], u[3]], n); });
+    for (let a = 0; a < 3; a++) for (let c = a + 1; c < 3; c++) for (const sa of S) for (const sc of S) {
+      const e = 3 - a - c, f = F(a, sa), g = F(c, sc), s1 = [0, 0, 0], s2 = [0, 0, 0]; s1[a] = s2[a] = sa; s1[c] = s2[c] = sc; s1[e] = -1; s2[e] = 1;
+      const q = [pt(f, s1), pt(f, s2), pt(g, s2), pt(g, s1)], u = [tuv(f, q[0]), tuv(f, q[1]), tuv(g, q[2]), tuv(g, q[3])], n = N(a, sa).add(N(c, sc)).normalize();
+      tri([q[0], q[1], q[2]], [u[0], u[1], u[2]], n); tri([q[0], q[2], q[3]], [u[0], u[2], u[3]], n); }
+    for (const sx of S) for (const sy of S) for (const sz of S) { const s = [sx, sy, sz], fs = [F(0, sx), F(1, sy), F(2, sz)], q = fs.map(Fc => pt(Fc, s));
+      tri(q, fs.map((Fc, i) => tuv(Fc, q[i])), v3().set(sx, sy, sz).normalize()); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.type = 'BoxGeometry'; g.parameters = Object.assign({}, P); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
+  }
+  function roomDetail(){
+    // 1. chamfer the furniture: boxes inside the bedroom (not its walls, floor or hallway, and not the people or the pet), one copy per shared geometry
+    const done = new Map(), wp = new THREE.Vector3(); let n = 0;
+    const skip = o => { for (let q = o; q; q = q.parent) { const e = q.userData && q.userData.egg; if (e === 'petpat' || e === 'rufig' || q.userData.noBevel) return true; } return false; };
+    scene.updateMatrixWorld(true);
+    scene.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || !o.geometry || o.geometry.type !== 'BoxGeometry' || Array.isArray(o.material) || !o.material || o.material.transparent) return;
+      const P = o.geometry.parameters; if (!P || P.widthSegments > 1 || P.heightSegments > 1 || P.depthSegments > 1 || !o.geometry.attributes.uv || o.geometry.attributes.position.count !== 24) return;
+      const m = o.material; if (m.map && m.map.magFilter === THREE.NearestFilter) return;
+      o.getWorldPosition(wp); if (Math.abs(wp.x) > 4.96 || wp.z < -4.96 || wp.z > 4.94 || wp.y > 3.2) return;
+      const sc = o.getWorldScale(new THREE.Vector3()), d = [P.width * Math.abs(sc.x), P.height * Math.abs(sc.y), P.depth * Math.abs(sc.z)], lo = Math.min(...d);
+      if (lo < .02 || Math.max(...d) >= 2.3 || skip(o)) return;
+      let g = done.get(o.geometry); if (!g) { const b = Math.min(.012, Math.max(.003, lo * .18)) / Math.max(Math.abs(sc.x), Math.abs(sc.y), Math.abs(sc.z), 1e-6); g = chamferGeo(o.geometry, b); done.set(o.geometry, g); }
+      o.geometry = g; n++;
+    });
+    done.forEach((g, old) => old.dispose());
+    // 2. trim: skirting on the two walls that had none (the right wall either side of the bookshelf's opening, the front wall either side of the door),
+    //    and a slim cornice where the walls meet the ceiling. Their backs sit 1 mm inside the wall, their tops 1 mm inside the ceiling.
+    //    All of it is merged into one mesh per material, so it costs two draw calls.
+    const sk = mat(0xFFFFFF), cn = mat(0xF2F3F5), tg = new THREE.Group();
+    [[4.936, -4.95, -.62], [4.936, 1.22, 4.95]].forEach(([x, z0, z1]) => box(.03, .12, z1 - z0, sk, x, .06, (z0 + z1) / 2, tg));
+    [[-4.95, -.72], [.72, 4.95]].forEach(([x0, x1]) => box(x1 - x0, .12, .03, sk, (x0 + x1) / 2, .06, 4.936, tg));
+    box(9.9, .06, .05, cn, 0, H - .029, -4.926, tg); box(9.9, .06, .05, cn, 0, H - .029, 4.926, tg);
+    box(.05, .06, 9.9, cn, -4.926, H - .029, 0, tg); box(.05, .06, 9.9, cn, 4.926, H - .029, 0, tg);
+    const trim = mergeGroup(tg); trim.traverse(o => { if (o.isMesh) o.userData.noPick = true; }); scene.add(trim);
+    // 3. a few pens in the pencil cup on the desk: one instanced mesh
+    const pens = new THREE.InstancedMesh(new THREE.CylinderGeometry(.0045, .0045, .15, 6), mat(0xFFFFFF, { roughness: .5 }), 5), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+    [[.012, .008, .16, 0x16181D], [-.014, .01, -.2, 0x2B45E0], [.004, -.016, .1, 0xC0271C], [-.006, -.004, -.08, 0x16181D], [.016, -.006, .24, 0xE9A23B]].forEach(([dx, dz, tl, c], i) => {
+      E.set(tl * .7, i * 1.3, tl); M4.compose(new THREE.Vector3(-3.75 + dx, .875, -4.2 + dz), Q.setFromEuler(E), new THREE.Vector3(1, 1, 1)); pens.setMatrixAt(i, M4); pens.setColorAt(i, new THREE.Color(c)); });
+    pens.castShadow = true; scene.add(pens);
+    RM.detail = n;
   }
   function roomLight(){
     if (!RM.sun) return; const t = istHour(), ph = t < 5 || t >= 19.5 ? 'night' : t < 7 ? 'dawn' : t < 17 ? 'day' : 'dusk';
