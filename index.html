@@ -2510,11 +2510,12 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // ---------- room ----------
   const W = 10, H = 3.2, D = 10;
   // planks about 14 cm wide and 0.9 to 1.8 m long, in the same colours; the tile is 3.3 m, and planks that cross its edge wrap round so it repeats seamlessly
+  const FLOOR_PL = [];   // the planks' rects (0-1), so the floor's roughness map can follow them
   const floorTex = tex(1024, 1024, (g, w, h) => {
     const rows = 24, ph = h / rows, R = (() => { let a = 7; return () => (a = (a * 16807) % 2147483647) / 2147483647; })();
     for (let r = 0; r < rows; r++) { const x0 = R() * w; let x = 0;
       while (x < w) { const len = Math.min(w - x, 276 + R() * 277), L = 58 + R() * 8, y = r * ph;
-        for (const ox of [x0 + x, x0 + x - w]) { g.fillStyle = `hsl(30, 38%, ${L}%)`; g.fillRect(ox, y, len, ph);
+        for (const ox of [x0 + x, x0 + x - w]) { FLOOR_PL.push([ox / w, y / h, len / w, ph / h]); g.fillStyle = `hsl(30, 38%, ${L}%)`; g.fillRect(ox, y, len, ph);
           g.fillStyle = 'rgba(90,55,25,.06)'; for (let k = 1; k < 4; k++) g.fillRect(ox, y + ph * (k / 4) + (R() - .5) * 4, len, 1);
           g.strokeStyle = 'rgba(80,50,25,.35)'; g.lineWidth = 2; g.strokeRect(ox, y, len, ph); }
         x += len; } }
@@ -7164,6 +7165,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     // the greenhouse plants, rebuilt with real leaves
     GH.v2 = true; GH.plots.forEach((L, i) => { L.key = ''; ghRefresh(i); });
     try { roomDetail(); } catch (e) { console.error(e); }
+    try { roomMaterials(floor); } catch (e) { console.error(e); }
   }
   // ---------- the bedroom's detail pass: chamfered edges, trim, and a little clutter ----------
   // A chamfered copy of a 1x1x1-segment BoxGeometry: the same size, bounding box, type and parameters (so code that looks boxes up by
@@ -7224,6 +7226,48 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       E.set(tl * .7, i * 1.3, tl); M4.compose(new THREE.Vector3(-3.75 + dx, .875, -4.2 + dz), Q.setFromEuler(E), new THREE.Vector3(1, 1, 1)); pens.setMatrixAt(i, M4); pens.setColorAt(i, new THREE.Color(c)); });
     pens.castShadow = true; scene.add(pens);
     RM.detail = n;
+  }
+  // ---------- the bedroom's materials pass: roughness that varies, drawn on canvases ----------
+  // Each surface keeps its material (code holds references to them); a roughness map is added, and roughness becomes the map's
+  // ceiling. The maps are greyscale (three reads the green channel): lighter is rougher.
+  function roomMaterials(floor){
+    const R = (() => { let a = 11; return () => (a = (a * 16807) % 2147483647) / 2147483647; })();
+    const grey = v => { const c = Math.round(Math.max(0, Math.min(1, v)) * 255); return `rgb(${c},${c},${c})`; };
+    const blots = (g, w, h, n, r0, r1, v, a) => { for (let i = 0; i < n; i++) { const x = R() * w, y = R() * h, r = r0 + R() * (r1 - r0), gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(${v},${v},${v},${a})`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = gr; for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { g.save(); g.translate(dx, dy); g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); } } };
+    const rmap = (k, draw) => txGet('rough:' + k, () => txWrap(tex(256, 256, draw)));
+    // the floor: varnished planks, each a little different, rougher in the joints, with scuffs and a few fine scratches
+    const fr = txWrap(tex(512, 512, (g, w, h) => { g.fillStyle = grey(.95); g.fillRect(0, 0, w, h);
+      FLOOR_PL.forEach(([x, y, l, ph]) => { g.fillStyle = grey(.6 + R() * .18); g.fillRect(x * w + 1, y * h + 1, l * w - 2, ph * h - 2); });
+      blots(g, w, h, 40, 10, 40, 255, .18);
+      g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1; for (let i = 0; i < 90; i++) { const x = R() * w, y = R() * h, a = R() * Math.PI, l = 6 + R() * 26; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } }));
+    fr.repeat.copy(floor.material.map.repeat);
+    floor.material.roughnessMap = fr; floor.material.roughness = .78; floor.material.needsUpdate = true;
+    // shared maps for the rest
+    const woodR = rmap('wood', (g, w, h) => { g.fillStyle = grey(.86); g.fillRect(0, 0, w, h); for (let y = 0; y < h; y++) { g.fillStyle = grey(.8 + R() * .2); g.fillRect(0, y, w, 1); } blots(g, w, h, 18, 12, 40, 255, .2); });
+    const plasR = rmap('plaster', (g, w, h) => { g.fillStyle = grey(.93); g.fillRect(0, 0, w, h); blots(g, w, h, 60, 8, 30, 255, .25); blots(g, w, h, 20, 10, 36, 170, .15); txSpeck(g, w, h, 1500, .08); });
+    const fabR = rmap('fabric', (g, w, h) => { g.fillStyle = grey(.97); g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) { g.fillStyle = 'rgba(0,0,0,.05)'; g.fillRect(0, y, w, 1); } txSpeck(g, w, h, 1000, .05); });
+    const metR = rmap('metal', (g, w, h) => { g.fillStyle = grey(.7); g.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${R() < .5 ? '0,0,0' : '255,255,255'},${R() * .25})`; g.fillRect(0, R() * h, w, 1); } blots(g, w, h, 10, 10, 30, 255, .25); });
+    const plaR = rmap('plastic', (g, w, h) => { g.fillStyle = grey(.9); g.fillRect(0, 0, w, h); blots(g, w, h, 16, 14, 50, 255, .22); blots(g, w, h, 10, 10, 30, 140, .16); txSpeck(g, w, h, 600, .05); });
+    const known = new Map([[txWood(), woodR], [txPlaster(), plasR], [txFabric(), fabR], [txMetal(), metR]]);
+    if (TX.plasterIn) known.set(TX.plasterIn, plasR); if (TX.cork) known.set(TX.cork, fabR);
+    const seen = new Set(), wp = new THREE.Vector3(); let n = 0; RM.rough = [];
+    scene.updateMatrixWorld(true);
+    scene.traverse(o => {
+      if (!o.isMesh || Array.isArray(o.material) || !o.material || !o.material.isMeshStandardMaterial || o === floor) return; const m = o.material; if (seen.has(m)) return;
+      o.getWorldPosition(wp); if (Math.abs(wp.x) > 5.05 || wp.z < -5.05 || wp.z > 5.05 || wp.y > 3.3 || wp.y < -.1) return;
+      seen.add(m); if (m.roughnessMap || m.transparent || o.userData.pv) return;
+      if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > .15) return;
+      let r = m.map ? known.get(m.map) : (m.metalness >= .35 ? metR : plaR); if (!r) return;
+      RM.rough.push([m, r, m.roughness, Math.min(1, m.roughness / .9)]); n++;
+    });
+    RM.mats = n; roomRoughFx();
+  }
+  // the furniture's roughness maps: desktops only, and off with Reduce effects or once the frame-rate governor has stepped down
+  // (the floor keeps its own map everywhere)
+  function roomRoughFx(){
+    if (!RM.rough) return; const on = fine && !lowFx && GOV.lvl < 4;
+    RM.rough.forEach(([m, r, r0, r1]) => { const want = on ? r : null; if (m.roughnessMap === want) return; m.roughnessMap = want; m.roughness = on ? r1 : r0; m.needsUpdate = true; });
   }
   function roomLight(){
     if (!RM.sun) return; const t = istHour(), ph = t < 5 || t >= 19.5 ? 'night' : t < 7 ? 'dawn' : t < 17 ? 'day' : 'dusk';
@@ -7491,6 +7535,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   function govApply(){
     renderer.setPixelRatio(govPR()); resize(); if (typeof GFX !== 'undefined' && GFX.comp) GFX.comp.setPixelRatio(renderer.getPixelRatio());
     if (GOV.lvl >= 3 && typeof GFX !== 'undefined') GFX.aoOn = false;
+    try { roomRoughFx(); } catch (e) {}
     if (GOV.lvl >= 4 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; [scene, lairScene, world, roofScene, spaceScene, typeof BL !== 'undefined' && BL.sc].forEach(sc => sc && sc.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); })); }
     if (GOV.lvl >= 5 && typeof GFX !== 'undefined') GFX.noPost = true;
   }
@@ -9002,6 +9047,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   function applyFx(){
     if (!lowFx && GOV.lvl >= 6) GOV.lvl = 2; renderer.setPixelRatio(govPR()); resize(); if (typeof GFX !== 'undefined' && GFX.comp) GFX.comp.setPixelRatio(renderer.getPixelRatio());
     renderer.shadowMap.enabled = fine && !lowFx && GOV.lvl < 4;
+    try { roomRoughFx(); } catch (e) {}
     try { idleShown = undefined; } catch (e) {}  // the hands are rebuilt (Reduce effects has its own simpler ones)
     [scene, lairScene, world, roofScene, spaceScene].forEach(sc => sc && sc.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); }));
   }
