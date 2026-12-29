@@ -7167,6 +7167,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     try { roomDetail(); } catch (e) { console.error(e); }
     try { roomMaterials(floor); } catch (e) { console.error(e); }
     try { roomGround(floor); } catch (e) { console.error(e); }
+    try { roomGlow(); } catch (e) { console.error(e); }
   }
   // ---------- the bedroom's detail pass: chamfered edges, trim, and a little clutter ----------
   // A chamfered copy of a 1x1x1-segment BoxGeometry: the same size, bounding box, type and parameters (so code that looks boxes up by
@@ -7269,7 +7270,19 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   function roomRoughFx(){
     if (!RM.rough) return; const on = fine && !lowFx && GOV.lvl < 4;
     RM.rough.forEach(([m, r, r0, r1]) => { const want = on ? r : null; if (m.roughnessMap === want) return; m.roughnessMap = want; m.roughness = on ? r1 : r0; m.needsUpdate = true; });
+    if (RM.spill) RM.spill.forEach(m => { m.visible = !lowFx; });
     if (RM.floorM) { const e = on ? RM.env : null; if (RM.floorM.envMap !== e) { RM.floorM.envMap = e; RM.floorM.envMapIntensity = .22; RM.floorM.needsUpdate = true; } }
+  }
+  // ---------- the bedroom's glow pass: light spilling onto the wall round the two lit displays ----------
+  // A soft halo on the wall behind each display (between the wall and the display's back, pulled forward with zMat),
+  // so only the part outside the display shows and nothing lies over its face. Off with Reduce effects.
+  function roomGlow(){
+    const halo = (w, h, m) => { const W = 256, Hh = Math.round(256 * (h + m * 2) / (w + m * 2)), t = tex(W, Hh, (g, cw, ch) => { g.fillStyle = '#000'; g.fillRect(0, 0, cw, ch);
+      const px = cw / (w + m * 2), bw = w * px, bh = h * px; g.shadowColor = '#fff'; g.shadowBlur = m * px * .9; g.fillStyle = '#fff'; g.fillRect((cw - bw) / 2, (ch - bh) / 2, bw, bh); }); return t; };
+    const spill = (w, h, col, op, x, y, z, ry) => { const m = .32, pm = zMat(new THREE.MeshBasicMaterial({ color: col, alphaMap: halo(w, h, m), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(w + m * 2, h + m * 2), pm); pl.position.set(x, y, z); pl.rotation.y = ry; pl.userData.noPick = true; pl.userData.noDecal = true; scene.add(pl); return pl; };
+    RM.spill = [spill(1.76, 1.12, 0x7FE0C8, .22, P2X, 1.65, 4.947, Math.PI),   // the second paper's glowing grid
+      spill(1.72, 1.36, 0x5FD39A, .14, -4.947, 1.7, 2.3, Math.PI / 2)];            // the AgriBridge map's green tiles
   }
   // ---------- the bedroom's grounding pass: contact shadows under what stands on the floor, and soft corners ----------
   // Soft dark patches (one plane per thing, merged by strength, so three draw calls) under everything whose foot is on the floor:
