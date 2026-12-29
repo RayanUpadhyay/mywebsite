@@ -7168,6 +7168,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     try { roomMaterials(floor); } catch (e) { console.error(e); }
     try { roomGround(floor); } catch (e) { console.error(e); }
     try { roomGlow(); } catch (e) { console.error(e); }
+    try { roomTone(); } catch (e) { console.error(e); }
   }
   // ---------- the bedroom's detail pass: chamfered edges, trim, and a little clutter ----------
   // A chamfered copy of a 1x1x1-segment BoxGeometry: the same size, bounding box, type and parameters (so code that looks boxes up by
@@ -7271,8 +7272,28 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
     if (!RM.rough) return; const on = fine && !lowFx && GOV.lvl < 4;
     RM.rough.forEach(([m, r, r0, r1]) => { const want = on ? r : null; if (m.roughnessMap === want) return; m.roughnessMap = want; m.roughness = on ? r1 : r0; m.needsUpdate = true; });
     if (RM.spill) RM.spill.forEach(m => { m.visible = !lowFx; });
+    if (RM.edge) RM.edge.visible = !lowFx && GOV.lvl < 4;
     if (RM.floorM) { const e = on ? RM.env : null; if (RM.floorM.envMap !== e) { RM.floorM.envMap = e; RM.floorM.envMapIntensity = .22; RM.floorM.needsUpdate = true; } }
   }
+  // ---------- the bedroom's tone mapping, with Fancy graphics on: ACES and a light grade, in the same shader ----------
+  // three's CustomToneMapping slot (nothing else uses it) becomes ACES, then a touch more colour, a slight S-curve and warmer shadows.
+  // It costs no extra pass. gfxRender switches it on only in the bedroom, with Fancy on, Reduce effects off and the governor under 3;
+  // otherwise the room renders exactly as before, with no tone mapping. It's set up before any material asks for it, so no program
+  // is ever compiled with the empty slot.
+  function roomTone(){
+    const k = 'vec3 CustomToneMapping( vec3 color ) { return color; }', ch = THREE.ShaderChunk.tonemapping_pars_fragment; if (!ch || ch.indexOf(k) < 0) return;
+    THREE.ShaderChunk.tonemapping_pars_fragment = ch.replace(k, `vec3 CustomToneMapping( vec3 color ) {
+      vec3 c = ACESFilmicToneMapping( color ); float l = dot( c, vec3( .2126, .7152, .0722 ) );
+      c = mix( vec3( l ), c, 1.06 ); c = mix( c, c * c * ( 3. - 2. * c ), .1 );
+      c += vec3( .006, .002, -.004 ) * ( 1. - smoothstep( 0., .35, l ) );
+      return clamp( c, 0., 1. ); }`);
+    // the unlit pictures (the boards, the map, the screens, the portrait, the sleeves) keep their exact colours
+    const wp = new THREE.Vector3(); scene.updateMatrixWorld(true);
+    scene.traverse(o => { if (!o.isMesh && !o.isSprite) return; const m = o.material; if (!m || Array.isArray(m) || !m.map || !(m.isMeshBasicMaterial || m.isSpriteMaterial)) return;
+      o.getWorldPosition(wp); if (Math.abs(wp.x) > 5.05 || Math.abs(wp.z) > 5.05 || wp.y < -.1 || wp.y > 3.3) return; m.toneMapped = false; });
+    RM.tone = true;
+  }
+  const roomToneOn = () => RM.tone && fancyFx && !lowFx && GOV.lvl < 3 && rufIn();
   // ---------- the bedroom's glow pass: light spilling onto the wall round the two lit displays ----------
   // A soft halo on the wall behind each display (between the wall and the display's back, pulled forward with zMat),
   // so only the part outside the display shows and nothing lies over its face. Off with Reduce effects.
@@ -7287,7 +7308,8 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
   // ---------- the bedroom's grounding pass: contact shadows under what stands on the floor, and soft corners ----------
   // Soft dark patches (one plane per thing, merged by strength, so three draw calls) under everything whose foot is on the floor:
   // each leg, the crate, the beanbag, the lamp's base, the plant… The bookshelf's go on its pivot, so they swing with it.
-  // Along every wall a gradient darkens the floor and the wall where they meet, and the ceiling's edge: one more draw call.
+  // Along every wall a gradient darkens the floor and the wall where they meet, and the ceiling's edge: one more draw call
+  // (off with Reduce effects or governor level 4; the contact shadows stay, since phones gain most from them).
   // All of it is unlit, depth-tested and never writes depth, sits 1.3 cm up (over the rug) and is pulled forward with zMat.
   function roomGround(floor){
     const grad = (k, draw) => txGet(k, () => tex(64, 64, draw));
@@ -7297,7 +7319,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       gr.addColorStop(0, '#fff'); gr.addColorStop(.3, '#8a8a8a'); gr.addColorStop(.7, '#262626'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
     const dm = (a, map) => zMat(new THREE.MeshBasicMaterial({ color: 0x1E140C, alphaMap: map, transparent: true, opacity: a, depthWrite: false, side: THREE.DoubleSide }));
     const Y = .013, sets = [[], [], []], wb = new THREE.Box3(), c = new THREE.Vector3(), out = [];
-    const skip = o => { for (let q = o; q; q = q.parent) { const e = q.userData && q.userData.egg; if (e === 'petpat' || e === 'rufig' || q === doorPivot || q.userData.noBevel || q.userData.noPick) return true; } return false; };
+    const skip = o => { for (let q = o; q; q = q.parent) { const e = q.userData && q.userData.egg; if (!q.visible || e === 'petpat' || e === 'rufig' || q === doorPivot || q.userData.noBevel || q.userData.noPick) return true; } return false; };   // hidden things get none
     const onPivot = o => { for (let q = o; q; q = q.parent) if (q === shelfPivot) return true; return false; };
     scene.updateMatrixWorld(true);
     scene.traverse(o => {
@@ -7328,7 +7350,7 @@ window.ruThree = () => window.ruThreeP || (window.ruThreeP = window.THREE ? Prom
       q([x0 + nx * .04, H - .004, z0 + nz * .04], [x1 + nx * .04, H - .004, z1 + nz * .04], [x1 + nx * cl, H - .004, z1 + nz * cl], [x0 + nx * cl, H - .004, z0 + nz * cl]);
     });
     const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); eg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); eg.setIndex(I);
-    const em = dm(.34, edgeT); em.side = THREE.DoubleSide; add(new THREE.Mesh(eg, em));
+    const em = dm(.34, edgeT); RM.edge = add(new THREE.Mesh(eg, em));   // off with Reduce effects (roomRoughFx)
     RM.ground = sets[0].length + sets[1].length + sets[2].length + out.length;
     RM.floorM = floor.material; roomRoughFx();
   }
@@ -12774,6 +12796,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       renderer.toneMapping = THREE.NoToneMapping; renderer.toneMappingExposure = 1; GFX.last = 0; return;
     }
     const city = cityScene3(sc); renderer.toneMapping = city ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = city ? (sc === BL.sc ? GFX.exposure : 1.1) : 1;
+    if (!city && sc === scene && roomToneOn()) { renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = .9; }   // the bedroom, with Fancy graphics
     GFX.haze.value = sc === BL.sc && GFX.cur && fancyFx ? GFX.cur.haze : 0; GFX.fogY.value = BL.off ? BL.off.y : 0;
     const post = city && GFX.comp && wantPost(); if (city && !GFX.comp) loadPost();
     if (sc === BL.sc && BL.sc.fog && GFX.cur) { BL.sc.fog.color.copy(GFX.cur.fog); GFX.sunCol.value.copy(GFX.cur.glow); if (post) { BL.sc.fog.color.convertSRGBToLinear(); GFX.sunCol.value.convertSRGBToLinear(); } }

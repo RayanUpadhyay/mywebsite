@@ -53,3 +53,30 @@ Headless Chromium on SwiftShader (software rendering), so the milliseconds are o
 | Phone 390x844 | same corner | 452 | 29,576 | 67 ms (slowest view: 67 ms) |
 
 Page size before: index.html is 3,192,244 bytes.
+
+## After the five passes
+
+| Pass | What changed |
+|---|---|
+| 1. Geometry and detail | Planks 24 rows to the texture, of seeded random lengths, so the floor no longer reads as tiles or repeats; chamfered edges on the bedroom's boxes; skirting on the two walls that had none and a cornice; pens in the cup. |
+| 2. Materials | Roughness maps drawn on canvases: the floor's follows its planks (rougher joints, scuffs, fine scratches), and shared ones for wood, plaster, fabric, metal and the plastics. Desktop only, off with Reduce effects and at governor level 4. |
+| 3. Grounding and light | Soft contact shadows under everything whose foot is on the floor (every leg, the crate, the beanbag, the shelf, which carries its own as it swings); gradients where the walls meet the floor and the ceiling; the floor lamp moved clear of the AgriBridge map's title and its light lowered into the shade (.9 to .72 by day, 1.3 to 1.1 at night); the env map's window moved to where the window really is; a faint reflection on the varnished floor (desktop only). |
+| 4. Atmosphere | Light from the second paper's board and the AgriBridge map spills softly onto the wall round them, drawn behind the displays so nothing covers their faces. The room's existing distance fog (9 to 22 m) is unchanged: anything heavier only greys the far wall of a 10 m room. The dust in the window's beam was already there. |
+| 5. Post-processing | With Fancy graphics on: ACES with a light grade (a little more colour, a slight S-curve, warmer shadows) in three's custom tone-mapping slot, so it costs no extra pass. The boards, map, screens, portrait and sleeves opt out and keep their exact colours. With Fancy off the room renders exactly as before. |
+
+**Left as it is:** the wall round the AgriBridge map still reads near white by day. It faces the window, so both directional lights hit it square-on, and its value is far past white before tone mapping; darkening it would change the room's look. The map itself, its title and the download plate are clear and readable.
+
+**Checks:** no page errors in any run (desktop and 390 px; Fancy on and off; Reduce effects; light and dark themes; `?weather=rain` and `?weather=night`). The coplanar audit from inside the room finds only the one pair main already had (the voicemail card). All interactive things are unchanged.
+
+**Frame times** (SwiftShader, median of the slowest view, the overview from the doorway):
+
+| Setting | Before | After | Draw calls (busiest view) |
+|---|---|---|---|
+| Desktop, default | 267 ms | 350 ms | 834 → 840 |
+| Desktop, Fancy on | 267 ms | 350 ms | 832 → 844 |
+| Desktop, Reduce effects | 117 ms | 133 ms | 846 → 856 |
+| Phone 390x844 | 67 ms | 67 ms (every view the same as before) | 452 → 463 |
+
+SwiftShader runs the shaders on the CPU, so the desktop's per-pixel cost (the roughness maps and the floor's reflection, which phones don't get) shows up far more than it would on a GPU, where the room runs at the display's rate. The frame-rate governor still steps everything new down: level 3 drops the tone mapping, level 4 the roughness maps, the floor's reflection and the corner shading.
+
+**Page size:** index.html 3,192,244 → 3,214,173 bytes. Every texture is drawn on a canvas at load; nothing new is downloaded.
