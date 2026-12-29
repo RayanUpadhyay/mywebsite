@@ -474,7 +474,7 @@ function advTap() { tapAdv = true; }
 
 /* ---------------- audio (the theme, its cues and a few CC0 tracks from files, loaded when first wanted; sounds synthesised) ---------------- */
 const AU = {
-  ac: null, out: null, mus: null, fx: null, nb: null, eng: null, mood: 0, step: 0, nextT: 0, sirenT: 0,
+  ac: null, out: null, mus: null, fx: null, nb: null, eng: null, mood: 0, cue: null, step: 0, nextT: 0, sirenT: 0,
   init() {
     if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
@@ -579,9 +579,9 @@ const AU = {
      on its exact length (AF_LEN, in samples at 44.1 kHz). Beds crossfade over two seconds, rest while the theme, the
      radio or the speakers play, and step back under dialogue and a sting. Files load the first time they're wanted.
      If one can't be loaded, the old synthesised music carries on for that mood (play() below). */
-  AF_LEN: { 'cue-explore': 2113536, 'cue-stealth': 1783808, 'cue-chase': 1776128, 'radio-creek': 2673664, 'radio-gulf': 2515456, 'radio-dune': 2116604, 'lofi-room': 2204997,
+  AF_LEN: { 'cue-explore': 2113536, 'cue-stealth': 1783808, 'cue-chase': 1776128, 'cue-dread': 1724928, 'cue-imran': 1954304, 'cue-hunt': 1870848, 'radio-creek': 2673664, 'radio-gulf': 2515456, 'radio-dune': 2116604, 'lofi-room': 2204997,
     'amb-city': 1058400, 'amb-creek': 1058400, 'amb-souk': 1058400, 'amb-desert': 1058400, 'amb-storm': 1058400, 'amb-ac': 469736 },
-  CU_LV: { 'cue-explore': .62, 'cue-stealth': .7, 'cue-chase': .72 },
+  CU_LV: { 'cue-explore': .62, 'cue-stealth': .7, 'cue-chase': .72, 'cue-dread': .7, 'cue-imran': .7, 'cue-hunt': .72 },
   AF: {},
   CU: { k: null, g: null, src: null, lv: 1, duck: 1, stingT: 0, stings: 0, last: -9, hintT: 0, hints: 0 },
   spk: false,
@@ -611,7 +611,19 @@ const AU = {
   },
   cuWant() {
     if (this.TH.g || (this.rad && this.rad.st) || this.spk || (this.ac && this.ac.currentTime < this.CU.hintT)) return null;
-    const m = this.mood; return m === 1 ? 'cue-explore' : m === 2 ? 'cue-stealth' : m >= 3 ? 'cue-chase' : null;
+    if (this.cue != null) return this.cue || null;   // the chapter's own cue for this beat ('' is no music, just the place)
+    return this.bedFor(this.mood);
+  },
+  // the bed for a gameplay mood. Paid in Full's chases and fights are dark (The Hunt); the sequel keeps its own chase.
+  bedFor(m) {
+    const pd = typeof G !== 'undefined' && G.part === 'pd';
+    return m === 1 ? 'cue-explore' : m === 2 ? 'cue-stealth' : m >= 3 ? (pd ? 'cue-chase' : 'cue-hunt') : null;
+  },
+  /* A chapter sets the music for a story beat, over the gameplay mood: a cue's name, '' for no music (just the place),
+     or null to go back to the mood. A new level clears it. A scene's tape records it, so a replay sounds the same. */
+  score(k) {
+    this.cue = k === undefined ? null : k;
+    if (typeof tapeEv === 'function') tapeEv('bed', this.cue != null ? this.cue : this.bedFor(this.mood) || '');
   },
   cuTick() {
     const a = this.ac, C = this.CU, want = this.cuWant();
@@ -3116,12 +3128,14 @@ async function ch1(cp) {
       const x = lerp(van.x, ax, f) - Math.sin(van.a) * sd * 46, y = lerp(van.y, ay, f) + Math.cos(van.a) * sd * 46;
       const g = spawnKind({ route: [tileNear(L, x, y)], kind }, 'man', true); g.temp = true; g.delay = .4 + Math.random() * .6; return g;
     });
+    AU.score('cue-hunt');   // a fight with strangers over the parcels: urgent
     setObj('They want the van. Take them down or drive away');
     toast("These aren't Kesar's men. Fight from cover, or put your foot down.", 5);
     await until(() => allDown(men) || (P.car === van && dist(van.x, van.y, d.x, d.y) > 700));
     void amb;
   }
   G.won = true; setObj('');
+  AU.score('');   // then quiet: Kesar's text, and the first message home
   await phone('kesar', [['them', 'The men at the café think my parcels are theirs.'], ['me', 'You could have told me.'], ['them', 'Now you know what you carry.'], ['them', 'Two parcels. AED 1,000 off your father\'s book.'], ['them', 'Interest this week: AED 2,100.'], ['me', "That's more than I made."], ['them', 'Then work faster. Marina tomorrow night.']]);
   debtTo(180600); await playWait(1.4);
   AU.hint();   // the first quiet hint of the theme: the first message home
@@ -3187,7 +3201,7 @@ async function ch2(cp) {
   } else toast('You have the phone. Get back to the promenade.');
   await until(() => nearP(L.marks.exit, 60));
   G.won = true; setObj('');
-  noor.x = L.marks.noorOut.x + 120; noor.y = L.marks.noorOut.y;
+  noor.x = L.marks.noorOut.x + 120; noor.y = L.marks.noorOut.y; AU.score('');   // the ledger: no music, just the marina
   await scene(async () => {
     await camTo(P.x + 40, P.y, 360, .6);
     await walkTo(noor, P.x + 46, P.y + 6, 90); faceTo(noor, P); faceTo(P, noor);
@@ -3240,6 +3254,7 @@ async function ch3(cp) {
   setObj('Get to the abra dock', L.marks.dock);
   await until(() => nearP(L.marks.dock, 50));
   G.won = true; setObj('');
+  AU.score('');   // after the chase, on the creek: quiet
   await card('creek', async () => {
     caption('Dubai Creek', '04:20');
     await wait(1);
@@ -3256,7 +3271,9 @@ async function ch3(cp) {
 
 // Chapter 4: the abra puts in at the dhow wharf, and Imran is already there
 async function chWharf(cp) {
-  const L = setLevel(buildWharf()); AU.mood = cp <= 0 ? 0 : 3; giveGun(30); P.coins = 3; refAt(L, walkNear(L, Math.round(L.marks.start.x / T) - 2, Math.round(L.marks.start.y / T) + 3), 'paper');
+  // the score, by beat: the creek on the way in (no music), the cargo yard hunted on foot (dread), Imran at the gate
+  // (his cue), and after him only the creek again
+  const L = setLevel(buildWharf()); AU.mood = 0; AU.score(cp <= 0 ? '' : 'cue-dread'); giveGun(30); P.coins = 3; refAt(L, walkNear(L, Math.round(L.marks.start.x / T) - 2, Math.round(L.marks.start.y / T) + 3), 'paper');
   spawnGuards(L, 'man');
   [[7, 9], [26, 14], [42, 18], [15, 27]].forEach(([x, y]) => G.pickups.push({ x: x * T, y: y * T }));
   G.pickups.push({ x: 33.5 * T, y: 9 * T, type: 'gun', kind: 'shotgun', n: 12 });
@@ -3277,7 +3294,7 @@ async function chWharf(cp) {
       await camTo(25 * T, 18 * T, 900, 1.4); await wait(.6);
     });
     noor.x = -999;
-    checkpoint(1); AU.mood = 3;
+    checkpoint(1); AU.score('cue-dread');
   } else noor.x = -999;
   if (G.cp <= 1) {
     if (cp === 1) placePlayer(L.marks.start.x, L.marks.start.y, 0);
@@ -3293,6 +3310,7 @@ async function chWharf(cp) {
   const hv = spawnKind({ route: [[23, 30]], kind: 'heavy' }, 'man', false);
   setObj('Get to the street', L.marks.exit);
   await until(() => P.y > 23.5 * T || im.state === 'alert');
+  AU.score('cue-imran');
   if (im.state !== 'down') {
     await scene(async () => {
       await camTo(lerp(P.x, im.x, .5), lerp(P.y, im.y, .5), 520, .6); faceTo(im, P);
@@ -3305,7 +3323,7 @@ async function chWharf(cp) {
   await until(() => im.state === 'down' || im.hp < 80);
   for (const g of G.guards) g.passive = true;
   if (im.state !== 'down') knockDown(im, 'shot');
-  G.won = true; setObj('');
+  G.won = true; setObj(''); AU.score('');   // Imran on the ground: no music, the creek
   const getaway = addCar('suv', 40 * T, 33.5 * T, Math.PI, { parked: true, col: '#f2f2f2' });
   await scene(async () => {
     await camTo(im.x, im.y, 420, .6);
@@ -3320,7 +3338,7 @@ async function chWharf(cp) {
 
 // Chapter 4: hiding at Noor's family flat, a walk for Nani's medicine, and what Leo hasn't said to his father
 async function chKarama(cp) {
-  const L = setLevel(buildCity()); TRAF.want = 8; AU.mood = 1; giveGun(30); P.coins = 2;
+  const L = setLevel(buildCity()); TRAF.want = 8; AU.mood = 1; AU.score(''); giveGun(30); P.coins = 2;   // Nani's flat: quiet
   const home = walkNear(L, 31, 50), pharm = walkNear(L, 23, 60);
   L.deco({ t: 'sign', x: pharm.x, y: pharm.y - 26, text: '+ PHARMACY  صيدلية', col: '#5aff8a', size: 15, z: 34 }); L.light(pharm.x, pharm.y, 180, '#5aff8a', .7);
   L.deco({ t: 'sign', x: home.x + 28, y: home.y, text: 'KARAMA  كرامة', col: '#ffcf7a', size: 12, z: 40 });
@@ -3345,7 +3363,7 @@ async function chKarama(cp) {
     await backRoom(stall);
     checkpoint(1);
   }
-  spawnMen();
+  spawnMen(); AU.score('cue-dread');   // Kesar's men in the streets, some with knives
   // the favour: the two of Kesar's men nearest the tea stall sit down for a long tea
   if (G.flags.tea) {
     const near = G.guards.filter(g => g.kind !== 'torch').sort((a, b) => dist(a.x, a.y, stall.x, stall.y) - dist(b.x, b.y, stall.x, stall.y)).slice(0, 2);
@@ -3370,7 +3388,7 @@ async function chKarama(cp) {
   }
   setObj("Get to the back stairs of Noor's building", back);
   await until(() => nearP(back, 40));
-  G.won = true; setObj('');
+  G.won = true; setObj(''); AU.score('');
   await card('flat', async () => {
     caption('Karama', '05:20');
     AU.theme('beat');   // one of two story beats that get the theme: it stops on the knock
@@ -3524,6 +3542,7 @@ async function chDesert(cp) {
   setObj('Lose them in the dunes');
   await until(() => !G.pursuit);
   bark('noor', "They won't follow us into the sand. They'll wait for us to come out.", 5);
+  AU.score('');   // lost them: the dawn, and the call with his father, with no music
   setObj("Find Noor's cousin's camp", L.marks.camp);
   await until(() => P.car && dist(P.car.x, P.car.y, L.marks.camp.x, L.marks.camp.y) < 120 && P.car.sp < 60);
   G.won = true; setObj('');
@@ -3688,7 +3707,7 @@ async function chPort(cp) {
   } else { kes = addNPC('kesar', 26.6 * T, 8.35 * T, Math.PI / 2); for (const d of L.doors) d.want = 1; }
   // beat 4: the gate. The alarm's up, and Imran and two men are in the open gate
   if (cp >= 4) placePlayer(mk.road.x, mk.road.y, Math.PI);
-  L.alarm = true; AU.mood = 3; AU.sfx('alert');
+  L.alarm = true; AU.mood = 3; AU.score('cue-imran'); AU.sfx('alert');   // Imran again, with his cue
   for (const g of G.guards) if (g !== nm && g.state !== 'down') { g.last = { x: mk.door.x, y: mk.door.y + 40 }; g.state = 'search'; g.searchT = 12; g.sus = .5; }
   const im = spawnKind({ route: [[3, 12]], kind: 'runner', look: 'imran', hp: 340 }, 'imran', false);
   const m1 = spawnKind({ route: [[3, 10]] }, 'guard', false), m2 = spawnKind({ route: [[4, 14]] }, 'guard', false);
@@ -3697,7 +3716,7 @@ async function chPort(cp) {
   toast('The alarm is up. Imran is in the gate.', 4);
   await until(() => im.state === 'down' || im.hp < 80);
   for (const g of G.guards) g.passive = true;
-  AU.mood = 0;
+  AU.mood = 0; AU.score('');
   await portClimax(L, im, [m1, m2], kes, car);
   // Noor flashes her headlights from the gate
   side(async () => { for (let i = 0; i < 2; i++) { car.parked = true; await wait(.25); car.parked = false; await wait(.25); } });
@@ -6331,6 +6350,7 @@ function tapeStart(kind) {
     lvl: L && L.src ? { src: L.src, name: L.name, kind: L.kind, ambient: L.ambient, amb: L.amb } : null };
   if (kind) tapeEv('card', kind);
   if (AU.TH.want) tapeEv('theme', AU.TH.want === 'beat' ? 2 : 1);   // a scene that starts with the theme already playing replays with it
+  tapeEv('bed', AU.cue != null ? AU.cue : AU.bedFor(AU.mood) || '');   // and with the music it had (older tapes: the explore bed)
 }
 function tapeEv(...e) { const r = TAPE.rec; if (r) r.ev.push([+(G.time - r.t0).toFixed(2), ...e]); if (r && e[0] === 'cap' && !r.title) r.title = e[1] + (e[2] ? ' · ' + e[2] : ''); if (r && e[0] === 'say' && !r.first) r.first = e[2]; }
 function tapeFrame(cam) {
@@ -6368,7 +6388,7 @@ async function tapePlay(id) {
   G.mode = 'play'; G.paused = false; G.failed = false; G.free = false; G.part = r.part; G.ch = r.ch;
   if (r.lvl && builders[r.lvl.src[0]]) { const L = setLevel(builders[r.lvl.src[0]](r.lvl.src[1])); Object.assign(L, { name: r.lvl.name, kind: r.lvl.kind, ambient: r.lvl.ambient, amb: r.lvl.amb }); }
   else G.level = null;
-  AU.init(); AU.theme(null); AU.mood = 1; TRAF.want = 0;
+  AU.init(); AU.theme(null); AU.mood = 1; AU.cue = null; TRAF.want = 0;
   TAPE.play = { r, t: 0, ei: 0, people: [], cars: [] };
   G.scene = true; SKIP.on = false; CAM.lock = true; document.body.classList.add('cine'); $('skip').classList.remove('hide');
   P.x = -1e5; P.y = -1e5; P.mode = 'foot';
@@ -6384,6 +6404,7 @@ function tapeStep(dt) {
     else if (k === 'card') { G.card = a; G.cardT = 0; G.cardK = 0; document.body.classList.add('carded'); } else if (k === 'cardk') { G.cardK = 1; G.cardKT = G.cardT; } else if (k === 'uncard') { G.card = null; document.body.classList.remove('carded'); }
     else if (k === 'ph') tapePhone(a, b); else if (k === 'phx') $('phone').classList.add('hide');
     else if (k === 'theme') AU.theme(a === 2 ? 'beat' : a ? 'end' : null);
+    else if (k === 'bed') AU.cue = a;
   }
   const F = r.f; if (!F.length) return;
   let i = 0; while (i < F.length - 1 && F[i + 1][0] <= T0.t) i++;
@@ -12009,7 +12030,7 @@ G.fail = function (reason) {
 
 /* ---------- level setup helpers (used by the chapters) ---------- */
 function setLevel(L) {
-  AU.siren(false);
+  AU.siren(false); AU.cue = null;
   G.level = L; G.guards = []; G.npcs = []; G.cars = []; G.items = []; G.pickups = []; G.props = []; G.drops = []; G.shims = []; G.throws = []; G.posts = null; G.pursuit = null; G.hold = null; G.prompt = null;
   PT.length = 0; SKID.length = 0; TRAF.want = 0; G.target = null; setObj('');
   P.mode = 'foot'; P.car = null; P.sneak = false; IN.sneak = false; P.carry = false; P.coins = 0; P.goal = null; P.vx = P.vy = 0;
@@ -12596,14 +12617,14 @@ function showMenu() {
   for (const id of ['phone', 'chap', 'skip']) $(id).classList.add('hide');
   document.body.classList.remove('cine', 'carded', 'paused'); document.body.classList.add('menu');
   $('menu').classList.remove('hide'); replayLogo($('menu')); AU.theme('menu');
-  if (PDAPP) { pdMenu(); G.part = 'pd'; AU.mood = 1; AU.engine(false, 0); AU.siren(false); return; }
+  if (PDAPP) { pdMenu(); G.part = 'pd'; AU.mood = 1; AU.cue = null; AU.engine(false, 0); AU.siren(false); return; }
   const cont = SAVE.started && !(SAVE.done && SAVE.ch === LAST_CH && SAVE.cp === 0);
   $('mCont').classList.toggle('hide', !cont);
   $('mContS').textContent = cont ? (SAVE.ch === 0 ? 'Prologue' : 'Chapter ' + SAVE.ch) + ' · ' + CHAPTERS[SAVE.ch].name + (SAVE.cp ? ' · checkpoint' : '') : '';
   // a copy with no manifest can't be installed as an app
   document.querySelectorAll('[data-act="install"]').forEach(b => b.classList.toggle('hide', !document.querySelector('link[rel="manifest"]')));
   G.part = 1;
-  AU.mood = 1; AU.engine(false, 0); AU.siren(false);
+  AU.mood = 1; AU.cue = null; AU.engine(false, 0); AU.siren(false);
 }
 function replayLogo(el) {
   el.classList.remove('play'); void el.offsetWidth; el.classList.add('play');
@@ -12650,7 +12671,7 @@ function togglePause(on) {
 }
 function showFail(reason) {
   const R = { pdstamped: G.ch === 4 ? ['Stamped', 'Two agents reached Leo while he was frozen. Stay behind the blocks, shoot the slates off the agents who are aiming, and roll when a Stamp is coming.'] : ['Stamped', 'The agent reached Leo. Keep more than a few steps ahead, so his slate never stays on you, and lead him close to Wukong.'], pddown: ['Down', 'Leo’s health ran out. Fight from behind the barricades, keep moving, and pick up the patch kits Vox throws you.'], pdko: ['Knocked out', 'Vance won the fist fight. When his arm goes back, block or dodge, then hit him while he’s open. Mashing light punches gets you caught.'], pdcaught: ['Stamped', 'A Registry agent reached Leo. Keep ahead of them, and in the server room swing Rack 07’s door when they’re close behind.'], caught: ['Caught', 'They had you. Stay out of the light, sneak when they are close, and break line of sight when they run.'], busted: ['Busted', 'The police boxed you in. Keep moving, cut through side streets and get out of their sight.'], wrecked: ['Wrecked', "The car couldn't take any more. Avoid head-on hits and let them crash into walls."], downed: ['Down', 'You took too many hits. Fight from cover, crouch to be a smaller target, and reload behind a wall.'], pdgate: ['Stamped', 'The agents at the moon gate got three hits in. Wait for the raised slate, then hit while it’s open: those hits count double.'], pdheard: ['Heard', 'An agent heard Leo. In the dark, move slowly or crouch near them; running makes noise, and noise brings them over.'], pdseen: ['Seen', 'A Registry agent saw Leo. Stay low in a hiding place while their light passes, and move only when no light is on you. Go where they have already looked.'] }[reason] || ['Failed', ''];
-  $('failT').textContent = R[0]; $('failS').textContent = R[1]; $('fail').classList.remove('hide'); AU.mood = 1; if (!IN.touch) setTimeout(focusFirst, 30);
+  $('failT').textContent = R[0]; $('failS').textContent = R[1]; $('fail').classList.remove('hide'); AU.mood = 1; AU.cue = null; if (!IN.touch) setTimeout(focusFirst, 30);
 }
 function panel(html) { $('panelB').innerHTML = html; $('panel').classList.remove('hide'); if (!IN.touch) setTimeout(focusFirst, 30); }
 function settingsHTML() {
@@ -12685,7 +12706,7 @@ function showCredits(after) {
   // Part 1's credits run for a few seconds, then the scene after them (a teaser for the sequel); "After the credits" replays it
   clearTimeout(showCredits.t); if (G.part === 1 && !after) { const r = G.run; showCredits.t = setTimeout(() => { if (G.mode === 'credits' && G.run === r) postCredits(); }, 7000); }
   G.mode = 'credits'; G.level = null; hideOverlays(); document.body.classList.remove('cine', 'carded'); document.body.classList.add('menu');
-  $('credits').classList.remove('hide'); replayLogo($('credits')); AU.theme('credits'); AU.mood = 1; AU.engine(false, 0); AU.sfx('stamp');
+  $('credits').classList.remove('hide'); replayLogo($('credits')); AU.theme('credits'); AU.mood = 1; AU.cue = null; AU.engine(false, 0); AU.sfx('stamp');
 }
 document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.sens != null) { SET.sens = +e.target.value; store.set('sens', SET.sens); } });
 document.addEventListener('click', e => {
