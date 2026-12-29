@@ -249,7 +249,7 @@ body.pdrp [data-act="restart"]{display:none}.pbtn small{font-weight:500;opacity:
   <div id="lookpad" class="hide"></div>
   <div id="stick"><div id="stickBase"><div id="knob"></div></div></div>
   <div id="btns">
-    <div class="col"><button class="tb" data-btn="throw" id="bThrow"><span id="bThrowL">Throw</span></button><button class="tb" data-btn="sneak" id="bSneak">Crouch</button><button class="tb" data-btn="reload" id="bReload"><span id="bReloadL">Reload</span></button><button class="tb" data-btn="swap" id="bSwap">Swap</button><button class="tb hide" data-btn="dodge" id="bDodge">Dodge</button></div>
+    <div class="col"><button class="tb" data-btn="throw" id="bThrow"><span id="bThrowL">Throw</span></button><button class="tb" data-btn="sneak" id="bSneak">Crouch</button><button class="tb" data-btn="reload" id="bReload"><span id="bReloadL">Reload</span></button><button class="tb hide" data-btn="hol" id="bHol"><span id="bHolL">Holster</span></button><button class="tb" data-btn="swap" id="bSwap">Swap</button><button class="tb hide" data-btn="dodge" id="bDodge">Dodge</button></div>
     <div class="col"><button class="tb" data-btn="view" id="bView"><span id="bViewL">View</span></button><button class="tb" data-btn="act" id="bAct"><span id="bActL">Action</span></button><button class="tb" data-btn="brake" id="bBrake">Brake</button><button class="tb hide" data-btn="block" id="bBlock">Block</button><button class="tb big fire" data-btn="fire" id="bFire"><span id="bFireL">Fire</span></button></div>
   </div>
   <button id="bPause" data-btn="pause" aria-label="Pause">II</button>
@@ -330,7 +330,7 @@ const K = {};
 const BTN = { brake: false, act: false, fire: false, block: false };
 let tapDodge = false, mouseBlock = false, tapWhip = false;
 const IN = { mx: 0, my: 0, mag: 0, thr: 0, steer: 0, point: false, sprint: false, sneak: false, brake: false, act: false, actHeld: false, throw: false, adv: false, pause: false, touch: false, last: 'key', lookX: 0, lookY: 0, fire: false, reload: false, view: false };
-let tapSel = 0, tapSw = false, tapSwap = false, tapAct = false, tapThrow = false, tapAdv = false, tapPause = false, tapReload = false, tapView = false, lookAX = 0, lookAY = 0, mouseFire = false;
+let tapHol = false, tapSel = 0, tapSw = false, tapSwap = false, tapAct = false, tapThrow = false, tapAdv = false, tapPause = false, tapReload = false, tapView = false, lookAX = 0, lookAY = 0, mouseFire = false;
 const NAV = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'];
 addEventListener('keydown', e => {
   if (NAV.includes(e.code)) e.preventDefault();
@@ -351,6 +351,7 @@ addEventListener('keydown', e => {
     case 'KeyF': tapWhip = true; break;
     case 'Digit1': tapSel = 1; break;
     case 'Digit2': tapSel = 2; break;
+    case 'KeyH': case 'Digit3': tapHol = true; break;
   }
 });
 addEventListener('keyup', e => { K[e.code] = false; });
@@ -411,6 +412,7 @@ function setupTouch() {
       else if (k === 'reload') tapReload = true;
       else if (k === 'view') tapView = true;
       else if (k === 'swap') tapSwap = true;
+      else if (k === 'hol') tapHol = true;
       else if (k === 'whip') tapWhip = true;
       b.classList.add('on');
     });
@@ -445,6 +447,7 @@ function pollInput(dt = .016) {
     if (edge(12) || edge(13)) tapSwap = true;
     if (edge(9)) tapPause = true;
     if (edge(11)) tapWhip = true;
+    if (edge(10)) tapHol = true;
     if (b(5) || b(10)) sprint = true;
     if (b(6) || b(4)) { brake = true; padBlock = true; }
     if (b(0)) held = true;
@@ -460,12 +463,12 @@ function pollInput(dt = .016) {
   }
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   IN.mx = mx; IN.my = my; IN.mag = Math.min(1, m); IN.point = point; IN.sprint = sprint; IN.brake = brake; IN.actHeld = held;
-  IN.act = tapAct; IN.throw = tapThrow; IN.adv = tapAdv || tapAct; IN.pause = tapPause; IN.reload = tapReload; IN.view = tapView; IN.swap = tapSwap; IN.sel = tapSel; IN.sw = tapSw;
+  IN.act = tapAct; IN.throw = tapThrow; IN.adv = tapAdv || tapAct; IN.pause = tapPause; IN.reload = tapReload; IN.view = tapView; IN.swap = tapSwap; IN.hol = tapHol; IN.sel = tapSel; IN.sw = tapSw;
   IN.fire = mouseFire || BTN.fire || padFire || (!!K.KeyF && !IN.fWhip); IN.whip = tapWhip && !!IN.fWhip; IN.padThr = padThr;
   // fist fights: hold to block (right mouse, Q, LB/LT, the Block button); tap to dodge (Space, B, the Dodge button)
   IN.block = mouseBlock || BTN.block || padBlock || !!K.KeyQ; IN.dodge = tapDodge;
   IN.lookX = lookAX; IN.lookY = lookAY; lookAX = lookAY = 0;
-  tapAct = tapThrow = tapAdv = tapPause = tapReload = tapView = tapSwap = tapSw = tapDodge = tapWhip = false; tapSel = 0;
+  tapAct = tapThrow = tapAdv = tapPause = tapReload = tapView = tapSwap = tapSw = tapDodge = tapWhip = tapHol = false; tapSel = 0;
 }
 function advTap() { tapAdv = true; }
 
@@ -3556,7 +3559,7 @@ async function chPort(cp) {
     if (cp === 4) placePlayer(L.marks.laptop.x, L.marks.laptop.y + 8, -Math.PI / 2);
     const kg = addNPC('kesar', 36.4 * T, 6.6 * T, 0); faceTo(kg, P);
     setObj('Kesar is between you and the door', { x: kg.x, y: kg.y, r: 26 });
-    toast(hint('Put the gun away (<kbd>2</kbd>) and walk past him.', 'Tap <b>Swap</b> to put the gun away and walk past him.'), 7);
+    toast(hint('Put the gun away (<kbd>H</kbd>) and walk past him.', 'Tap <b>Holster</b> to put the gun away and walk past him.'), 7);
     let told = 0;
     G.holdFire = () => { if (G.time - told < 4) return; told = G.time; faceTo(kg, P); bark('kesar', told > 0 && G.flags.kesarTold ? 'Everyone does.' : 'Go on, then. Everyone does.', 4); G.flags.kesarTold = true; toast("Leo's hand won't do it. Put the gun away and walk past him.", 4); };
     try { await until(() => (dist(P.x, P.y, kg.x, kg.y) < 34 && P.wpn !== 'gun') || !inRect(23, 4, 39, 9)); } finally { G.holdFire = null; }
@@ -5829,7 +5832,7 @@ R3.buildViewModel = function () {
   this.vmScene.add(g);
 };
 R3.viewModel = function () {
-  const fists = P.wpn === 'fists', show = P.mode === 'foot' && (P.gun.has || fists) && !this.cinema && !G.failed;
+  const fists = P.wpn === 'fists', show = P.mode === 'foot' && (P.gun.has || fists) && P.wpn !== 'none' && !this.cinema && !G.failed;
   this.vm.visible = show; if (!show) return false;
   const knife = P.wpn === 'knife'; this.vmGun.visible = !knife && !fists; this.vmKnife.visible = knife; this.vmFists.visible = fists;
   if (fists) {
@@ -8831,7 +8834,7 @@ function pdSgUI() {
   if ($('sgHud')) return;
   const st = document.createElement('style');
   st.textContent = `
-#sgHud{position:fixed;inset:0;pointer-events:none;z-index:3;font-family:Barlow,sans-serif;color:#fff}
+#sgHud{position:fixed;inset:0;pointer-events:none;z-index:7;font-family:Barlow,sans-serif;color:#fff}
 #sgHud.hide,#sgTb.hide{display:none}
 body.cine #sgHud,body.paused #sgHud,body.cine #sgTb,body.paused #sgTb,body.cine #sgLow{display:none}
 #sgHp{position:absolute;left:calc(16px + var(--sl,0px));bottom:calc(18px + var(--sb,0px));width:min(260px,44vw)}
@@ -8861,7 +8864,7 @@ body.cine #sgHud,body.paused #sgHud,body.cine #sgTb,body.paused #sgTb,body.cine 
 #sgLow{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(70,70,74,.55) 80%,rgba(40,40,44,.85) 100%);-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1);-webkit-mask-image:radial-gradient(ellipse at center,transparent 42%,#000 85%);mask-image:radial-gradient(ellipse at center,transparent 42%,#000 85%);transition:opacity .3s}
 #sgHurt{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(170,20,20,.55) 100%);transition:opacity .25s}
 #sgHurt.on{opacity:1;transition:none}#sgHurt.bl{opacity:.38}
-#sgTb{position:fixed;inset:0;pointer-events:none;z-index:4}
+#sgTb{position:fixed;inset:0;pointer-events:none;z-index:7}
 #sgTb button{position:absolute;border-radius:50%;background:rgba(15,17,32,.62);border:2px solid rgba(255,255,255,.26);color:#fff;font:800 10px Barlow,sans-serif;letter-spacing:.05em;text-transform:uppercase;pointer-events:auto;touch-action:none;display:grid;place-items:center;padding:2px;line-height:1.05;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 #sgTb button.on{background:rgba(255,255,255,.3)}#sgTb button.lit{background:rgba(255,179,71,.3);border-color:#ffc93c}
 #sgTb button.hide{display:none}
@@ -8884,7 +8887,7 @@ body.sg.touch #pdHint{display:none}
   for (const id of ['sgLow', 'sgHurt']) { const d = document.createElement('div'); d.id = id; document.body.appendChild(d); }
   // the phone's buttons: Fire, Aim, Reload, Shove, Roll, Slide and Use (cover is just walking into the blocks)
   const tb = document.createElement('div'); tb.id = 'sgTb'; tb.className = 'hide';
-  const B = [['fire', 'Fire', 78, 14, 18], ['aim', 'Aim', 58, 100, 20], ['shove', 'Shove', 54, 164, 22], ['reload', 'Reload', 56, 20, 104], ['roll', 'Roll', 54, 84, 92], ['slide', 'Slide', 48, 22, 168], ['use', 'Use', 48, 78, 156]];
+  const B = [['fire', 'Fire', 78, 14, 18], ['aim', 'Aim', 58, 100, 20], ['shove', 'Shove', 54, 164, 22], ['reload', 'Reload', 56, 20, 104], ['roll', 'Roll', 54, 84, 92], ['slide', 'Slide', 48, 22, 168], ['use', 'Use', 48, 78, 156], ['hol', 'Holster', 48, 134, 214]];
   tb.innerHTML = B.map(([k, l, s, r, b]) => `<button data-sg="${k}" class="${k === 'fire' ? 'fire' : ''}" style="width:${s}px;height:${s}px;right:calc(${r}px + var(--sr,0px));bottom:calc(${b}px + var(--sb,0px))"><span>${l}</span></button>`).join('');
   document.body.appendChild(tb);
   const S = PD.sg, LK = new Map();
@@ -8899,6 +8902,7 @@ body.sg.touch #pdHint{display:none}
       else if (k === 'roll') S.tin.roll = true;
       else if (k === 'slide') S.tin.slide = true;
       else if (k === 'use') S.tin.use = true;
+      else if (k === 'hol') S.tin.hol = true;
     });
     // dragging on Fire also turns, as on the game's own Fire button
     b.addEventListener('pointermove', e => { const p = LK.get(e.pointerId); if (!p) return; const kk = .0058 * SET.sens; lookAX += (e.clientX - p[0]) * kk; lookAY += (e.clientY - p[1]) * kk * (SET.invert ? -1 : 1); LK.set(e.pointerId, [e.clientX, e.clientY]); });
@@ -8917,8 +8921,8 @@ function pdSgIn() {
   d.reload = IN.reload || t.reload; d.shove = IN.view || t.shove; d.roll = IN.dodge || t.roll;
   const sn = IN.sneak; d.slide = (sn && !S.snPrev) || t.slide; if (sn) IN.sneak = false; S.snPrev = false;
   d.pw = [0, 1, 2, 3, 4].map(i => edge('Digit' + (i + 1)) || t.pw[i]);
-  d.use = t.use;
-  Object.assign(t, { aimT: false, reload: false, shove: false, roll: false, slide: false, use: false, pw: [0, 0, 0, 0, 0] });
+  d.use = t.use; d.hol = IN.hol || t.hol;
+  Object.assign(t, { aimT: false, reload: false, shove: false, roll: false, slide: false, use: false, hol: false, pw: [0, 0, 0, 0, 0] });
   return d;
 }
 
@@ -9158,10 +9162,14 @@ function pdSgStep(dt) {
   const S = PD.sg; if (!S || !S.on) return;
   const busy = !PD.free || G.scene || G.failed || !$('panel').classList.contains('hide');
   const inp = pdSgIn();
+  if (S.mode === 'gun' && inp.hol) { S.hol = !S.hol; S.rl = 0; S.ads = 0; AU.sfx('swap'); }
+  if (S.hol && !busy && inp.fireE) { S.hol = false; S.drawHold = true; AU.sfx('swap'); }
+  // the press that drew it doesn't fire, even held (the rifle is automatic): it fires from the next press
+  if (S.drawHold) { if (!inp.fire) S.drawHold = false; else inp.fire = inp.fireE = false; }
   pdSgNightStep(dt); pdSgWallStep(dt);
   if (!busy && inp.use) { const pr = pdPrompt(); if (pr) pr.fn(); }
   if (!busy) {
-    if (S.mode === 'gun') pdSgGunStep(dt, inp);
+    if (S.mode === 'gun' && !S.hol) pdSgGunStep(dt, inp);
     pdSgMove(dt, inp);
     if (S.mode === 'gun') pdSgPowers(dt, inp);
     pdSgQueue(dt);
@@ -9842,7 +9850,7 @@ function pdSgBarHit(b, d) { b.hp = Math.max(0, b.hp - d); pdSgBarLook(b); const 
 function pdSgVMStep(dt) {
   const S = PD.sg, V = S.vm, G2 = V.G, show = S.on && PD.free && !PD.lock && !G.scene && !G.failed;
   S.vmOn = show;
-  const cur = 'rifle'; G2.rifle.visible = show;
+  const cur = 'rifle'; G2.rifle.visible = show && !S.hol;
   if (!show) return;
   const g = G2[cur], ads = S.ads, mov = Math.hypot(IN.mx, IN.my) > .1;
   V.kick += (0 - V.kick) * Math.min(1, dt * 14);
@@ -9868,7 +9876,8 @@ function pdSgHud() {
   const hp = Math.max(0, S.hp / S.hpMax); $('sgHpF').style.width = (hp * 100).toFixed(1) + '%'; $('sgHp').classList.toggle('low', hp < .3);
   setText('sgKits', (S.voxHeld ? 'They’ve got Vox' : S.noVox ? 'Vox is cut off' : 'Vox’s kits: ' + S.kits) + (S.cover ? ' · In cover' : ''));
   $('sgLow').style.opacity = hp < .3 ? (.55 + (.3 - hp) * 1.5).toFixed(2) : 0;
-  if (S.mode === 'gun') { const id = S.have[S.gun], A = S.g[id]; $('sgAmV').innerHTML = (S.rl > 0 ? '··' : A.mag) + ' <small>/ ' + A.res + '</small>'; setText('sgAmW', PD_GUN[id].name + (S.rl > 0 ? ' · reloading' : '')); }
+  if (S.mode === 'gun' && S.hol) { $('sgAmV').innerHTML = 'Holstered'; setText('sgAmW', IN.touch ? 'Fire to draw' : 'H or fire to draw'); }
+  else if (S.mode === 'gun') { const id = S.have[S.gun], A = S.g[id]; $('sgAmV').innerHTML = (S.rl > 0 ? '··' : A.mag) + ' <small>/ ' + A.res + '</small>'; setText('sgAmW', PD_GUN[id].name + (S.rl > 0 ? ' · reloading' : '')); }
   else { $('sgAmV').innerHTML = ''; setText('sgAmW', ''); }
   $('sgAm').classList.toggle('hide', S.mode !== 'gun');
   $('sgPw').classList.toggle('hide', S.mode !== 'gun' || (S.noWk && S.pwOnly == null));
@@ -12000,11 +12009,15 @@ function weaponStep(dt) {
   IN.fWhip = (G.part === 1 || G.free) && !G.brawl && P.mode === 'foot' && P.gun.has && P.wpn === 'gun';
   if (G.brawl) return; // fists are handled by the fight itself (roam.js)
   const gn = P.gun; gn.cd = Math.max(0, gn.cd - dt); P.recoil = Math.max(0, P.recoil - dt * .45); P.knifeCD = Math.max(0, P.knifeCD - dt); P.swing = Math.max(0, P.swing - dt);
+  // holster (H, 3, L3, the Holster button): at any point on foot, cutscenes and standoffs included; again draws what he had
+  if (IN.hol && P.mode === 'foot' && gn.has && !G.card) { if (P.wpn === 'none') P.wpn = P.wpnLast || 'gun'; else { P.wpnLast = P.wpn; P.wpn = 'none'; } gn.reload = 0; AU.sfx('swap'); }
   if (!G.scene && P.mode === 'foot' && gn.has && (IN.swap || IN.sel)) { const w = IN.sel === 1 ? 'gun' : IN.sel === 2 ? 'knife' : P.wpn === 'gun' ? 'knife' : 'gun'; if (w !== P.wpn) { P.wpn = w; gn.reload = 0; AU.sfx('swap'); } }
   if (gn.reload > 0) { gn.reload -= dt; if (gn.reload <= 0) { gn.reload = 0; const n = Math.min(gn.cap - gn.mag, gn.res); gn.mag += n; gn.res -= n; } }
   if (G.scene || G.failed || P.mode !== 'foot' || !gn.has) return;
   // a moment where Leo won't use it (Kesar in the office): the trigger does nothing, and a level says why
   if (G.holdFire && (IN.fire || IN.whip)) { if (G.holdFire.call) G.holdFire(); return; }
+  // holstered: the trigger draws the gun (this press doesn't fire it)
+  if (P.wpn === 'none') { if (IN.fire || IN.whip) { P.wpn = P.wpnLast || 'gun'; AU.sfx('swap'); } return; }
   if (P.wpn === 'knife') { if (IN.fire) knifeAttack(); return; }
   if (IN.reload) reload();
   if (IN.whip) { pistolWhip(); return; }
@@ -12373,11 +12386,12 @@ function hudStep(dt) {
   setCls('xh', 'hide', !aiming); setCls('hpP', 'hide', !inPlay || P.mode !== 'foot');
   $('hpPF').style.width = P.hp.toFixed(0) + '%'; setCls('hpP', 'low', P.hp < 35);
   setCls('ammo', 'hide', !inPlay || !P.gun.has || P.mode !== 'foot');
-  setText('ammoV', G.brawl ? 'Fists' : P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', G.brawl ? 'Hold block · tap dodge' : P.wpn === 'knife' ? '1 · 2 to switch' : gunSpec().name);
+  setText('ammoV', G.brawl ? 'Fists' : P.wpn === 'none' ? '<small>Holstered</small>' : P.wpn === 'knife' ? 'Knife' : P.gun.reload > 0 ? 'Reloading' : P.gun.mag + ' <small>/ ' + P.gun.res + '</small>'); setText('ammoW', G.brawl ? 'Hold block · tap dodge' : P.wpn === 'none' ? (IN.touch ? 'Fire or Draw to arm' : 'H or fire to draw') : P.wpn === 'knife' ? '1 · 2 to switch' : gunSpec().name);
   G.hitT = Math.max(0, (G.hitT || 0) - dt); setCls('xh', 'hit', G.hitT > 0); setCls('xh', 'head', G.hitT > 0 && !!G.hitHead);
   const dm = $('dmg'); const op = +dm.style.opacity || 0; if (op > 0) dm.style.opacity = Math.max(P.hp < 30 ? .35 : 0, op - dt * .8).toFixed(3);
   setCls('lockHint', 'hide', !(aiming && !IN.touch && !locked() && !G.paused && !G.failed));
   setCls('bFire', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has)); setCls('bReload', 'hide', !(inPlay && ((P.mode === 'foot' && P.gun.has) || (P.mode === 'car' && G.free)))); setText('bReloadL', P.mode === 'car' ? 'Radio' : 'Reload'); setCls('bView', 'hide', !(inPlay && P.mode === 'car')); setText('bViewL', 'View'); setCls('bSwap', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has) || !!G.brawl); setText('bFireL', G.brawl ? 'Punch' : P.wpn === 'knife' ? 'Stab' : 'Fire');
+  if ($('bHol')) { setCls('bHol', 'hide', !(inPlay && P.mode === 'foot' && P.gun.has) || !!G.brawl); setText('bHolL', P.wpn === 'none' ? 'Draw' : 'Holster'); }
   setCls('bWhip', 'hide', !(inPlay && IN.fWhip)); setCls('bBlock', 'hide', !(inPlay && G.brawl)); setCls('bDodge', 'hide', !(inPlay && G.brawl)); if (G.brawl) { setCls('bReload', 'hide', true); setCls('bThrow', 'hide', true); setCls('bSneak', 'hide', true); }
   setCls('lookpad', 'hide', !(fpv && P.mode === 'foot'));
   if (G.scene || G.card || !inPlay) unlockPointer();
@@ -12478,7 +12492,7 @@ function settingsHTML() {
   return `<h3>Settings</h3><label class="tog"><span>Look speed</span><input class="rng" type="range" min=".4" max="2.2" step=".1" value="${SET.sens}" data-sens></label>${row('invert', 'Invert look')}${row('snd', 'Sound')}${row('mus', 'Music')}${row('shake', 'Screen shake')}${gfx}${row('hq', 'Sharper 2.5D view')}<button class="pbtn ghost" data-act="reset">Reset progress</button><button class="pbtn" data-act="close">Done</button>`;
 }
 function controlsHTML() {
-  return `<h3>Controls</h3><div class="ctl"><div><h4>Keyboard</h4><p><kbd>WASD</kbd> move / drive · <kbd>Shift</kbd> run<br><kbd>C</kbd> sneak · <kbd>E</kbd> act, hold to use<br><kbd>Q</kbd> throw a coin · <kbd>Space</kbd> handbrake<br>Click fire · <kbd>F</kbd> pistol whip (quiet) · <kbd>R</kbd> reload<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p></div><div><h4>Touch</h4><p>Drag on the left half to move or steer. Push all the way to run.<br><b>Action</b>, <b>Sneak</b>, <b>Throw</b> and <b>Brake</b> on the right. With a gun, <b>Fire</b>, and <b>Whip</b> to hit whoever's in front of you. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick move · <b>A</b> act · <b>B</b> sneak · <b>X</b> throw<br><b>RT</b> fire · <b>R3</b> whip · <b>RB</b> run · <b>LB</b>/<b>LT</b> brake · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>`;
+  return `<h3>Controls</h3><div class="ctl"><div><h4>Keyboard</h4><p><kbd>WASD</kbd> move / drive · <kbd>Shift</kbd> run<br><kbd>C</kbd> sneak · <kbd>E</kbd> act, hold to use<br><kbd>Q</kbd> throw a coin · <kbd>Space</kbd> handbrake<br>Click fire · <kbd>F</kbd> pistol whip (quiet) · <kbd>R</kbd> reload<br><kbd>1</kbd> <kbd>2</kbd> gun or knife · <kbd>H</kbd> holster<br><kbd>Enter</kbd> next line · <kbd>X</kbd> skip scene · <kbd>Esc</kbd> pause</p></div><div><h4>Touch</h4><p>Drag on the left half to move or steer. Push all the way to run.<br><b>Action</b>, <b>Sneak</b>, <b>Throw</b> and <b>Brake</b> on the right. With a gun, <b>Fire</b>, <b>Whip</b> to hit whoever's in front of you, and <b>Holster</b> to put it away. Tap to read on.</p></div><div><h4>Controller</h4><p>Left stick move · <b>A</b> act · <b>B</b> sneak · <b>X</b> throw<br><b>RT</b> fire · <b>R3</b> whip · <b>L3</b> holster · <b>RB</b> run · <b>LB</b>/<b>LT</b> brake · <b>Start</b> pause</p></div></div><button class="pbtn" data-act="close">Done</button>`;
 }
 function chaptersHTML() {
   let h = '<h3>Chapters</h3><div class="chl">';
