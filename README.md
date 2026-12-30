@@ -14,14 +14,14 @@ Instead of a normal portfolio page, the site is a 3D room you can walk around in
 - **Music:** some of my vinyl, album covers on the wall and speakers that play lo-fi.
 - **News pill:** a short announcement driven by `news.json`, plus a news feed pulled from Mandalink's announcement board.
 - **The city:** step out of the room into an island version of Bangalore, ringed by shallows, deep water and the Far Range mountains. You can walk, drive, wade out to the buoys, or take the ferry or swim to the Far Range and climb it: from base camp past scree, a rockfall gully, a windy ledge, ice, a whiteout and a snow bridge, with three checkpoints and the cold to watch, to the summit, where Bangalore is behind you and the patchwork ahead (after your first climb a rope line makes it quick). Cross the ridge and you come down into a small kingdom that Rayan's character rules, with a throne, a bell the townsfolk copy, a build plaza, a race round the castle, hide and seek and his missing crown. Beyond it the land is one open world with no gates: walk on from the kingdom to the Mapmakers' Town, the hub where the borders meet, where six mapmakers argue over their maps of the patchwork; settle their arguments with what you've really seen, and pin up your own map. North-east of the town is the Iron Reach, a factory that runs itself: fight its robots through the slag yard and the foundry, then the Foreman at the core, and the whole place shuts down. Your tower has an underground garage with about ten vehicles to take out.
-- **My games:** *Paid in Full* and its sequel *Past Due*, two first-person games for the web, out on 13 January 2027 (see below).
+- **My games:** *Paid in Full* and its sequel *Past Due*, two first-person games for the web, coming soon (delayed, no date yet; see below).
 - **Mandalink story and mini-games:** a Mandalink world of radical islands, side quests and a growing list of arcade games.
 - **Private channel:** the walkie-talkie on the desk (or `/#chat`) opens an end-to-end encrypted, password-protected chat. See below.
 - **Simple view** for anyone who just wants the information without the 3D.
 
 ## My games
 
-Two first-person games I made for the web, drawn in the same 3D style as the room. Both come out on 13 January 2027; the site shows them from that day in Latest, with a project page each (add `?preview` to the address to see them early).
+Two first-person games I made for the web, drawn in the same 3D style as the room. They've been delayed and have no date yet; the site shows them as Coming soon in Latest and won't put them live by itself. Each has a project page (add `?preview` to the address to see them, and the Out now card).
 
 - **[Paid in Full](https://paidinfull.rayanupadhyay.com):** Leo's father signed for a loan the family can't pay, and Leo flies to Dubai to work it off, but the debt only goes up. A prologue, eight chapters and an epilogue, then free roam. Download: `downloads/paid-in-full.html` (one file, plays offline), or the Android app, `downloads/paid-in-full-1.0.apk`.
 - **[Past Due](https://pastdue.rayanupadhyay.com):** the sequel. Leo paid off a debt that was never meant to be paid, and the Registry comes to Bangalore to close his file. A prologue and five chapters. Download: `downloads/past-due.html`, or the Android app, `downloads/past-due-1.0.apk`.
