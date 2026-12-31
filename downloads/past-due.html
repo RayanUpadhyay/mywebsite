@@ -5245,14 +5245,14 @@ R3.facadeMat = function (k) {
   const THREE = this.T3, [map, em] = this.facadeTex(k);
   const m = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: .95, roughness: [.25, .85, .9, .9][k], metalness: [.55, .05, .02, .02][k] });
   m.onBeforeCompile = sh => {
-    sh.uniforms.gT = { value: this.gritTex() }; if (this.hiFx()) sh.fragmentShader = '#define PIF_HI\n' + sh.fragmentShader;
+    sh.uniforms.gT = { value: this.gritTex() }; sh.uniforms.fFarK = this.facFarK || (this.facFarK = { value: 1 }); if (this.hiFx()) sh.fragmentShader = '#define PIF_HI\n' + sh.fragmentShader;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aBC; varying vec3 vWP; varying vec3 vWN; varying vec2 vBC;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWP = (modelMatrix * vec4(transformed, 1.0)).xyz * 0.125; vWN = normalize(mat3(modelMatrix) * objectNormal); vBC = aBC;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; varying vec2 vBC; uniform sampler2D gT; float gFn;\nfloat fHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; varying vec2 vBC; uniform sampler2D gT; uniform float fFarK; float gFn;\nfloat fHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
       .replace('#include <map_fragment>', `
         vec3 fan = abs(vWN); float fRoof = step(0.5, fan.y); float fHz = fan.x > fan.z ? vWP.z : vWP.x; vec2 fK = floor(vBC + 0.5); float fB = fHash(fK);
         vec2 fuv = vec2(fHz / 32.0 + floor(fB * 28.0) * 0.125, (vWP.y - 4.0) / 28.0 + floor(fB * 12.0) * 0.125);
-        float fFar = smoothstep(1100.0, 3200.0, length(vViewPosition)); vec3 fCol = texture2D(map, fuv, fFar * 2.5).rgb * mix(0.82, 1.15, fHash(fK + 1.7));
+        float fFar = smoothstep(1100.0, 3200.0, length(vViewPosition) * fFarK); vec3 fCol = texture2D(map, fuv, fFar * 2.5).rgb * mix(0.82, 1.15, fHash(fK + 1.7));
         float fShop = step(vWP.y, 4.0) * (1.0 - fRoof);
         vec3 fSign = vec3(fHash(fK + 3.1), fHash(fK + 5.3), fHash(fK + 9.7)) * 0.7 + 0.08;
         float fSx = fract(fHz / 5.0), fLh = fHash(vec2(floor(fHz * 3.4), fK.y + 3.0)), fLet = step(3.17 + fLh * 0.06, vWP.y) * step(vWP.y, 3.5 - fLh * 0.08) * step(0.2, fSx) * step(fSx, 0.8) * step(fract(fHz * 3.4), 0.6) * step(0.12, fHash(vec2(floor(fHz * 3.4), fK.y + floor(fHz / 5.0)))) * (1.0 - step(0.5, fract(vWP.y * 9.0 + fLh)) * step(0.7, fLh));
@@ -5452,9 +5452,9 @@ R3.build = function (L) {
   s.background = new THREE.Color(pal.fog); s.fog = new THREE.Fog(pal.fog, pal.far > 3000 ? 600 : 240, pal.far);
   // the site's sky dome: fog colour at the horizon to the top colour overhead, and stars
   const skyR = pal.far + 1200;
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(skyR, 32, 16), new THREE.ShaderMaterial({ uniforms: { top: { value: new THREE.Color(pal.top) }, bot: { value: new THREE.Color(pal.fog) }, glow: { value: new THREE.Color(pal.glow || '#000000') } }, side: THREE.BackSide, depthWrite: false, fog: false,
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(skyR, 32, 16), new THREE.ShaderMaterial({ uniforms: { top: { value: new THREE.Color(pal.top) }, bot: { value: new THREE.Color(pal.fog) }, glow: { value: new THREE.Color(pal.glow || '#000000') }, under: this.skyUnder || (this.skyUnder = { value: 1 }) }, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
-    fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform vec3 top; uniform vec3 bot; uniform vec3 glow; varying vec3 vD; void main(){\n#include <logdepthbuf_fragment>\n float h = clamp(vD.y, 0.0, 1.0); gl_FragColor = vec4(mix(bot, top, pow(h, 0.5)) + glow * pow(1.0 - h, 7.0), 1.0); }' }));
+    fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform vec3 top; uniform vec3 bot; uniform vec3 glow; uniform float under; varying vec3 vD; void main(){\n#include <logdepthbuf_fragment>\n float h = clamp(vD.y, 0.0, 1.0); gl_FragColor = vec4(mix(bot, top, pow(h, 0.5)) + glow * pow(1.0 - h, 7.0) * mix(smoothstep(-0.06, 0.0, vD.y), 1.0, under), 1.0); }' }));
   sky.frustumCulled = false; sky.renderOrder = -10; s.add(sky); this.sky = sky; this.skyR = skyR;
   const st = []; for (let i = 0; i < 1100; i++) { const a = Math.random() * TAU, b = Math.acos(Math.random() * .95), r = skyR - 100; st.push(r * Math.sin(b) * Math.cos(a), r * Math.cos(b), r * Math.sin(b) * Math.sin(a)); }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(st, 3));
@@ -8354,7 +8354,13 @@ function pdDubaiStep(dt) {
   if (R3.waterT) R3.waterT.value = G.time;
   // the whole city in view, whatever the graphics setting: it's one shot
   let q = 1; try { q = [.55, .8, 1][R3.quality().lvl]; } catch (e) { /* full distance */ }
-  const far = Math.max(1900, R3.pal.far * q); D.sc.fog.near = 900; D.sc.fog.far = far; c.near = 1.2; c.far = far + 400;
+  // Part 1's camera looks down on the city, so its facades blur their windows from 140 m out, and its sky glows below
+  // the horizon. Here the camera stands in the street: tower tops are far away, and from up high the sky shows past
+  // the map's edge. So the windows stay sharp twice as far, and below the horizon the sky is the fog's colour
+  if (R3.facFarK) R3.facFarK.value = .5; if (R3.skyUnder) R3.skyUnder.value = 0;
+  // from the street the tower tops are 250 to 300 m away: the fog and the far plane stay well past them, or they fog
+  // into flat dark slabs and their tops get cut off
+  const far = Math.max(3600, R3.pal.far * q); D.sc.fog.near = 1500; D.sc.fog.far = far; c.near = 1.2; c.far = far + 400;
   // after the credits: close on Vox, and the other world far up in the sky (inside the sky's sphere)
   if (PD.post && PD.post.dxb) { c.near = PD.post.near || .3; c.far = R3.skyR * 1.05; }
   const ss = Math.min(1, c.far * .9 / R3.skyR); R3.sky.scale.setScalar(ss); R3.stars.scale.setScalar(ss); R3.sky.position.copy(c.position); R3.stars.position.copy(c.position);
@@ -8364,6 +8370,7 @@ function pdDubaiStep(dt) {
 function pdDubaiDrop() {
   const D = PD.dxb; if (!D) return;
   try { R3.clearChunks(); R3.dispose(R3.scene); if (R3.envRT) { R3.envRT.dispose(); R3.envRT = null; } } catch (e) { /* gone already */ }
+  if (R3.facFarK) R3.facFarK.value = 1; if (R3.skyUnder) R3.skyUnder.value = 1;
   R3.scene = null; R3.L = null; R3.pool = null; R3.applied = null; PD.dxb = null;
   PD.cam.near = .05; PD.cam.far = 600; PD.cam.updateProjectionMatrix();
 }
