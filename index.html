@@ -16886,22 +16886,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function rufTemper(t, up){ let line = up ? HU_TEMPER_UP[t] : HU_TEMPER_DOWN[t]; if (!line) return; if (!up && t === 0 && !huHelped()) line = 'You’ve been gentle for a while now. I’ll remember that.';
     setTimeout(() => { try { if (rufWhere() && RUF.m && RUF.m.root.parent && RUF.m.root.visible) rufSay(line, 5600); else phMsg('blk', line); } catch (e) { try { phMsg('blk', line); } catch (e2) {} } }, 5600); }
 
-  // ======================= little things: voicemail, achievements, night, pets =======================
-  // voicemail: the phone on the desk has messages from villains you haven't beaten
-  const TAUNTS = { synthetic: 'I’m made of fake data points, and I’m still more real than your excuses.', scrambler: '汉字? More like ‘have fun’. I scrambled your radicals again.', record: 'I’m calling to say… I’m calling to say… I’m calling to say…', overfit: 'I memorised every move you’ve ever made. Try something new. You can’t.', deadline: 'Tick tock. You have less time than you think.' };
-  let vmI = 0, phoneG = null;
-  function buildPhone(){
-    const g = phoneG = new THREE.Group(); g.position.set(-2.3, .8, -4.2); g.rotation.y = .3; scene.add(g);
-    box(.16, .02, .3, mat(0x16181D, { roughness: .3, metalness: .3 }), 0, .01, 0, g); const scr = box(.14, .005, .26, glowM(0x3C7CFF, { emissiveIntensity: .3 }), 0, .023, 0, g); g.userData.scr = scr;
-    const led = sph(.012, glowM(0xFF3C3C, { emissiveIntensity: 1.5 }), .05, .03, -.12, g); g.userData.led = led;
-    g.userData.egg = 'voicemail'; LABELS.voicemail = 'Check your voicemail';
-  }
-  function playVoicemail(){
-    const left = BOSSES.filter(d => !beaten.has(d.id) && TAUNTS[d.id]);
-    if (!left.length) { tone(520, .1, 'sine', .04); return say('No new voicemail. Every villain you know is locked up. Suspiciously quiet.', 3600); }
-    const d = left[vmI++ % left.length]; [0, 160].forEach(t => setTimeout(() => tone(1400, .08, 'sine', .04), t));
-    ach('voicemail'); return say(`Voicemail from ${d.name}: “${TAUNTS[d.id]}” (${left.length} unheard)`, 5200);
-  }
+  // ======================= little things: achievements, night, pets =======================
   // achievements: checked every couple of seconds, so nothing else needs to know about them
   const ACH = [
     ['lair', 'Down the rabbit hole', 'Found the lair behind the bookshelf.', () => found.has('lair')],
@@ -16914,7 +16899,6 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     ['first', 'First blood', 'Beat your first villain.', () => beaten.size > 0],
     ['mine', 'Know yourself', 'Beat all five of Rayan’s own creatures.', () => BOSSES.slice(0, 5).every(d => beaten.has(d.id))],
     ['spark', 'Let there be light', 'Started a new universe from seven memories.', () => firstSpark],
-    ['voicemail', 'New message', 'Listened to a villain’s voicemail.', () => false],
     ['pet', 'Good boy', 'Got a pet.', () => petK !== 'none'],
     ['convergence', 'Everything, everywhere, all at once', 'Survived Convergence.', () => cvWon],
     ['diwali', 'Festival of lights', 'Visited during Diwali.', () => false, 'retired'],
@@ -19519,7 +19503,6 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (EV && EV.k === 'cv' && EV.cx && EV.cx.gal && EV.cx.gal.phase === 'eat') galEat(dt, now);
     biteStep(dt, now);
     petStep(dt, now);
-    if (phoneG) phoneG.userData.led.visible = BOSSES.some(d => !beaten.has(d.id) && TAUNTS[d.id]) && Math.floor(now / 600) % 2 === 0;
     if (lairScene && !junk) buildJunk();
     if (lairScene) lairExtras(dt, now);
     if (lairScene && !comicG) buildComic();
@@ -23345,7 +23328,6 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (p.egg === 'abapp') return flyTo(views.abapp.pos.clone(), views.abapp.look, () => window.ruAbApp && window.ruAbApp());
     if (p.egg === 'builder') return flyTo(views.builder.pos.clone(), views.builder.look, openBuilder);
     if (p.egg === 'switch') return flipLights();
-    if (p.egg === 'voicemail') return playVoicemail();
     if (p.egg === 'surfer') return surferRematch();
     if (p.egg === 'lastpage') return closeComic();
     if (p.egg === 'cmask') { tone(300, .2, 'sine', .03); return say('A cheap red mask with a star on it. The Copycat\u2019s? But it was just a story\u2026', 4200); }
@@ -23667,7 +23649,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   setMuted(muted);
   $('#soundBtn').onclick = () => { audio(); setMuted(!muted); if (!muted) tone(660, .1, 'sine', .08); };
   // things saved from last time that change the scenes: only once every scene variable exists
-  try { if (lowFx) applyFx(); if (scarOn) setScar(true); if (altOn) setAlt(true); buildTrophy(); buildSpark(); buildPhone(); buildGalTrophy(); buildBite(); placeMask(false); if (petK !== 'none') setPet(petK); } catch (err) { console.error(err); }
+  try { if (lowFx) applyFx(); if (scarOn) setScar(true); if (altOn) setAlt(true); buildTrophy(); buildSpark(); buildGalTrophy(); buildBite(); placeMask(false); if (petK !== 'none') setPet(petK); } catch (err) { console.error(err); }
   // the bedroom and everything else built into the main scene by now: small fittings win over what they're fixed to (zRank)
   try { zRank(scene); } catch (e) { console.error(e); }
   requestAnimationFrame(frame);
