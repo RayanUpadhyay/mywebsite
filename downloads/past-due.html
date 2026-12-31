@@ -1895,7 +1895,7 @@ function miniImage(L) {
 /* Paid in Full: actors (people, guards and their senses, pathfinding, cars, traffic and pursuit) */
 
 const LOOK = {
-  leo: { name: 'Leo', skin: '#c68a5c', hair: '#1b1410', top: '#2f8f8a', top2: '#256f6b', legs: '#2c3d5c', hood: true, col: '#3fe0d0' },
+  leo: { name: 'Leo', skin: '#e9b98f', hair: '#2a2019', hair2: '#5a4030', buzz: true, young: true, lip: '#c07f72', top: '#36a394', top2: '#2d8c80', legs: '#2c3d5c', hood: true, col: '#3fe0d0' },
   kesar: { name: 'Kesar', skin: '#b57a52', hair: '#9a9a9a', top: '#ece8df', top2: '#d9d4c8', legs: '#4a4d55', vest: '#5b606b', bald: true, col: '#ffb347' },
   imran: { name: 'Imran', skin: '#a8714b', hair: '#141414', top: '#23262e', top2: '#1b1d24', legs: '#16181d', beard: true, col: '#ff5a5a' },
   noor: { name: 'Noor', skin: '#b98058', hair: '#2a1a14', top: '#3d6b4f', top2: '#335a43', legs: '#2d2d38', scarf: '#c9a227', col: '#9be15d' },
@@ -5329,9 +5329,9 @@ R3.gritTex = function () {
 };
 // per class: noise scale (1 / the size of one tile of noise), roughness swing, colour swing, contact darkening, its height
 // [noise scale, roughness swing, colour swing, darkening at the floor, how high that darkening reaches], in Paid in Full's units
-// room: interiors with pale painted walls (Past Due's rooms), finer and much gentler, so a cream wall doesn't look stained
+// room: interiors with pale painted walls (the sequel's rooms), finer and much gentler, so a cream wall doesn't look stained
 const GRIT = { obj: [1 / 90, .3, .26, .3, 3.4], ground: [1 / 150, .36, .2, 0, 0], room: [1 / 20, .22, .055, .2, 3.2] };
-// Paid in Full draws in units of 8 to the metre and Past Due's own scenes in metres; the people and props they share use
+// Paid in Full draws in units of 8 to the metre and the sequel's own scenes in metres; the people and props they share use
 // the same materials, so whichever is drawing sets the noise's scale and the contact shadow's height for that frame.
 R3.gritUnits = function (metres) {
   if (!this._gu || this._gm === metres) return; this._gm = metres; const k = metres ? M8 : 1;
@@ -5339,7 +5339,7 @@ R3.gritUnits = function (metres) {
 };
 R3.grit = function (m, cls = 'obj') {
   if (!m || !m.isMeshStandardMaterial || m.userData.grit || m.transparent) return m;
-  // a material that already has a shader hook (Past Due's room, lit the site's old way) keeps it: the grit runs after it
+  // a material that already has a shader hook (the sequel's room, lit the site's old way) keeps it: the grit runs after it
   const base = this.T3.Material.prototype.onBeforeCompile, prev = m.onBeforeCompile !== base ? m.onBeforeCompile : null, prevKey = prev && m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
   const G0 = GRIT[cls]; if (!G0) return m;
   this._gu = this._gu || {};
@@ -5910,7 +5910,55 @@ R3.updateGround = function (L) {
 
 /* ---------- people (built like the site's avatars, in metres) and cars ---------- */
 const MATC = new Map();
+R3.smat = function (c, o) { c = c || '#888888'; const key = 'S' + c + (o ? JSON.stringify(o) : ''); let m = MATC.get(key); if (!m) { m = new this.T3.MeshStandardMaterial(Object.assign({ color: c, roughness: .65 }, o || {})); m.userData.keep = true; m.userData.grit = 'none'; MATC.set(key, m); } return m; };
 R3.std = function (c, o) { c = c || '#888888'; const key = c + (o ? JSON.stringify(o) : ''); let m = MATC.get(key); if (!m) { m = new this.T3.MeshStandardMaterial(Object.assign({ color: c, roughness: .65 }, o || {})); m.userData.keep = true; this.grit(m); MATC.set(key, m); } return m; };
+R3.sgeo = function (lite) {
+  const key = lite ? '_sgl' : '_sg'; if (this[key]) return this[key];
+  const THREE = this.T3, k = g => { g.userData.keep = true; return g; }, n = lite ? 8 : 14, m = lite ? 6 : 10;
+  return this[key] = {
+    ball: k(new THREE.SphereGeometry(1, n, m)),
+    // a soft spike: a cone with a rounded tip
+    spike: k((() => { const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(new THREE.Vector2(Math.max(.02, (1 - t) ** 1.15) * (t > .82 ? Math.cos((t - .82) / .18 * Math.PI / 2) * .9 + .1 : 1), t)); } pts.push(new THREE.Vector2(0, 1)); return new THREE.LatheGeometry(pts, lite ? 5 : 9); })()),
+    // the cropped hair, laid on the head's own shape: the top of the head sphere, cut along a hairline, pushed out a touch
+    buzz: k((() => { const TM = Math.PI * .62, R = 1.02, g = new THREE.SphereGeometry(R, lite ? 18 : 48, lite ? 8 : 20, 0, Math.PI * 2, 0, TM), P = g.attributes.position;
+      // every column of the cap ends exactly on the hairline: high over the forehead, a notch at each temple, down over the ears, low at the nape
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), th = Math.acos(Math.max(-1, Math.min(1, y / R)));
+        if (th < 1e-4) continue; const ang = Math.atan2(z, x), c = Math.cos(ang), a = Math.abs(ang);
+        const lim = Math.PI * (.5 + (c > 0 ? -.19 * c : -.1 * c) + .05 * Math.exp(-(((a - .8) / .2) ** 2))), t = th / TM * lim, sn = Math.sin(t) / Math.sin(th);
+        P.setXYZ(i, x * sn, R * Math.cos(t), z * sn); }
+      g.computeVertexNormals(); return g; })()),
+    ballH: k(new THREE.SphereGeometry(1, lite ? 14 : 32, lite ? 10 : 20)),
+    domeH: k(new THREE.SphereGeometry(1, lite ? 16 : 40, lite ? 6 : 14, 0, Math.PI * 2, 0, Math.PI * .5)),
+    // one smooth head: a sphere sculpted into a soft square jaw and a slightly flat face, so nothing intersects
+    head: k((() => { const g = new THREE.SphereGeometry(1, lite ? 14 : 36, lite ? 10 : 26), P = g.attributes.position;
+      for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+        if (y < 0) { const t = -y; const sq = 1 + .1 * Math.sin(t * Math.PI); x *= sq * (1 - .1 * t * t); z *= sq * (1 - .2 * t * t); }
+        if (x > .55) x = .55 + (x - .55) * .7;
+        P.setXYZ(i, x, y, z); }
+      g.computeVertexNormals(); return g; })()),
+    headY: k((() => { const g = new THREE.SphereGeometry(1, lite ? 14 : 36, lite ? 10 : 26), P = g.attributes.position;
+      for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+        // a real jaw: the cheeks hold their width down to the jaw's angle, then the jawline runs in to a narrow chin
+        if (y < .05) { const t = Math.min(1, (.05 - y) / 1.05), zs = t < .6 ? 1 - .08 * (t / .6) ** 2 : .92 - .34 * ((t - .6) / .4) ** 1.6;
+          z *= zs; if (x < 0) x *= 1 - .18 * t * t; else x *= 1 - .05 * t; if (x > 0 && t > .7) x += .06 * (t - .7) / .3 * Math.max(0, 1 - Math.abs(z) * 4); }
+        if (x > .55) x = .55 + (x - .55) * .7;
+        P.setXYZ(i, x, y, z); }
+      g.computeVertexNormals(); return g; })()),
+    dome: k(new THREE.SphereGeometry(1, n, m, 0, Math.PI * 2, 0, Math.PI * .52)),
+    band: k(new THREE.SphereGeometry(1, n, Math.max(4, m >> 1), 0, Math.PI * 2, Math.PI * .4, Math.PI * .24)),
+    jaw: k(new THREE.SphereGeometry(1, n, m, Math.PI * .6, Math.PI * .8, Math.PI * .68, Math.PI * .2)),
+    leg: k(new THREE.CapsuleGeometry(.088, .66, lite ? 3 : 5, n).translate(0, -.42, 0)),
+    shoe: k(new THREE.SphereGeometry(.1, n, m, 0, Math.PI * 2, 0, Math.PI * .62)),
+    torso: k(new THREE.CapsuleGeometry(.22, .3, lite ? 3 : 6, n + 2)),
+    vest: k(new THREE.CapsuleGeometry(.232, .22, lite ? 3 : 6, n + 2)),
+    neck: k(new THREE.CylinderGeometry(.062, .068, .12, n)),
+    roll: k(new THREE.TorusGeometry(.16, .062, lite ? 6 : 10, n + 4)),
+    cord: k(new THREE.CapsuleGeometry(.008, .14, 2, 6)),
+    arm: k(new THREE.CapsuleGeometry(.072, .5, lite ? 3 : 5, n).translate(0, -.32, 0)),
+    hand: k(new THREE.SphereGeometry(.072, n, m)),
+    cap2: k(new THREE.CapsuleGeometry(.011, .05, 2, 6))
+  };
+};
 R3.pgeo = function () {
   if (this._pg) return this._pg; const THREE = this.T3, k = g => { g.userData.keep = true; return g; };
   return this._pg = {
@@ -6011,29 +6059,65 @@ R3.dress = function (body, head, armL, armR, u, legs) {
 };
 R3.person = function (p) {
   if (p.look && p.look.blocky) return this.blocky(p);
-  const THREE = this.T3, PG = this.pgeo(), L = p.look, M = c => this.std(c), skinM = this.std(L.skin, { roughness: .7 });
+  const THREE = this.T3, PG = this.pgeo(), L = p.look, M = c => this.std(c), skinM = this.smat(L.skin, { roughness: .62 });
   const hold = new THREE.Group(), body = new THREE.Group(); hold.add(body); body.scale.setScalar(M8 * (L.scale || 1));
   const sh = new THREE.Mesh(this.geo.blob, this.mats.blob); sh.scale.set(9, 1, 9); sh.position.y = .6; hold.add(sh);
   const part = (geo, m, x, y, z, parent = body) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
-  // in this model +x is forward and z runs across the body
-  const legs = [-1, 1].map(sd => { const l = new THREE.Group(); l.position.set(0, .86, sd * .1); body.add(l); part(PG.leg, M(L.legs), 0, 0, 0, l); part(PG.shoe, this.std('#1e1e22'), .04, -.82, 0, l); return l; });
-  part(PG.hips, M(L.legs), 0, .9, 0);
-  part(PG.torso, M(L.top), 0, 1.2, 0).scale.set(.85, 1, 1);
-  if (L.vest) part(PG.vest, M(L.vest), 0, 1.22, 0).scale.set(.87, 1, 1.01);
-  if (L.hood) part(PG.hood, M(L.top2), -.08, 1.55, 0);
-  const arms = [-1, 1].map(sd => { const a = new THREE.Group(); a.position.set(0, 1.47, sd * .3); body.add(a); part(PG.arm, M(L.top2 || L.top), 0, 0, 0, a); const hd = new THREE.Group(); hd.position.y = -.68; a.add(hd); part(PG.hand, skinM, 0, 0, 0, hd); return { a, hd }; });
+  // in this model +x is forward and z runs across the body.
+  // The sticker look (the cut-outs on rayanupadhyay.com): soft rounded limbs, a big round head with a drawn face (eyes with a
+  // glint, heavy brows, a small nose and mouth, ears), chunky hair, puffy shoulders. The joints are where they always were
+  // (hips .86, shoulders 1.47, hands -.68, head 1.72), so every animation fits. lite (phones, crowds): fewer segments, no
+  // brows, nose or ears, plainer hair.
+  const lite = p.lite || !this.hiFx(), SG = this.sgeo(lite), soft = c => this.std(c, { roughness: .78 });
+  const legs = [-1, 1].map(sd => { const l = new THREE.Group(); l.position.set(0, .86, sd * .1); body.add(l); part(SG.leg, soft(L.legs), 0, 0, 0, l); part(SG.shoe, this.std(L.shoe || '#1e1e22', { roughness: .6 }), .05, -.8, 0, l).scale.set(1.5, .62, 1); return l; });
+  part(SG.ball, soft(L.legs), 0, .92, 0).scale.set(.2, .13, .21);
+  part(SG.torso, soft(L.top), 0, 1.2, 0).scale.set(.9, 1, 1.16);
+  if (L.vest) part(SG.vest, soft(L.vest), 0, 1.2, 0).scale.set(.9, 1, 1.08);
+  const neck = part(SG.neck, skinM, 0, 1.64, 0); neck.scale.set(1, 1.6, 1);
+  if (L.hood) {
+    // the hood rolled down round the neck, and its two drawstrings
+    { const r = part(SG.roll, soft(L.top2 || L.top), -.015, 1.54, 0); r.rotation.x = Math.PI / 2; r.scale.set(1.02, 1.08, .95); }
+    for (const z of [-.05, .05]) part(SG.cord, this.std('#f2efe8', { roughness: .6 }), .2, 1.4, z).rotation.z = -.12;
+  }
+  const arms = [-1, 1].map(sd => { const a = new THREE.Group(); a.position.set(0, 1.47, sd * .3); body.add(a); part(SG.ball, soft(L.top2 || L.top), 0, -.04, -sd * .03, a).scale.set(.11, .11, .11); part(SG.arm, soft(L.top2 || L.top), 0, 0, 0, a); const hd = new THREE.Group(); hd.position.y = -.68; a.add(hd); part(SG.hand, skinM, 0, 0, 0, hd).scale.set(.9, 1.05, .9); return { a, hd }; });
   if (p.guard && p.armed) { const gun = new THREE.Group(); gun.name = 'gun'; arms[1].hd.add(gun); part(PG.gun, this.mats.metal, .1, -.02, 0, gun); part(PG.grip, this.mats.dark, .02, -.06, 0, gun); }
   if (p.knife) { const kn = new THREE.Group(); arms[1].hd.add(kn); part(PG.blade, this.mats.chrome, .14, -.01, 0, kn); part(PG.grip, this.mats.dark, .03, -.02, 0, kn).rotation.z = Math.PI / 2; }
   const carry = part(PG.box, this.std('#b08850'), .32, 1.15, 0); carry.visible = false;
-  const head = new THREE.Group(); head.position.y = 1.72; body.add(head);
-  part(PG.skull, skinM, 0, 0, 0, head).scale.set(.95, 1.1, .95);
-  for (const sd of [-1, 1]) part(PG.eye, this.mats.dark, .142, .02, sd * .05, head);
-  if (L.scarf) { part(PG.scarf, M(L.scarf), -.02, -.005, 0, head).scale.set(.95, 1.12, 1); part(PG.face, skinM, .1, 0, 0, head).scale.set(.6, 1, .9); }
-  else if (L.cap) { part(PG.cap, M(L.cap), 0, .12, 0, head); part(PG.visor, M(L.cap), .14, .09, 0, head); }
-  else if (L.bald) part(PG.ring, M(L.hair), -.01, 0, 0, head);
-  else part(PG.hair, M(L.hair), -.01, .02, 0, head).scale.set(1.04, 1.05, 1.02);
-  if (L.beard) part(PG.beard, M(L.hair), .03, -.02, 0, head);
-  if (L.shades) { const sg = this.std('#060608', { roughness: .1, metalness: .6 }); for (const sd of [-1, 1]) part(PG.eye, sg, .15, .025, sd * .055, head).scale.set(1.4, 2.6, 2.6); part(PG.eye, sg, .15, .035, 0, head).scale.set(1.2, .7, 1.6); }
+  const head = new THREE.Group(); head.position.y = 1.8; body.add(head);
+  const HR = .172;
+  // the sticker's head: big and a little long, full cheeks, a soft square jaw
+  if (L.young) part(SG.headY, skinM, 0, 0, 0, head).scale.set(HR * .92, HR * 1.12, HR * .9); else part(SG.head, skinM, 0, 0, 0, head).scale.set(HR * .94, HR * 1.1, HR * .96);
+  // the face: black eyes with a glint, a nose, a small mouth, ears, brows
+  const ink = this.smat('#141416', { roughness: .4 }), glint = this.mats.glint || (this.mats.glint = new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  for (const sd of [-1, 1]) {
+    // the whites, a dark iris looking ahead, a small glint
+    part(SG.ball, this.mats.eyeW || (this.mats.eyeW = this.smat('#f4f1ea', { roughness: .4 })), .133, .02, sd * .052, head).scale.set(.008, .014, .021);
+    part(SG.ball, ink, .1395, .019, sd * .05, head).scale.set(.005, .0115, .0105);
+    part(SG.ball, glint, .1435, .023, sd * .047, head).scale.setScalar(.002);
+  }
+  part(SG.ball, this.smat(L.lip || shade(L.skin, .72), { roughness: .6 }), .137, -.083, 0, head).scale.set(.004, .0045, .024);
+  const skinSh = this.smat(shade(L.skin, .9), { roughness: .62 });
+  if (!lite) {
+    part(SG.ball, skinSh, .142, -.03, 0, head).scale.set(.015, .022, .013);
+    for (const sd of [-1, 1]) part(SG.ball, skinSh, -.015, -.005, sd * .156, head).scale.set(.026, .04, .018);
+  }
+  const brows = !lite && !L.scarf ? [-1, 1].map(sd => { const b = part(SG.cap2, M(L.brow || L.hair), .136, .056, sd * .054, head); b.scale.set(1.1, .75, 1.05); b.rotation.set(Math.PI / 2 - sd * .2, 0, 0); return b; }) : [];
+  void brows;
+  if (L.scarf) { part(SG.ball, M(L.scarf), -.03, .01, 0, head).scale.set(HR * 1.12, HR * 1.14, HR * 1.1); part(SG.ball, skinM, .07, -.01, 0, head).scale.set(.105, .13, .118); }
+  else if (L.cap) { part(SG.dome, M(L.cap), -.005, .03, 0, head).scale.set(HR * 1.06, HR * 1.0, HR * 1.06); part(SG.ball, M(L.cap), .15, .085, 0, head).scale.set(.1, .016, .13); }
+  else if (L.bald) { part(SG.band, M(L.hair), -.03, -.01, 0, head).scale.setScalar(HR * 1.03); }
+  else {
+    // chunky hair: a cap over the crown and a few soft tufts over the brow
+    // a close cap over the crown (lighter at the sides, like the sticker), then the top: Leo's rope twist, or soft tufts
+    const top = M(L.hair);
+    if (L.buzz) {
+      // a buzz cut: hair cropped close to the skull, with a natural hairline above the forehead and round the ears
+      part(SG.buzz, top, 0, 0, 0, head).scale.set(HR * .94, HR * 1.12, HR * .92);
+    }
+    else { const tufts = lite ? [[.06, .15, 0, .07]] : [[.09, .14, -.06, .055], [.1, .15, .02, .06], [.08, .155, .08, .05], [.01, .17, -.02, .065], [-.04, .165, .06, .06]]; for (const [x, y, z, r] of tufts) part(SG.ball, top, x, y, z, head).scale.set(r * 1.1, r * .7, r); }
+  }
+  if (L.beard) { part(SG.jaw, M(L.hair), .02, -.01, 0, head).scale.setScalar(HR * 1.03); part(SG.ball, M(L.hair), .168, -.058, 0, head).scale.set(.012, .012, .05); }
+  if (L.shades) { const sg = this.std('#060608', { roughness: .1, metalness: .6 }); for (const sd of [-1, 1]) part(SG.ball, sg, .162, .02, sd * .06, head).scale.set(.012, .032, .045); part(SG.ball, sg, .165, .03, 0, head).scale.set(.01, .008, .03); }
   let gun = null, shield = null;
   if (p.guard && p.armed) gun = arms[1].hd.getObjectByName('gun');
   if (p.kind === 'shield') { shield = new THREE.Group(); body.add(shield); shield.position.set(.4, 1.12, .08); const pl = new THREE.Mesh(new THREE.BoxGeometry(.05, 1.05, .62), this.std('#2f3d4e', { roughness: .35, metalness: .4 })); pl.castShadow = true; shield.add(pl); const vp = new THREE.Mesh(new THREE.BoxGeometry(.06, .16, .4), this.std('#9cc4e4', { roughness: .1, metalness: .2 })); vp.position.set(.005, .3, 0); shield.add(vp); }
@@ -6396,7 +6480,7 @@ void main(){ vec3 c = texture2D(tS, vUv).rgb + (texture2D(tA, vUv).rgb * 0.7 + t
   return P;
 };
 // draws scene through the post chain to the screen; false when post is off, so the caller draws as before
-// enc: the scene was made to be blended the old way, in sRGB (Past Due's scenes, the site's room). Three.js always draws
+// enc: the scene was made to be blended the old way, in sRGB (the sequel's scenes, the site's room). Three.js always draws
 // render targets in linear light, so such a scene is drawn straight to the screen as it always was, copied, and the
 // glow and grade are worked from the copy (decoded again in the last pass)
 R3.postRender = function (scene, cam, bloom, enc) {
@@ -6755,7 +6839,7 @@ LOOK.saffron = { name: 'Saffron Table', col: '#e9a23b' };
 // Vox is the same figure under his name.
 LOOK.vox = Object.assign({}, LOOK.boss, { name: 'Vox' });
 LOOK.registry = { name: 'Registry', skin: '#b58a68', hair: '#1c1a1a', top: '#2b2d31', top2: '#25272b', legs: '#2b2d31', col: '#dfe6ee' };
-LOOK.agent = { name: 'Registry agent', skin: '#b58a68', hair: '#1c1a1a', top: '#2b2d31', top2: '#25272b', legs: '#2b2d31', col: '#dfe6ee' };
+LOOK.agent = { name: 'Registry agent', skin: '#b58a68', hair: '#1c1a1a', top: '#4d5462', top2: '#454c59', legs: '#2b2d31', col: '#dfe6ee' };
 
 // what Vox says, from the site companion's own pool (RUFP) where there's a line for it
 const pdPick1 = a => Array.isArray(a) ? a[Math.random() * a.length | 0] : a;
@@ -8623,6 +8707,12 @@ function pdRegDress(e, big) {
   for (const a of e.arms) a.hd.traverse(o => { if (o.isMesh) o.material = glove; });
   const bd = new T.Mesh(new T.BoxGeometry(.012, .05, .04), brass); bd.position.set(.165, 1.33, -.09); e.body.add(bd);
   if (!big) pdHelm(e, 'reg');
+  if (!PD.suitM) PD.suitM = { shirt: new T.MeshStandardMaterial({ color: 0xe9ecef, roughness: .7 }), tie: new T.MeshStandardMaterial({ color: 0x0d0e10, roughness: .5 }), lap: new T.MeshStandardMaterial({ color: 0x3a3d44, roughness: .7 }) };
+  const SM = PD.suitM, sh = new T.Mesh(new T.CylinderGeometry(.095, .02, .26, 3, 1), SM.shirt); sh.rotation.set(0, 0, -.16); sh.scale.set(.3, 1, 1); sh.position.set(.19, 1.4, 0); e.body.add(sh);
+  // a high white collar up to the helmet, so no neck shows (as on the sticker)
+  { const cl = new T.Mesh(new T.CylinderGeometry(.088, .1, .14, 16), SM.shirt); cl.position.set(0, 1.63, 0); e.body.add(cl); }
+  const tie = new T.Mesh(new T.CapsuleGeometry(.018, .16, 2, 6), SM.tie); tie.position.set(.205, 1.33, 0); tie.rotation.z = -.16; e.body.add(tie);
+  for (const sd of [-1, 1]) { const l = new T.Mesh(new T.BoxGeometry(.02, .22, .05), SM.lap); l.position.set(.2, 1.38, sd * .07); l.rotation.set(sd * .42, 0, -.16); e.body.add(l); }
   const sl = new T.Mesh(new T.BoxGeometry(big ? .14 : .11, big ? .02 : .012, big ? .2 : .16), new T.MeshBasicMaterial({ color: 0xd8ecff })); sl.position.set(.08, -.07, 0); sl.visible = false; e.arms[1].hd.add(sl); e.sl = sl;
 }
 /* ---------- the Registry's helmets ----------
@@ -8650,29 +8740,34 @@ function pdHelmMark() {
 function pdHelm(e, kind) {
   const T = R3.T3, H = e.head;
   if (!PD.helmM) PD.helmM = {
-    shell: new T.MeshStandardMaterial({ color: 0x1a1c21, roughness: .32, metalness: .82 }),
-    plate: new T.MeshStandardMaterial({ color: 0x07080a, roughness: .12, metalness: .9 }),
-    trim: new T.MeshStandardMaterial({ color: 0x2c3038, roughness: .4, metalness: .75 })
+    shell: new T.MeshStandardMaterial({ color: 0x66707f, roughness: .62, metalness: .05, envMapIntensity: .4 }),
+    plate: new T.MeshStandardMaterial({ color: 0x0b0c0e, roughness: .42, metalness: .05, envMapIntensity: .5 }),
+    trim: new T.MeshStandardMaterial({ color: 0x7a8494, roughness: .65, metalness: .05, envMapIntensity: .4 })
   };
   const M = PD.helmM;
   for (const o of H.children) o.visible = false; // the face and hair are under the helmet
   const g = new T.Group(); H.add(g);
   const box = (w, h, d, m, x, y, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
-  const shell = new T.Mesh(new T.CylinderGeometry(.176, .19, .3, 8), M.shell); shell.rotation.y = Math.PI / 8; shell.position.y = .02; g.add(shell);
-  const crown = new T.Mesh(new T.CylinderGeometry(.11, .176, .085, 8), M.shell); crown.rotation.y = Math.PI / 8; crown.position.y = .21; g.add(crown);
-  const plate = box(.03, .215, .27, M.plate, .178, -.005, 0); plate.rotation.z = .1;
-  const ridge = box(.3, .034, .032, M.trim, -.02, .262, 0);
-  const jaw = box(.13, .07, .3, M.trim, .1, -.15, 0);
-  const neck = box(.1, .1, .3, M.shell, -.13, -.13, 0);
+  // the sticker look: a round shell with a domed crown, a faceplate with rounded corners, round ear pods, a soft jaw guard
+  const lite = !R3.hiFx(), sg = lite ? 14 : 24;
+  // one rounded shell (a capsule), like a toy's
+  const shell = new T.Mesh(new T.CapsuleGeometry(.19, .12, lite ? 6 : 12, sg), M.shell); shell.position.y = .03; g.add(shell);
+  if (!PD.helmPlateG) { const rr = new T.Shape(), w = .27, hh = .215, r = .045; rr.moveTo(-w / 2 + r, -hh / 2); rr.lineTo(w / 2 - r, -hh / 2); rr.quadraticCurveTo(w / 2, -hh / 2, w / 2, -hh / 2 + r); rr.lineTo(w / 2, hh / 2 - r); rr.quadraticCurveTo(w / 2, hh / 2, w / 2 - r, hh / 2); rr.lineTo(-w / 2 + r, hh / 2); rr.quadraticCurveTo(-w / 2, hh / 2, -w / 2, hh / 2 - r); rr.lineTo(-w / 2, -hh / 2 + r); rr.quadraticCurveTo(-w / 2, -hh / 2, -w / 2 + r, -hh / 2);
+    PD.helmPlateG = new T.ExtrudeGeometry(rr, { depth: .018, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 2, curveSegments: 4 }).rotateY(Math.PI / 2).translate(-.012, 0, 0); PD.helmPlateG.userData.keep = true; }
+  const plate = new T.Mesh(PD.helmPlateG, M.plate); plate.position.set(.18, -.005, 0); plate.rotation.z = .1; plate.castShadow = true; g.add(plate);
+  const ridge = new T.Mesh(new T.CapsuleGeometry(.02, .07, 3, 10).rotateZ(Math.PI / 2), M.trim); ridge.position.set(-.02, .262, 0); g.add(ridge);
+  const jaw = new T.Mesh(new T.CapsuleGeometry(.045, .2, 3, 12).rotateX(Math.PI / 2), M.trim); jaw.position.set(.1, -.15, 0); jaw.scale.set(1.3, 1, 1); g.add(jaw);
+  const neck = new T.Mesh(new T.CylinderGeometry(.1, .11, .1, sg), M.shell); neck.position.set(-.04, -.15, 0); g.add(neck);
   // the light: one material per helmet, so a class can change its colour
   const glow = new T.MeshBasicMaterial({ color: PD_HELM.reg, fog: false }), slits = new T.Group(); g.add(slits);
   // a lit band round the base of the shell, so an agent reads from any side and across the island's haze
-  const band = new T.Mesh(new T.CylinderGeometry(.196, .196, .02, 8, 1, true), glow); band.rotation.y = Math.PI / 8; band.position.y = -.1; g.add(band);
+  const band = new T.Mesh(new T.CylinderGeometry(.183, .183, .02, sg, 1, true), glow); band.position.y = -.1; g.add(band);
   const mark = new T.MeshBasicMaterial({ map: pdHelmMark(), color: PD_HELM.reg, transparent: true, depthWrite: false, opacity: .85 });
   const brow = new T.Mesh(new T.PlaneGeometry(.075, .075), mark); brow.position.set(.2, .135, 0); brow.rotation.y = Math.PI / 2; brow.rotation.x = 0; g.add(brow);
   for (const sd of [-1, 1]) {
-    const d = new T.Mesh(new T.CylinderGeometry(.055, .055, .03, 6).rotateX(Math.PI / 2), M.trim); d.position.set(0, .02, sd * .195); g.add(d);
-    const m = new T.Mesh(new T.PlaneGeometry(.07, .07), mark); m.position.set(0, .02, sd * .212); if (sd < 0) m.rotation.y = Math.PI; g.add(m);
+    const d = new T.Mesh(new T.CylinderGeometry(.06, .06, .04, lite ? 10 : 18).rotateX(Math.PI / 2), M.trim); d.position.set(0, .02, sd * .2); g.add(d);
+    const dr = new T.Mesh(new T.TorusGeometry(.06, .01, 6, lite ? 10 : 18), M.shell); dr.position.set(0, .02, sd * .218); g.add(dr);
+    const m = new T.Mesh(new T.PlaneGeometry(.07, .07), mark); m.position.set(0, .02, sd * .222); if (sd < 0) m.rotation.y = Math.PI; g.add(m);
   }
   // the runner's fin, the shield's brow plate: built once, shown by class
   const fin = box(.16, .07, .02, M.trim, -.2, .25, 0); fin.rotation.z = -.35;
@@ -11757,12 +11852,19 @@ function pdRanger(par, sil) {
   for (const o of H.children) o.visible = false;
   const hg = new T.Group(); H.add(hg);
   const box = (w, h, d, m, x, y, z, p) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; (p || hg).add(o); return o; };
-  box(.25, .29, .26, coat, -.01, .02, 0);
-  box(.028, .24, .225, mask, .128, -.01, 0);
-  const line = box(.006, .012, .235, gold, .144, .0, 0); line.rotation.x = .42;
-  for (const s of [-1, 1]) box(.006, .018, .052, dark, .144, .035, s * .052);
+  const sph = (m, x, y, z, sx, sy, sz, p) => { const o = new T.Mesh(new T.SphereGeometry(1, 24, 16), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; (p || hg).add(o); return o; };
+  sph(coat, -.035, .03, 0, .19, .225, .195);
+  const rim = new T.Mesh(new T.TorusGeometry(.14, .034, 10, 28), coat); rim.rotation.y = Math.PI / 2; rim.scale.set(1, 1.18, 1); rim.position.set(.105, .0, 0); hg.add(rim);
+  const MK = [.105, .155, .13], MC = [.09, -.01, 0];
+  sph(mask, MC[0], MC[1], MC[2], ...MK);
+  // the gold line runs across the mask's surface, corner to corner
+  const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16, th = -.95 + t * 1.9, ph = .5 - t * .85, r = 1.025; pts.push(new T.Vector3(MC[0] + MK[0] * r * Math.cos(ph) * Math.cos(th * .9), MC[1] + MK[1] * r * Math.sin(ph), MC[2] + MK[2] * r * Math.cos(ph) * Math.sin(th * .9))); }
+  const line = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, .0045, 6), gold); hg.add(line); void line;
+  for (const s of [-1, 1]) { const ey = sph(dark, MC[0] + MK[0] * .93, .03, s * .045, .006, .007, .026); ey.castShadow = false; }
   // the coat: a high collar, the skirt down to his knees, and the brass on it (a compass, two vials, a small ring dial)
-  const col = new T.Mesh(new T.CylinderGeometry(.13, .15, .14, 10, 1, true), coat); col.position.set(0, 1.5, 0); e.body.add(col);
+  const col = new T.Mesh(new T.TorusGeometry(.17, .075, 12, 28), coat); col.rotation.x = Math.PI / 2; col.position.set(0, 1.55, 0); col.castShadow = true; e.body.add(col);
+  // a standing collar inside the roll, up to the hood's rim
+  const stand = new T.Mesh(new T.CylinderGeometry(.135, .15, .16, 24, 1, true), coat); stand.position.set(0, 1.64, 0); e.body.add(stand);
   const sk = new T.Mesh(new T.CylinderGeometry(.21, .29, .6, 10, 1, true), coat); sk.position.set(0, .66, 0); e.body.add(sk);
   const dial = new T.Mesh(new T.TorusGeometry(.04, .009, 6, 18), brass); dial.position.set(.17, 1.3, .07); dial.rotation.y = Math.PI / 2; e.body.add(dial);
   box(.006, .05, .006, brass, .172, 1.3, .07, e.body);
