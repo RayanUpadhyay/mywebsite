@@ -17590,7 +17590,6 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     rules: ['Rule one: everyone’s welcome.']
   };
   const KG_CIT = ['I saw something shiny near the garden.', 'Water. I heard a splash. Near the hedges.', 'Down. Look down. Somewhere wet, by the garden.'];
-  const KG_CIT_SAY = ['Lovely day for being made of wood.', 'He rang the bell earlier. We all waved.', 'The rules board is new. We read it every morning.', 'He’s a good ruler. He mostly builds things.', 'Have you raced him? He cheats at the corners.'];
   const KG_RULES = ['Everyone is welcome. Even at night.', 'If the bell rings, copy the king.', 'No running in the throne room. Running everywhere else is fine.', 'Blocks go on the plaza, not on the citizens.', 'Hide and seek is played in the garden only.', 'Visitors may sit on the throne. Briefly.'];
   const KG_RACE = [[0, -16], [22, -16], [22, -47.5], [-22, -47.5], [-22, -16], [0, -16]];
   const KG_HEDGE = [[24, 40, -8, -7], [26, 42, 1, 2], [24, 34, 10, 11], [36, 42, 10, 11], [26, 42, 19, 20]];
@@ -17615,6 +17614,94 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   ];
   // who stays in first as his mood darkens: shy 2, then shy 1, then the rest from the end of the table
   const KG_SHY = KG_FOLK.map((p, i) => i).sort((a, b) => KG_FOLK[b].shy - KG_FOLK[a].shy || b - a);
+  // what each of them says. work, market (11 to 14), eve (18 on) and door (through a shut door at night, kgKnock) are about
+  // their own day; lost is for the missing crown; cold is for when his mood (your record) has them wary: one talk in three
+  // at Known, two in three at Troublemaker, every one at Notorious. An entry is a line or (c) => line, '' when it doesn't
+  // fit; c is { h, crown, mood } (kgFolkCtx). kgFolkLine never repeats one of a person's lines until the rest have been said.
+  const KG_FOLK_SAY = {
+    oma: {
+      work: [c => c.h < 9 ? 'First batch is always for the gate. Dunn’s up before anyone.' : '', 'Rye on the left, sweet buns on the right. Pip knows which is which.', 'The oven takes an hour to warm. I talk to it. It doesn’t answer.', 'Sefa brings the flour from the mill. Good flour this year.', c => c.h >= 14 ? 'Afternoons are for tomorrow’s dough. It rises overnight.' : ''],
+      market: ['Midday’s the busy hour. Everyone wants bread at once.', 'Marra trades me cloth for loaves. We’ve never counted.', 'I keep one back for Pip. Pip forgets to eat.', c => c.mood >= 1 ? 'I’ve heard things about you. Bread’s still bread.' : ''],
+      eve: ['My feet have stood since five. Now they sit.', 'Pip’s telling me about the hedges again. It’s a long story.', c => c.crown ? 'He came by for a bun this morning. Crown on, crumbs everywhere.' : 'He hasn’t been by for a bun. Not since his crown went.'],
+      door: ['We’re shut. Bread’s at six.', 'Pip’s asleep. Knock softer, please.'],
+      lost: ['A crown doesn’t walk off. Ask the little ones. They see everything.', 'He keeps touching his head. Poor thing.'],
+      cold: ['Just the bread, is it?', 'I’ll wrap it. You can go.']
+    },
+    pip: {
+      work: [c => c.h < 12 ? 'The hedges have tunnels. Grown-ups don’t fit.' : 'I’m minding the plaza. Nobody asked me to.', 'Gran says I can have the burnt ones.', 'Bex lets me hold the rope. Not pull it. Hold it.', 'When I’m big I’ll build a tower taller than Ansel’s.', 'I can hop from the bell to the well. Nearly.'],
+      market: ['The toy stall has a wooden horse. I’m saving up.', 'Gran gives me the end of every loaf.', 'Sefa lets me ride on the cart. Only to the corner.'],
+      eve: ['I’m not tired. I’m just sitting.', 'Dunn says the gate never shuts. I watched. It doesn’t.', 'Lark lets me watch her light the lanterns. Not do it.'],
+      door: ['Gran says I’m not allowed to open it.', 'I’m in bed. I’m definitely asleep.'],
+      lost: ['Crowns are heavy. Maybe it wanted a rest.', 'I didn’t take it. I checked my pockets.'],
+      cold: ['Gran says not to talk to you.', 'I’m going in now.']
+    },
+    tobin: {
+      work: ['Forty buckets by noon. The well doesn’t care who’s king.', 'The rope’s new. The bucket’s older than me.', 'Ansel’s fence is a hand’s width on my side. I measured.', 'Water’s cold this morning. It always is. I say it anyway.', c => c.h >= 14 ? 'The garden takes twenty buckets in the afternoon. Juno counts.' : ''],
+      market: ['Bread from Oma, then back to the well. That’s lunch.', 'Ansel tells everyone the fence is straight. It isn’t.', 'The water’s free. People still try to pay me.'],
+      eve: ['Best seat in town is the edge of the well. Nobody else wants it.', 'All day I hear water. Now it’s just crickets.', c => c.mood >= 1 ? 'People go in early these days. The square’s quiet by seven.' : 'Ansel sat near me once. We didn’t mention the fence.'],
+      door: ['The well’s closed till morning. It isn’t really. I am.', 'If it’s about the fence, come back tomorrow.'],
+      lost: ['Pip’s the one who saw something. Start there.', 'I’m working. Ask the little one, then come back.'],
+      cold: ['I’ve buckets to fill.', 'The well’s busy.']
+    },
+    bex: {
+      work: ['Six, noon and six. That’s the bell’s day. He rings it whenever he likes.', 'The rope’s worn smooth where my hands go.', 'When he rings it, everyone copies. When I ring it, they have lunch.', 'I polish it on cloudy days. It shines anyway.'],
+      market: [c => c.h < 12 ? 'Nearly noon. My hands know before I do.' : 'That was the noon bell. Lunch is official.', 'Oma keeps me a bun. I keep her the time.', 'You can hear the bell at the gate. Dunn says so.'],
+      eve: ['My ears ring a bit by evening. Fair enough.', 'Quiet hour. The bell rests too.', 'Juno and Marra sit together every night. They never run out of things to say.', c => c.mood >= 1 ? 'Fewer people out tonight. The bell sounds louder for it.' : ''],
+      door: ['I’m up at dawn for the bell. Goodnight.', 'Nobody’s home. Except me.'],
+      lost: ['Ask the others first. I only hear things.', 'Tobin knows more than I do. Then come to me.'],
+      cold: ['I ring the bell for everyone. I don’t have to talk to everyone.', 'Not now.']
+    },
+    ansel: {
+      work: ['Every block on that plaza, I’ve had an opinion about.', 'He builds without a plan. I build with one. Both fall down sometimes.', 'That fence is straight. Tobin measures with his feet.', 'Juno wants a trellis. I want a week off. She’ll get the trellis.'],
+      market: ['I fixed Sefa’s stall roof. Paid in carrots.', 'Lunch standing up. Builders don’t sit till evening.', 'Tobin’s saying the fence is crooked again. I can hear him from here.'],
+      eve: ['Now I sit.', 'My sister’s talking to Marra. I’m talking to no one. It’s restful.', c => c.crown ? 'He asked me for a stand for the crown. He wears it instead.' : 'He asked if I’d seen his crown. I build walls, not crowns.'],
+      door: ['Tools are put away. So am I.', 'If Tobin sent you, tell him it’s straight.'],
+      lost: ['Crowns aren’t my trade. Ask someone who notices small things.', 'I’ve been on the plaza all day. Didn’t see it.'],
+      cold: ['I’m working.', 'Build somewhere else.']
+    },
+    juno: {
+      work: ['The hedges grow a hand a month. I cut a hand a month.', 'He hides in my garden. He thinks I don’t know.', 'Tobin brings twenty buckets. The roses want thirty.', 'Marra dyes her wool with my marigolds.'],
+      market: ['Marra saves me the blue cloth. Nobody else wants blue.', 'I bring flowers to the stalls. They don’t sell. I bring them anyway.', 'My brother built that stall. It leans. Don’t tell him.'],
+      eve: ['Marra and I have had this bench for years. It knows us.', 'She tells me about the loom. I tell her about the roses. Fair trade.', 'Ansel’s sulking about the fence. He sulks quietly. It runs in the family.'],
+      door: ['We’re in. Ansel’s snoring. Come back in daylight.', 'The garden’s shut at night. So am I.'],
+      lost: ['Pip knows the hedges better than I do now.', 'I’ve been pruning. I don’t look up much.'],
+      cold: ['Mind the beds.', 'I’ve pruning to do.']
+    },
+    marra: {
+      work: ['Nine threads a finger. My mother taught me.', 'Juno’s marigolds make this yellow. Nothing else does.', 'A blanket takes eleven days. A scarf, two.', 'The loom’s at home. I bring the finished things here.'],
+      market: ['Oma pays in bread. I’ve never had to buy a loaf.', 'Blue doesn’t sell. I keep it for Juno.', 'Sefa counts the money, I count the threads. We share a house. It works.'],
+      eve: ['Juno talks, I listen. Then the other way round.', 'My hands keep weaving on their own. Even sitting here.', 'We’ve been friends since we were Pip’s size.'],
+      door: ['I’m at the loom. It’s late, but it’s nearly done.', 'Sefa’s already asleep. Whisper.'],
+      lost: ['I haven’t seen it. I’ve been looking at threads all day.', 'Ask Pip. Pip sees everything at knee height.'],
+      cold: ['I’d rather not.', 'Please go.']
+    },
+    sefa: {
+      work: ['Out to the hamlets at dawn, back by nine. Carrots don’t wait.', 'The mill out west grinds Oma’s flour. I carry it.', 'The orchard folk send apples. The shepherds send wool for Marra.', 'The cart creaks on every bridge. So do I.'],
+      market: ['Fresh from the fields this morning. Well, this week.', 'The hamlets grow it, I sell it. They’d sell it themselves if the road were shorter.', c => c.mood >= 1 ? 'Folk in the hamlets ask about you now. I say I don’t know you.' : 'Ansel still has some of those carrots. He paid himself too well.'],
+      eve: ['I sit. The horse sits. We’ve both earned it.', 'Every hamlet has a well. Ours is the best. Don’t tell them.', 'Lark asks about the shepherds every evening. I tell her what I saw.'],
+      door: ['I’m up at four for the cart. Goodnight.', 'Marra’s weaving late. I’m not.'],
+      lost: ['Nothing on the roads. If it left town, I’d know.', 'It’s in town somewhere. I’d have seen it on the cart.'],
+      cold: ['Stall’s closing.', 'Nothing left today.']
+    },
+    dunn: {
+      work: ['The gate’s never shut. I stand here anyway.', 'I count who comes in. Today, you.', 'Oma sends me the first loaf. Every day.', 'Lark lights the lanterns, I watch the road. That’s us.', c => c.mood >= 1 ? 'People ask me about you. I tell them the gate’s open.' : ''],
+      market: ['Lunch at the gate. Someone has to be here.', 'The road from the pass is quiet. It mostly is.', 'Sefa came in at nine with the cart. On time.'],
+      eve: ['Lark’s quiet tonight. She gets like that when she thinks about Wren.', 'From the step you can see the pass. I still watch it.', 'My knees have stood at that gate longer than the rules board has.'],
+      door: ['Gate’s open. Door isn’t. Morning.', 'Lark’s sleeping. I’ll tell her you came by.'],
+      lost: ['Nobody carried a crown out past me. It’s still in town.', 'Ask the children. They notice what I don’t.'],
+      cold: ['I’ve got my eye on you.', 'Keep walking.']
+    },
+    lark: {
+      work: [c => c.h >= 16 ? 'Wren used to light these with me. He keeps sheep now.' : 'I light them at dusk. Days are for sleeping, mostly.', 'I know which lanterns flicker. Nobody else does.', 'Dunn counts people. I count lanterns. We both lose count.', 'My brother’s in a hamlet out west. Sheep don’t need lanterns, he says.'],
+      market: ['Sefa goes past Wren’s hamlet. I ask if he looked well.', 'I buy the wicks from Marra. She makes them thin.', 'Midday’s hard. I’ve only just woken up.'],
+      eve: ['Dunn likes the step. I like the lanterns from here.', 'Wren wrote once. It was mostly about sheep.', c => c.h < 19 ? 'Nearly dark. I’ll do the plaza ones first.' : 'All lit. I checked each one twice.'],
+      door: ['I’ve just come in from the lanterns. Come back tomorrow.', 'Dunn’s asleep. I’m not, but I’m not getting up.'],
+      lost: ['I’m out at dusk. I’d have seen it glint under a lantern.', 'It’ll turn up. Lost things usually do.'],
+      cold: ['I’d rather be alone.', 'Lanterns to light.']
+    }
+  };
+  // the crown's three hints (KG_CIT), in order, from these three
+  const KG_HINT = ['pip', 'tobin', 'bex'];
   function kgHome(i){ const [x, z] = KG_HOUSE[i]; return [x, z + 3]; }
   function kgPlan(p, h){
     if (h >= 21 || h < 6) return { at: kgHome(p.home), inside: true, face: 0 };
@@ -17659,11 +17746,17 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       if (free || kgValid(nx, nz) || d < .6) { C.x = nx; C.z = nz; C.g.rotation.y = a; if (o) { C.stuck += dt; if (o < 0) C.side = -C.side; } else C.stuck = Math.max(0, C.stuck - dt * 2); return false; } }
     C.stuck += dt; return false;
   }
-  var KG = { sc: null, built: false, on: false, s: null, btn: null, act: null, label: '', king: null, cits: [], sol: [], seat: false, race: null, hide: null, mood: -1, moodT: 0, bub: null, bubT: 0, idleT: 20, used: {}, blk: null, turnT: 0, cells: new Map() };
+  var KG = { sc: null, built: false, on: false, s: null, btn: null, act: null, label: '', king: null, cits: [], sol: [], seat: false, race: null, hide: null, mood: -1, moodT: 0, bub: null, bubT: 0, idleT: 20, used: {}, fUsed: {}, talkN: 0, blk: null, turnT: 0, cells: new Map() };
   function kgLoad(){ let s = null; try { s = JSON.parse(localStorage.getItem('ru-kgd') || 'null'); } catch (e) {} s = Object.assign({ v: 1, seen: 0, crown: 0, hint: 0, race: 0, built: [] }, s && typeof s === 'object' ? s : {}); if (!Array.isArray(s.built)) s.built = []; return s; }
   function kgSave(){ try { localStorage.setItem('ru-kgd', JSON.stringify(KG.s)); } catch (e) {} }
   KG.s = kgLoad();
   // his lines never repeat until the rest of their pool has been said
+  function kgFolkCtx(){ return { h: cityHour(), crown: KG.s.crown ? 1 : 0, mood: Math.max(0, KG.mood) }; }
+  function kgFolkLine(id, key){
+    const P = (KG_FOLK_SAY[id] || {})[key] || [], c = kgFolkCtx(), T = P.map(e => (typeof e === 'function' ? e(c) : e) || ''), u = KG.fUsed[id + ':' + key] = KG.fUsed[id + ':' + key] || [];
+    const fit = T.map((t, i) => i).filter(i => T[i]); let left = fit.filter(i => !u.includes(i)); if (!left.length) { u.length = 0; left = fit; } if (!left.length) return '';
+    const i = left[Math.floor(Math.random() * left.length)]; u.push(i); return T[i];
+  }
   function kgLine(k){ const P = (KG_SAY[k] || ['']).slice(), u = KG.used[k] = KG.used[k] || []; let left = P.filter((x, i) => !u.includes(i)); if (!left.length) { u.length = 0; left = P; } const l = left[Math.floor(Math.random() * left.length)]; u.push(P.indexOf(l)); return l; }
   function kgSay(k, raw){ const t = raw ? k : kgLine(k); if (!t || !KG.bub) return; KG.bub.textContent = t; KG.bub.classList.add('on'); KG.bubT = 4.2 + t.length * .03; }
   function kgCell(x, z){ const i = Math.floor((x + 6) / 1.2), j = Math.floor((z + 6) / 1.2); return i >= 0 && i < 10 && j >= 0 && j < 10 ? [i, j] : null; }
@@ -17891,7 +17984,25 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (H.t > 93) { KG.hide = null; kgSay('hide_give'); kgAct('wave'); }
   }
   // ---------- the crown ----------
-  function kgTalk(C){ if (!KG.s.crown && KG.s.hint < 3) { say(KG_CIT[KG.s.hint], 3400); KG.s.hint++; kgSave(); } else say(KG_CIT_SAY[Math.floor(Math.random() * KG_CIT_SAY.length)], 3000); C.act = 'wave'; C.actT = 1.6; }
+  // talking to someone (or, through their door, kgKnock): the crown's hint if it's their turn (KG_HINT, KG.s.hint 0 to 3),
+  // their own hint again if they've given it, a lost line if it isn't their turn yet; otherwise a line for the hour, a cold
+  // one as often as his mood says, or while the crown is missing, a lost line every other time. Returns what was said.
+  function kgTalk(C, door){
+    const p = C.p, s = KG.s, hi = KG_HINT.indexOf(p.id), m = Math.max(0, KG.mood), h = cityHour(); let t, warm = true;
+    if (!s.crown && hi >= 0 && hi === s.hint) { t = KG_CIT[hi]; s.hint++; kgSave(); }
+    else if (!s.crown && hi >= 0) t = hi < s.hint ? KG_CIT[hi] : kgFolkLine(p.id, 'lost');
+    else if (m && KG.talkN++ % 3 < m) { t = kgFolkLine(p.id, 'cold'); warm = false; }
+    else if (door) t = kgFolkLine(p.id, 'door');
+    else if (!s.crown && (KG.lostN = (KG.lostN || 0) + 1) % 2) t = kgFolkLine(p.id, 'lost');
+    else t = kgFolkLine(p.id, h >= 11 && h < 14 ? 'market' : h >= 18 || h < 6 ? 'eve' : 'work');
+    t = `${p.n}${door ? ', through the door' : ''}: ${t}`; say(t, 2600 + t.length * 30);
+    if (warm && !door) { C.act = 'wave'; C.actT = 1.6; } return t;
+  }
+  // knocking at a house whose people are all in (night, or his mood keeping them in): one of them answers through the door
+  function kgKnock(hs){
+    const R = KG.cits.filter(C => C.p.home === hs); if (!R.length) return ''; tone(150, .05, 'square', .05); setTimeout(() => tone(150, .05, 'square', .05), 140);
+    const C = R.find(c => !KG.s.crown && KG_HINT.indexOf(c.p.id) === KG.s.hint) || R[(KG.knockN = (KG.knockN || 0) + 1) % R.length]; return kgTalk(C, true);
+  }
   function kgWell(){ if (KG.s.crown) return say('Just water. The crown’s back where it belongs.', 2600); if (KG.s.hint < 3) return say('Just water down there. And something glinting? Too dark to tell.', 3000); KG.s.crown = 1; kgSave(); say('You fish a small gold crown out of the well.', 3000); setTimeout(() => { kgSay('crown_found'); kgAct('cheer'); }, 1200); tone(660, .2, 'triangle', .05); setTimeout(() => tone(990, .3, 'triangle', .05), 180); }
   // ---------- his mood: your criminal profile ----------
   function kgMood(){ try { return crimTier(); } catch (e) { return 0; } }
@@ -17909,6 +18020,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (d(19, 34) < 3.4) S.push(['Look in the well', kgWell]);
     if (Math.abs(pos.x) < 8.4 && Math.abs(pos.z) < 8.4 && !(Math.abs(pos.x) < 6 && Math.abs(pos.z) < 6) && !KG.race && !KG.hide) S.push(['Place a block', kgYourBlock]);
     const C = KG.cits.find(c => c.g.visible && d(c.x, c.z) < 2); if (C) S.push(['Talk', () => kgTalk(C)]);
+    const hs = KG_HOUSE.findIndex(([x, z]) => d(x, z + 3.1) < 1.8); if (hs >= 0 && KG.cits.some(c => c.p.home === hs) && KG.cits.every(c => c.p.home !== hs || c.inside)) S.push(['Knock', () => kgKnock(hs)]);
     return S;
   }
   function kgUi(){
