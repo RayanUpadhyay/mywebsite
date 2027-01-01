@@ -17595,6 +17595,67 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   const KG_RACE = [[0, -16], [22, -16], [22, -47.5], [-22, -47.5], [-22, -16], [0, -16]];
   const KG_HEDGE = [[24, 40, -8, -7], [26, 42, 1, 2], [24, 34, 10, 11], [36, 42, 10, 11], [26, 42, 19, 20]];
   const KG_HIDE = [[38, -9.5], [30, -5.5], [40, 3.5], [29, 8.5], [39, 12.5], [33, 21.5]];
+  // ---------- the townspeople ----------
+  // Ten people with names, jobs and homes (KG_HOUSE, H0 to H5, doors at z + 2.55 facing +z). kgPlan(p, h) says where each
+  // one is at hour h: work 6 to 11 and 14 to 18, the market row 11 to 14, sitting out 18 to 21 (a plaza bench, their front
+  // step or the well), indoors 21 to 6. A spot is [x, z, face, sit]. shy says who stays in first when his mood darkens.
+  const KG_HOUSE = [[-38, 12], [-28, 18], [-38, 28], [-28, 34], [-38, -6], [-28, 0]];
+  const KG_STALL = [[-11, 'bread'], [-6.5, 'cloth'], [6.5, 'veg'], [11, 'toys']];
+  const KG_FOLK = [
+    { id: 'oma', n: 'Oma', job: 'baker', home: 0, side: -1, shy: 0, col: 0xC8462E, work: [-11, 27.6, Math.PI], mkt: [-11, 27.6, Math.PI], eve: 'step' },
+    { id: 'pip', n: 'Pip', job: 'child', home: 0, side: 1, shy: 0, col: 0xE0A030, work: h => h < 12 ? [31, 5.5, 0] : [-4.6, 12.4, 0], mkt: [11, 24.2, 0], eve: 'step' },
+    { id: 'tobin', n: 'Tobin', job: 'well-keeper', home: 1, shy: 0, col: 0x2A8A9A, work: [19, 36.3, Math.PI], mkt: [-11.8, 24.2, 0], eve: [19, 36.3, Math.PI] },
+    { id: 'bex', n: 'Bex', job: 'bell-ringer', home: 2, shy: 0, col: 0x8A5AB0, work: [1.9, 11.3, -Math.PI / 2], mkt: [-10.2, 24, 0], eve: [10, -1.4, -Math.PI / 2, 1] },
+    { id: 'ansel', n: 'Ansel', job: 'builder', home: 3, shy: 0, col: 0x7A5634, work: [-7.5, 0, Math.PI / 2], mkt: [6, 24, 0], eve: [-10, 3.4, Math.PI / 2, 1] },
+    { id: 'juno', n: 'Juno', job: 'gardener', home: 3, shy: 1, col: 0x4A9A5A, work: [30, 15, 0], mkt: [-7.2, 24.2, 0], eve: [-10, -2.6, Math.PI / 2, 1] },
+    { id: 'marra', n: 'Marra', job: 'weaver', home: 4, shy: 2, col: 0xB04A7A, work: [-6.5, 27.6, Math.PI], mkt: [-6.5, 27.6, Math.PI], eve: [-10, -1.4, Math.PI / 2, 1] },
+    { id: 'sefa', n: 'Sefa', job: 'carter', home: 4, shy: 1, col: 0x6A8A30, work: [6.5, 27.6, Math.PI], mkt: [6.5, 27.6, Math.PI], eve: [10, -2.6, -Math.PI / 2, 1] },
+    { id: 'dunn', n: 'Dunn', job: 'gatekeeper', home: 5, side: -1, shy: 0, col: 0x3A6AB8, work: [2.4, 48, 0], mkt: [2.4, 48, 0], eve: 'step' },
+    { id: 'lark', n: 'Lark', job: 'lamplighter', home: 5, side: 1, shy: 2, col: 0x2E3A5A, work: h => h >= 16 ? [-13.5, 5, Math.PI] : [-27.4, 3.25, 0], mkt: [7.4, 24.3, 0], eve: 'step' }
+  ];
+  // who stays in first as his mood darkens: shy 2, then shy 1, then the rest from the end of the table
+  const KG_SHY = KG_FOLK.map((p, i) => i).sort((a, b) => KG_FOLK[b].shy - KG_FOLK[a].shy || b - a);
+  function kgHome(i){ const [x, z] = KG_HOUSE[i]; return [x, z + 3]; }
+  function kgPlan(p, h){
+    if (h >= 21 || h < 6) return { at: kgHome(p.home), inside: true, face: 0 };
+    const hm = KG_HOUSE[p.home], s = h >= 11 && h < 14 ? p.mkt : h >= 18 ? (p.eve === 'step' ? [hm[0] + (p.side || 0) * .6, hm[1] + 3.25, 0] : p.eve) : typeof p.work === 'function' ? p.work(h) : p.work;
+    return { at: [s[0], s[1]], inside: false, face: s[2], sit: !!s[3] };
+  }
+  // where a citizen should be now: their plan, or indoors when his mood keeps them in
+  function kgPlanNow(C, h){ const P = kgPlan(C.p, h), out = KG.mood >= 3 ? 4 : KG.mood >= 2 ? 6 : 10; return KG_SHY.indexOf(C.i) < 10 - out ? { at: kgHome(C.p.home), inside: true, face: 0 } : P; }
+  // put everyone at their spot at once (arriving, a clock jump, reduced motion)
+  function kgWarp(){ const h = cityHour(); KG.lastH = h; KG.cits.forEach(C => { const P = kgPlanNow(C, h); C.x = P.at[0]; C.z = P.at[1]; C.goal = P.at; C.path = null; C.inside = P.inside; C.g.visible = !P.inside; C.stuck = 0; if (P.face != null) C.g.rotation.y = P.face; C.pend = null; C.act = null; C.actT = 0; }); kgGlowSet(); }
+  function kgGlowSet(){ if (!KG.glow) return; KG.glow.forEach((m, i) => { const on = KG.cits.some(C => C.inside && C.p.home === i); m.color.setHex(on ? 0xFFD27A : 0x2E3440); }); }
+  // finding the way round houses, stalls and the fence: a 1 m grid of the town (inside the walls) made from kgValid, remade
+  // when blocks go on the plaza; a path is a breadth-first search on it, straightened wherever a straight line is clear
+  function kgGrid(){
+    const n = KG.s.built.length; if (KG.grid && KG.gridN === n) return KG.grid; const g = new Uint8Array(10000);
+    for (let j = 0; j < 100; j++) for (let i = 0; i < 100; i++) g[j * 100 + i] = kgValid(i - 49.5, j - 49.5) ? 1 : 0;
+    KG.gridN = n; return KG.grid = g;
+  }
+  function kgClear(x0, z0, x1, z1){ const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .3); for (let k = 1; k < n; k++) if (!kgValid(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n)) return false; return true; }
+  function kgPath(x0, z0, x1, z1){
+    if (kgClear(x0, z0, x1, z1)) return [[x1, z1]];
+    const g = kgGrid(), cl = v => Math.max(0, Math.min(99, Math.floor(v + 50))), s = cl(z0) * 100 + cl(x0), e = cl(z1) * 100 + cl(x1), from = new Int32Array(10000).fill(-1), q = [s]; from[s] = s;
+    for (let h = 0; h < q.length && from[e] < 0; h++) { const c = q[h], ci = c % 100, cj = (c - ci) / 100;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const i = ci + di, j = cj + dj, k = j * 100 + i;
+        if (i < 0 || i > 99 || j < 0 || j > 99 || from[k] >= 0 || !g[k] && k !== e || di && dj && !(g[cj * 100 + i] && g[j * 100 + ci])) continue; from[k] = c; q.push(k); } }
+    if (from[e] < 0) return [[x1, z1]];
+    const pts = []; for (let c = from[e]; c !== s; c = from[c]) pts.unshift([c % 100 - 49.5, Math.floor(c / 100) - 49.5]); pts.push([x1, z1]);
+    const out = []; let cx = x0, cz = z0;
+    for (let k = 0; k < pts.length;) { let m = pts.length - 1; while (m > k && !kgClear(cx, cz, pts[m][0], pts[m][1])) m--; out.push(pts[m]); [cx, cz] = pts[m]; k = m + 1; }
+    return out;
+  }
+  // one step along the path to a spot; if something new is in the way, slide round it, and find the way again when stuck
+  function kgCitMove(C, tx, tz, sp, dt){
+    if (Math.hypot(tx - C.x, tz - C.z) < .12) { C.x = tx; C.z = tz; C.stuck = 0; C.path = null; return true; }
+    if (!C.path || C.pathTo !== C.goal || C.stuck > 3 && !C.rp) { C.rp = C.path && C.pathTo === C.goal; C.path = kgPath(C.x, C.z, tx, tz); C.pathTo = C.goal; }
+    let [wx, wz] = C.path[0]; if (Math.hypot(wx - C.x, wz - C.z) < .12 && C.path.length > 1) { C.path.shift(); [wx, wz] = C.path[0]; }
+    const dx = wx - C.x, dz = wz - C.z, d = Math.hypot(dx, dz), st = Math.min(sp * dt, d), a0 = Math.atan2(dx, dz), free = !kgValid(C.x, C.z);
+    for (const o of [0, .6, -.6, 1.2, -1.2, 1.8, -1.8]) { const a = a0 + o * C.side, nx = C.x + Math.sin(a) * st, nz = C.z + Math.cos(a) * st;
+      if (free || kgValid(nx, nz) || d < .6) { C.x = nx; C.z = nz; C.g.rotation.y = a; if (o) { C.stuck += dt; if (o < 0) C.side = -C.side; } else C.stuck = Math.max(0, C.stuck - dt * 2); return false; } }
+    C.stuck += dt; return false;
+  }
   var KG = { sc: null, built: false, on: false, s: null, btn: null, act: null, label: '', king: null, cits: [], sol: [], seat: false, race: null, hide: null, mood: -1, moodT: 0, bub: null, bubT: 0, idleT: 20, used: {}, blk: null, turnT: 0, cells: new Map() };
   function kgLoad(){ let s = null; try { s = JSON.parse(localStorage.getItem('ru-kgd') || 'null'); } catch (e) {} s = Object.assign({ v: 1, seen: 0, crown: 0, hint: 0, race: 0, built: [] }, s && typeof s === 'object' ? s : {}); if (!Array.isArray(s.built)) s.built = []; return s; }
   function kgSave(){ try { localStorage.setItem('ru-kgd', JSON.stringify(KG.s)); } catch (e) {} }
@@ -17642,7 +17703,25 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     KG.sol.push([-4, 4, -42.5, -38.6]);
     [[-9, -27], [9, -27], [-9, -36], [9, -36]].forEach(([x, z]) => { P.push(C3(.7, H, 0xC8BEAE, x, H / 2, z, 12)); KG.sol.push([x - .7, x + .7, z - .7, z + .7]); });
     // houses to the west, the garden to the east, the well, the plaza bell, the race post, the rules board
-    [[-38, 12], [-28, 18], [-38, 28], [-28, 34], [-38, -6], [-28, 0]].forEach(([x, z], i) => { const col = [0xE8D8B8, 0xD8C0A0, 0xF0E4C8][i % 3]; P.push(B3(6, 4.2, 5, col, x, 2.1, z), B3(6.8, .5, 5.8, 0x9A4A3A, x, 4.45, z), B3(5, 1.8, 4, 0x9A4A3A, x, 5.5, z), B3(1.2, 2, .1, woodC, x, 1, z + 2.55)); KG.sol.push([x - 3, x + 3, z - 2.5, z + 2.5]); });
+    KG_HOUSE.forEach(([x, z], i) => { const col = [0xE8D8B8, 0xD8C0A0, 0xF0E4C8][i % 3]; P.push(B3(6, 4.2, 5, col, x, 2.1, z), B3(6.8, .5, 5.8, 0x9A4A3A, x, 4.45, z), B3(5, 1.8, 4, 0x9A4A3A, x, 5.5, z), B3(1.2, 2, .1, woodC, x, 1, z + 2.55)); KG.sol.push([x - 3, x + 3, z - 2.5, z + 2.5]); });
+    // each house's two front windows glow while anyone is home (kgGlowSet)
+    const winG = new THREE.PlaneGeometry(.9, .8); KG.glow = KG_HOUSE.map(([x, z]) => { const m = zMat(new THREE.MeshBasicMaterial({ color: 0x2E3440, toneMapped: false })); [-1.8, 1.8].forEach(o => { const w = new THREE.Mesh(winG, m); w.position.set(x + o, 2.4, z + 2.52); sc.add(w); }); return m; });
+    // the market row: four stalls (bread with its oven, cloth, vegetables, toys), clear of the path up the middle.
+    // The picket fence in the yard between H1 and H3, and two beehives by the east wall. Their rects are KG.mk (and KG.sol).
+    KG.mk = [];
+    const solid = r => { KG.sol.push(r); KG.mk.push(r); }, awn = { bread: 0xC8462E, cloth: 0x8A5AB0, veg: 0x4A9A5A, toys: 0xE0A030 };
+    KG_STALL.forEach(([x, k]) => { const z = 26; P.push(B3(3.2, .9, 1.4, woodC, x, .45, z), B3(3.6, .1, 2, awn[k], x, 2.35, z + .1));
+      [[-1.5, -.6], [1.5, -.6], [-1.5, .6], [1.5, .6]].forEach(([a, b]) => P.push(B3(.12, 2.3, .12, 0x5A4632, x + a, 1.15, z + b)));
+      for (let j = 0; j < 5; j++) { const gx = x - 1.2 + j * .6;
+        if (k === 'bread') P.push(B3(.42, .18, .24, 0xC08A48, gx, .99, z - .2), B3(.36, .16, .22, 0xD8A060, gx + .1, .98, z + .25));
+        else if (k === 'cloth') P.push(C3(.13, .9, [0x3A6AB8, 0xC8462E, 0xF2C230, 0x4A9A5A, 0xE070B0][j], gx, 1.03, z, 10));
+        else if (k === 'veg') P.push(C3(.14, .16, [0xD86A28, 0x4A9A3A, 0xC83A2E, 0x8A5A30, 0xE0C040][j], gx, .98, z - .2, 10), C3(.12, .14, [0x4A9A3A, 0xD86A28, 0x8A5A30, 0xC83A2E, 0x4A9A3A][j], gx + .2, .97, z + .3, 10));
+        else P.push(B3(.24, .24, .24, [0xE8402E, 0xF2C230, 0x3A8AD8, 0x4AB060, 0xF4F1E8][j], gx, 1.02, z - .1), C3(.08, .3, 0xD8B888, gx + .2, 1.05, z + .3, 8)); }
+      solid([x - 1.6, x + 1.6, z - .7, z + .7]); });
+    P.push(B3(1.2, 1, 1.2, 0xA49C8E, -13.8, .5, 26.2), C3(.6, .7, 0x8E867A, -13.8, 1.35, 26.2, 12, .15), B3(.5, .4, .06, 0x2A2420, -13.8, .55, 25.58)); solid([-14.4, -13.2, 25.6, 26.8]);
+    for (let x = -33.5; x <= -23; x += .5) P.push(B3(.1, .9, .06, 0xF0E8D8, x, .45, 26));
+    P.push(B3(10.5, .08, .04, 0xF0E8D8, -28.25, .3, 26.05), B3(10.5, .08, .04, 0xF0E8D8, -28.25, .7, 26.05)); solid([-33.5, -23, 25.85, 26.15]);
+    [[45, 24], [45, 27.2]].forEach(([x, z]) => { P.push(B3(.9, .25, .9, 0x7A5634, x, .125, z), B3(.8, .4, .8, 0xF0E4C8, x, .45, z), B3(.8, .4, .8, 0xE8D8B8, x, .85, z), B3(1, .1, 1, 0x9A4A3A, x, 1.1, z)); solid([x - .5, x + .5, z - .5, z + .5]); });
     KG_HEDGE.forEach(([x0, x1, z0, z1]) => { P.push(B3(x1 - x0, 2.2, z1 - z0 + .4, 0x3E7A3A, (x0 + x1) / 2, 1.1, (z0 + z1) / 2)); KG.sol.push([x0, x1, z0 - .2, z1 + .2]); });
     P.push(C3(1.3, 1, 0x9A968F, 19, .5, 34, 14), C3(1, .1, 0x3A6A8A, 19, 1.02, 34, 14), B3(.2, 2.4, .2, woodC, 17.9, 1.2, 34), B3(.2, 2.4, .2, woodC, 20.1, 1.2, 34), B3(2.6, .2, .2, woodC, 19, 2.4, 34)); KG.sol.push([17.6, 20.4, 32.6, 35.4]);
     P.push(B3(.3, 3.4, .3, woodC, -1.2, 1.7, 10), B3(.3, 3.4, .3, woodC, 1.2, 1.7, 10), B3(2.8, .3, .3, woodC, 0, 3.3, 10), C3(.55, .8, 0xD8A830, 0, 2.7, 10, 12, .25)); KG.sol.push([-1.35, 1.35, 9.85, 10.15]);
@@ -17668,14 +17747,16 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshBasicMaterial({ map: tex(256, 256, (c, w, h) => { c.fillStyle = '#C9BBA0'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(60,50,40,.35)'; c.lineWidth = 2; for (let i = 0; i <= 10; i++) { const p = i * w / 10; c.beginPath(); c.moveTo(p, 0); c.lineTo(p, h); c.moveTo(0, p); c.lineTo(w, p); c.stroke(); } }) }));
     gl.rotation.x = -Math.PI / 2; gl.position.set(0, .06, 0); sc.add(gl);
     KG.s.built.forEach(([i, j]) => kgPut(i, j, true));
-    // the citizens: round wooden figures, each a group with two arms to wave
-    const wood = [0xD8B888, 0xC89868, 0xE8C898, 0xB88858], paint = [0x3A6AB8, 0xC8462E, 0x4A9A5A, 0xE0A030, 0x8A5AB0, 0x2A8A9A];
-    for (let i = 0; i < 10; i++) { const g = new THREE.Group(), body = new THREE.Mesh(new THREE.CylinderGeometry(.24, .3, .7, 12), new THREE.MeshStandardMaterial({ color: paint[i % paint.length], roughness: .7 }));
+    // the citizens: round wooden figures, each a group with two arms to wave, one per KG_FOLK row
+    const wood = [0xD8B888, 0xC89868, 0xE8C898, 0xB88858];
+    KG_FOLK.forEach((p, i) => { const g = new THREE.Group(), body = new THREE.Mesh(new THREE.CylinderGeometry(.24, .3, .7, 12), new THREE.MeshStandardMaterial({ color: p.col, roughness: .7 }));
       body.position.y = .35; g.add(body); const head = new THREE.Mesh(new THREE.SphereGeometry(.22, 14, 10), new THREE.MeshStandardMaterial({ color: wood[i % wood.length], roughness: .6 })); head.position.y = .92; g.add(head);
-      const arm = s => { const p = new THREE.Group(); p.position.set(s * .3, .62, 0); const a = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .42, 6), body.material); a.position.y = -.2; p.add(a); g.add(p); return p; };
-      const a0 = Math.random() * 6.28, x = Math.cos(a0) * (9 + i), z = 8 + Math.sin(a0) * (8 + i % 5);
-      const C = { g, armR: arm(1), armL: arm(-1), x, z, tx: x, tz: z, wait: Math.random() * 4, act: null, actT: 0, lag: .3 + Math.random() * .7, pend: null };
-      g.position.set(x, 0, z); g.traverse(o => o.userData.noPick = true); sc.add(g); KG.cits.push(C); }
+      const arm = s => { const q = new THREE.Group(); q.position.set(s * .3, .62, 0); const a = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .42, 6), body.material); a.position.y = -.2; q.add(a); g.add(q); return q; };
+      if (p.id === 'oma') { const ap = new THREE.Mesh(new THREE.CylinderGeometry(.29, .305, .28, 12, 1, true), zMat(new THREE.MeshStandardMaterial({ color: 0xF4F1E8, roughness: .8 }))); ap.position.y = .22; g.add(ap); }
+      if (p.id === 'bex') { const bl = new THREE.Mesh(new THREE.ConeGeometry(.07, .12, 10), new THREE.MeshStandardMaterial({ color: 0xD8A830, metalness: .5, roughness: .4 })); bl.position.set(.27, .3, .08); g.add(bl); }
+      if (p.id === 'pip') g.scale.setScalar(.8);
+      const P0 = kgPlan(p, cityHour()), C = { i, p, g, armR: arm(1), armL: arm(-1), x: P0.at[0], z: P0.at[1], goal: P0.at, inside: P0.inside, stuck: 0, side: i % 2 ? 1 : -1, act: null, actT: 0, lag: .3 + Math.random() * .7, pend: null, sit: false };
+      g.position.set(C.x, 0, C.z); g.visible = !C.inside; g.traverse(o => o.userData.noPick = true); sc.add(g); KG.cits.push(C); });
     sc.traverse(o => o.userData.noPick = true);
     KG.near = new THREE.Group(); [...sc.children].forEach(o => { if (!o.isLight && o !== KG.band && !o.userData.kgKeep) KG.near.add(o); }); sc.add(KG.near);
     kgFarBuild(sc); mmBuild(sc); try { irBuild(sc); } catch (e) { console.error(e); } try { jgBuild(sc); } catch (e) { console.error(e); } try { hmBuild(sc); } catch (e) { console.error(e); }
@@ -17696,6 +17777,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (A || EV) return; if (DRV.on) getOut(true);
     fade(() => { kgBuild(); web.p = null; drawWeb(); walkTarget = null; inWorld = true; zone = 'kgd'; vy = 0; falling = false; grounded = true; KG.on = true;
       if (at) pos.set(at[0], 1.6, at[1]); else pos.set(0, 1.6, 122); yaw = at ? at[2] : 0; kgFree(); pitch = .02; camera.near = .08; camera.updateProjectionMatrix();
+      kgMoodApply(kgMood()); kgWarp();
       if (KG.king) { KG.king.x = at ? at[0] + 1.6 : 1.6; KG.king.z = at ? at[1] + 1.6 : 116; KG.king.goal = null; KG.king.act = null; }
       closePanel(); dock.classList.remove('on'); hotEl.hidden = false; $('#worldBack').hidden = false; $('#worldBack').textContent = 'Back over the pass'; jumpBtn.hidden = fine; uiZone();
       const first = !KG.s.seen; KG.s.seen = (KG.s.seen || 0) + 1; kgSave();
@@ -17711,7 +17793,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   // anything running stops when you leave, whichever way you leave
   function kgOff(){ try { jgOff(); } catch (e) {} try { hmOff(); } catch (e) {} if (BYC.ride) { const B_ = BYC.ride; BYC.ride = null; B_.c.end = 1 - B_.c.end; B_.o.end = 1 - B_.o.end; bycPlace(B_.c, B_.R, B_.c.end ? B_.R.len - 3 : 3, B_.c.end ? -1 : 1); bycPlace(B_.o, B_.R, B_.o.end ? B_.R.len - 3 : 3, B_.o.end ? -1 : 1); } KG.on = false; KG.seat = false; if (KG.race) kgRaceEnd(null); KG.hide = null; if (KG.bub) KG.bub.classList.remove('on'); if (KG.btn) KG.btn.hidden = true; KG.act = null; if (KG.hud) KG.hud.hidden = true; if (camera.near !== .05) { camera.near = .05; camera.updateProjectionMatrix(); } }
   // ---------- him ----------
-  function kgAct(name, dur){ const K = KG.king; if (!K) return; K.act = name; K.actT = dur || (name === 'sit' ? 1e9 : 2.4); KG.cits.forEach(C => { C.pend = [name, C.lag]; }); }
+  function kgAct(name, dur){ const K = KG.king; if (!K) return; K.act = name; K.actT = dur || (name === 'sit' ? 1e9 : 2.4); KG.cits.forEach(C => { if (C.g.visible && !C.inside) C.pend = [name, C.lag]; }); }
   function kgGo(x, z){ const K = KG.king; if (K) K.goal = [x, z]; }
   // he can step up onto the dais, which is solid for you
   const kgDais = (x, z) => Math.abs(x) < 4.4 && z > -42.9 && z < -38.1;
@@ -17748,14 +17830,26 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     if (K.crown) K.crown.visible = !!KG.s.crown;
   }
   function kgCitStep(dt, t){
-    const quiet = KG.mood >= 2, out = KG.mood >= 3 ? 4 : KG.mood >= 2 ? 6 : 10;
-    KG.cits.forEach((C, i) => { C.g.visible = i < out; if (!C.g.visible) return;
+    const quiet = KG.mood >= 2, h = cityHour();
+    // the clock jumped (sleep, skipping time, waking up somewhere): everyone is already where they'd be
+    if (KG.lastH != null && Math.abs((h - KG.lastH + 36) % 24 - 12) > .25) kgWarp(); KG.lastH = h;
+    let glow = false;
+    KG.cits.forEach((C, i) => { const P = kgPlanNow(C, h), [tx, tz] = P.at;
+      // a new spot far away while nobody's looking, or reduced motion, or stuck for long: just be there
+      const moved = Math.hypot(tx - C.goal[0], tz - C.goal[1]), far = moved > 30 && Math.hypot(C.x - pos.x, C.z - pos.z) > 25; if (moved > .01) C.goal = P.at;
+      if (reduce || far || C.stuck > 8) { C.x = tx; C.z = tz; C.stuck = 0; }
+      if (!P.inside && C.inside) { C.inside = false; glow = true; }
       if (C.pend) { C.pend[1] -= dt; if (C.pend[1] <= 0) { C.act = C.pend[0] === 'sit' ? null : C.pend[0]; C.actT = 2.4; C.pend = null; } }
       if (C.actT > 0) { C.actT -= dt; if (C.actT <= 0) C.act = null; }
-      if (!C.act && !reduce) { if ((C.wait -= dt) <= 0 && Math.hypot(C.tx - C.x, C.tz - C.z) < .3) { const a = Math.random() * 6.28, r = 9 + Math.random() * 9; C.tx = Math.cos(a) * r; C.tz = 8 + Math.sin(a) * r * .9; C.wait = 2 + Math.random() * 5; }
-        const dx = C.tx - C.x, dz = C.tz - C.z, d = Math.hypot(dx, dz); if (d > .3) { const sp = quiet ? .6 : 1; C.x += dx / d * sp * dt; C.z += dz / d * sp * dt; C.g.rotation.y = Math.atan2(dx, dz); } }
-      const a = C.act, tt = reduce ? 0 : t + i; C.g.position.set(C.x, a === 'jump' && !reduce ? Math.abs(Math.sin(tt * 6)) * .35 : 0, C.z); C.g.rotation.x = a === 'bow' ? .45 : 0; if (a === 'dance' && !reduce) C.g.rotation.y += dt * 4;
+      let there = Math.hypot(tx - C.x, tz - C.z) < .12;
+      if (!there && !C.act) there = kgCitMove(C, tx, tz, quiet ? .8 : 1.3, dt);
+      if (there && P.inside && !C.inside) { C.inside = true; glow = true; C.act = null; C.pend = null; }
+      C.g.visible = !C.inside; if (C.inside) return;
+      C.sit = there && P.sit;
+      if (there && P.face != null && !C.act) C.g.rotation.y = P.face;
+      const a = C.act, tt = reduce ? 0 : t + i; C.g.position.set(C.x, (C.sit ? .3 : 0) + (a === 'jump' && !reduce ? Math.abs(Math.sin(tt * 6)) * .35 : 0), C.z); C.g.rotation.x = a === 'bow' ? .45 : 0; if (a === 'dance' && !reduce) C.g.rotation.y += dt * 4;
       C.armR.rotation.z = a === 'wave' ? 2.6 + Math.sin(tt * 11) * .3 : a === 'cheer' || a === 'dance' ? 2.9 : 0; C.armL.rotation.z = a === 'cheer' || a === 'dance' ? -2.9 : 0; });
+    if (glow) kgGlowSet();
   }
   // ---------- the build plaza ----------
   function kgPut(i, j, quiet){
