@@ -17624,15 +17624,18 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   // where a citizen should be now: their plan, or indoors when his mood keeps them in
   function kgPlanNow(C, h){ const P = kgPlan(C.p, h), out = KG.mood >= 3 ? 4 : KG.mood >= 2 ? 6 : 10; return KG_SHY.indexOf(C.i) < 10 - out ? { at: kgHome(C.p.home), inside: true, face: 0 } : P; }
   // put everyone at their spot at once (arriving, a clock jump, reduced motion)
-  function kgWarp(){ const h = cityHour(); KG.lastH = h; KG.cits.forEach(C => { const P = kgPlanNow(C, h); C.x = P.at[0]; C.z = P.at[1]; C.goal = P.at; C.path = null; C.inside = P.inside; C.g.visible = !P.inside; C.stuck = 0; if (P.face != null) C.g.rotation.y = P.face; C.pend = null; C.act = null; C.actT = 0; }); kgGlowSet(); }
+  function kgWarp(){ const h = cityHour(); KG.lastH = h; KG.cits.forEach(C => { const P = kgPlanNow(C, h); C.x = P.at[0]; C.z = P.at[1]; C.goal = P.at; C.path = null; C.inside = P.inside; C.g.visible = !P.inside; C.stuck = 0; if (P.face != null) C.g.rotation.y = P.face; C.pend = null; C.act = null; C.actT = 0; }); kgGlowSet(); kgGrid(); }
   function kgGlowSet(){ if (!KG.glow) return; KG.glow.forEach((m, i) => { const on = KG.cits.some(C => C.inside && C.p.home === i); m.color.setHex(on ? 0xFFD27A : 0x2E3440); }); }
-  // finding the way round houses, stalls and the fence: a 1 m grid of the town (inside the walls) made from kgValid, remade
-  // when blocks go on the plaza; a path is a breadth-first search on it, straightened wherever a straight line is clear
+  // finding the way round houses, stalls and the fence: a 1 m grid of the town (inside the walls) made from kgValid, built
+  // once on arrival (kgWarp, under the fade) and patched cell by cell when a block goes on the plaza (kgGridAt, from kgPut);
+  // a path is a breadth-first search on it, straightened wherever a straight line is clear
   function kgGrid(){
-    const n = KG.s.built.length; if (KG.grid && KG.gridN === n) return KG.grid; const g = new Uint8Array(10000);
+    if (KG.grid) return KG.grid; const g = new Uint8Array(10000);
     for (let j = 0; j < 100; j++) for (let i = 0; i < 100; i++) g[j * 100 + i] = kgValid(i - 49.5, j - 49.5) ? 1 : 0;
-    KG.gridN = n; return KG.grid = g;
+    return KG.grid = g;
   }
+  // re-check the grid's points inside [x0, x1] x [z0, z1] (what one plaza cell covers)
+  function kgGridAt(x0, x1, z0, z1){ const g = KG.grid; if (!g) return; for (let j = Math.max(0, Math.ceil(z0 + 49.5)); j <= Math.min(99, Math.floor(z1 + 49.5)); j++) for (let i = Math.max(0, Math.ceil(x0 + 49.5)); i <= Math.min(99, Math.floor(x1 + 49.5)); i++) g[j * 100 + i] = kgValid(i - 49.5, j - 49.5) ? 1 : 0; }
   function kgClear(x0, z0, x1, z1){ const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / .3); for (let k = 1; k < n; k++) if (!kgValid(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n)) return false; return true; }
   function kgPath(x0, z0, x1, z1){
     if (kgClear(x0, z0, x1, z1)) return [[x1, z1]];
@@ -17837,7 +17840,8 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
     KG.cits.forEach((C, i) => { const P = kgPlanNow(C, h), [tx, tz] = P.at;
       // a new spot far away while nobody's looking, or reduced motion, or stuck for long: just be there
       const moved = Math.hypot(tx - C.goal[0], tz - C.goal[1]), far = moved > 30 && Math.hypot(C.x - pos.x, C.z - pos.z) > 25; if (moved > .01) C.goal = P.at;
-      if (reduce || far || C.stuck > 8) { C.x = tx; C.z = tz; C.stuck = 0; }
+      // stuck for long: be there if you're far off, otherwise find the way again
+      if (reduce || far || C.stuck > 8 && Math.hypot(C.x - pos.x, C.z - pos.z) > 25) { C.x = tx; C.z = tz; C.stuck = 0; } else if (C.stuck > 8) { C.stuck = 0; C.path = null; C.rp = false; }
       if (!P.inside && C.inside) { C.inside = false; glow = true; }
       if (C.pend) { C.pend[1] -= dt; if (C.pend[1] <= 0) { C.act = C.pend[0] === 'sit' ? null : C.pend[0]; C.actT = 2.4; C.pend = null; } }
       if (C.actT > 0) { C.actT -= dt; if (C.actT <= 0) C.act = null; }
@@ -17847,7 +17851,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
       C.g.visible = !C.inside; if (C.inside) return;
       C.sit = there && P.sit;
       if (there && P.face != null && !C.act) C.g.rotation.y = P.face;
-      const a = C.act, tt = reduce ? 0 : t + i; C.g.position.set(C.x, (C.sit ? .3 : 0) + (a === 'jump' && !reduce ? Math.abs(Math.sin(tt * 6)) * .35 : 0), C.z); C.g.rotation.x = a === 'bow' ? .45 : 0; if (a === 'dance' && !reduce) C.g.rotation.y += dt * 4;
+      const a = C.act, tt = reduce ? 0 : t + i; C.g.position.set(C.x, (C.sit ? .525 : 0) + (a === 'jump' && !reduce ? Math.abs(Math.sin(tt * 6)) * .35 : 0), C.z); C.g.rotation.x = a === 'bow' ? .45 : 0; if (a === 'dance' && !reduce) C.g.rotation.y += dt * 4;
       C.armR.rotation.z = a === 'wave' ? 2.6 + Math.sin(tt * 11) * .3 : a === 'cheer' || a === 'dance' ? 2.9 : 0; C.armL.rotation.z = a === 'cheer' || a === 'dance' ? -2.9 : 0; });
     if (glow) kgGlowSet();
   }
@@ -17855,7 +17859,7 @@ body.ssf .kitui{bottom:calc(266px + env(safe-area-inset-bottom,0px))}
   function kgPut(i, j, quiet){
     const k = i + ',' + j, h = KG.cells.get(k) || 0; if (h >= 4 || !KG.blk) return false; const n = KG.blk.reduce((s, im) => s + im.count, 0); if (n >= 200) return false;
     const im = KG.blk[(i * 7 + j * 3 + h) % KG.blk.length]; const m4 = new THREE.Matrix4().makeTranslation(-6 + i * 1.2 + .6, .63 + h * 1.15, -6 + j * 1.2 + .6); im.setMatrixAt(im.count++, m4); im.instanceMatrix.needsUpdate = true;
-    KG.cells.set(k, h + 1); if (!quiet) { KG.s.built.push([i, j]); kgSave(); tone(520 + h * 90, .08, 'square', .03, 400); } return true;
+    KG.cells.set(k, h + 1); kgGridAt(-6 + i * 1.2, -4.8 + i * 1.2, -6 + j * 1.2, -4.8 + j * 1.2); if (!quiet) { KG.s.built.push([i, j]); kgSave(); tone(520 + h * 90, .08, 'square', .03, 400); } return true;
   }
   function kgYourBlock(){ const fx = -Math.sin(yaw), fz = -Math.cos(yaw), c = kgCell(pos.x + fx * 1.4, pos.z + fz * 1.4); if (!c) return say('Stand at the edge of the plaza and face it.', 2200); if (!kgPut(c[0], c[1])) return say('That stack’s as tall as it goes.', 2000); KG.turnT = 1.5; KG.turnAt = c; }
   function kgTurn(){ const [i0, j0] = KG.turnAt; const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [i0 + a, j0 + b]).filter(([i, j]) => i >= 0 && i < 10 && j >= 0 && j < 10 && (KG.cells.get(i + ',' + j) || 0) < 4); const c = opts.length ? opts[Math.floor(Math.random() * opts.length)] : [i0, j0]; if (kgPut(c[0], c[1])) { kgSay('build'); kgGo(-6 + c[0] * 1.2 + .6, -6 + c[1] * 1.2 - .9); } }
