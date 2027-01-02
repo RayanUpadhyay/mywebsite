@@ -4,7 +4,7 @@ Status: approved by Rayan on 27 Dec 2026 ("ok build it"), with the Archive of So
 
 ## Why
 
-Rayan wants the 3D world beyond the city to feel like a patchwork of separate domains side by side, each with its own look and rules (the feel of a "battleworld"), without copying anything from Marvel. The map isn't explained by a disaster or the meteor: the domains simply are like that. The point is fun exploration. Story lives in the Paid in Full series; the new places only get minor side plots, except one region that has a short story of its own.
+Rayan wants the 3D world beyond the city to feel like a patchwork of separate domains side by side, each with its own look and rules (the feel of a "battleworld"), without copying anything from Marvel. The map isn't explained by a disaster or the meteor: the domains simply are like that. The point is fun exploration. The new places only get minor side plots, except one region that has a short story of its own.
 
 ## Goals
 
@@ -97,17 +97,15 @@ Minor side plots: a few domains get a small one each, like the city's side quest
 
 ### The villain: Ranger (in the powered town)
 
-**Ranger**, a magician and scientist who wears a mask, important in Paid in Full 3. You meet him in the powered town. Everyone, on the site and in the games, calls him Ranger. His real name is **Soham**, kept for Paid in Full 3: that game is the first place his real name and his face are revealed, so neither appears anywhere a player can see (not on the site, not in Past Due). "Soham" is written only in `STORY.md` and the planning docs. On the site he stays low-key: no lore, no teasers. His own design, not Doom's:
+**Ranger**, a magician and scientist who wears a mask. You meet him in the powered town. His real name and his face are never shown. He stays low-key: no lore, no teasers. His own design, not Doom's:
 
 - **His look:** a smooth pale mask (porcelain-like, a single thin line of gold across it), a long dark coat hung with brass instruments. No armour suit, no metal face plate, no green hood or cloak.
 - **His magic:** spells cast as glowing diagrams and equations drawn in the air: magic and science as one method.
 - **What he doesn't have:** a homeland like Latveria, a name like Victor, robot doubles, a rival who stretches, talking about himself in the third person, or rule over the whole patchwork. He's one domain's problem.
 - **His voice:** short lines, subtext, no monologue or catchphrase; he has a reason.
-- **Canon first:** he's written into `STORY.md` in RayanUpadhyay/paidinfull before the site's region is built, so the site and the games agree. Meeting him on the site is a quiet hint, with no mention of the game.
 
 ## Left to Rayan
 
-- His reason, and his part in Paid in Full 3. (His name is settled: Ranger, real name Soham, revealed only in Paid in Full 3.)
 - His reason (left open for now; the town is built without it). The powered people call themselves the Gifted, and the town is Hollowmere (decided).
 - Which domains get side plots, if not the four proposed.
 - The order of the domain PRs after the first three (proposed: the Iron Reach, the powered town, the jungle, the Kite Coast, the Wandering Town, the Garden, then the three project domains).
